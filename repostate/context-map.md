@@ -1,6 +1,6 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.5.0 work complete through S7, Linux revision 31 and Android checked; 0.5.0 not released).
+Last updated: 2026-12-05 (0.5.0 release commit made; unsigned trial build under test before signing).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
@@ -29,11 +29,14 @@ key is the AUR key in the owner's 1Password; offer it alone, or the AUR refuses 
 `write the AUR key's public half to <tmp>.pub`, then `GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -i <tmp>.pub"
 git push origin master` with `SSH_AUTH_SOCK` on the 1Password agent. Pull the clone (https) first.
 
-**In flight.** One commit on `main` not pushed (the Linux and Android checks below, with two fixes),
-made in worktree `~/projects/lexlapax/.worktrees/rweb/split-s0` (branch `wt/split-s0`, level with
-`main`), kept until the release; remove it after. Pushing waits on the owner. No test bridge, scratch Rex,
-emulator or `rweb-test-` session is left running (linux-box: only the logs `/tmp/rweb-rex-test.log` and
-`/tmp/rweb-android.log`). winget: the 0.4.0 pull request (#496491 in
+**In flight: the 0.5.0 candidate** (owner, 2026-12-05: "we need to test the build first"). The release
+commit `release: 0.5.0` (version, CHANGELOG date, README, user guide upgrade note) is on `main`, with the
+Linux/Android commit before it; neither is pushed. Unsigned trial archives from it
+(`RWEB_RELEASE_UNSIGNED=1 tools/release.sh <commit>`, in `zig-out/release/0.5.0/` of the worktree
+`~/projects/lexlapax/.worktrees/rweb/split-s0`, branch `wt/split-s0`); remove that folder before the
+signed run. The Linux binary replaces the old 0.4.0 preview on linux-box
+(Serve port <preview port> to `<preview dir>/bridge.sock`, started by hand on 2026-12-03, not a
+service), checked from this Mac's iOS simulator; this Mac has no Android SDK. winget: the 0.4.0 pull request (#496491 in
 `microsoft/winget-pkgs`) is still open, so 0.4.1 is not submitted.
 
 **Not deployed, on purpose** (owner, 2026-12-05): 0.4.1 is not deployed through `setup-repo`; the hosts
@@ -158,9 +161,9 @@ terminal, IME typing, key row, swipes and split past the last pane, switcher, Ba
 tablet views in both orientations. Fixed: the joystick's left and right on Android (its `touch-action`
 was outranked by the scrolling key row's `pan-x`).
 
-**Next.** The 0.5.0 release (`release` workflow: version, CHANGELOG, `tools/release.sh`, the owner's
-signature), then the upstream check after it (`upstream-intake`), then deployment through `setup-repo`
-(the owner said none before 0.5.0). Waiting on the owner: push `main` and go ahead with the 0.5.0 release.
+**Next.** Finish testing the candidate; then, with the owner's yes, push `main`, the signed build
+(`tools/release.sh`, the owner's 1Password touch), tag and GitHub Release, Homebrew and AUR, the upstream
+check after it, then deployment through `setup-repo`.
 
 **Not open:** linux-box's reboot check (done 2026-11-25); a link between the hosts' pages (skipped by
 the owner); a download folder allow-list (paused).

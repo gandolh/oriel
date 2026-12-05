@@ -508,6 +508,11 @@ To upgrade, read [CHANGELOG.md](../CHANGELOG.md), then:
 sessions; pages behind Tailscale reconnect by themselves, and a page through an SSH tunnel waits for a
 tap on Reconnect. The Serve entry, the secret and the token stay as they are.
 
+**Upgrading to 0.5.0.** Nothing to change: upgrade and restart rweb. A phone now shows the session list
+and terminal laid out as Rex for iOS, a tablet docks the list beside the terminal, and a split window is
+drawn live on tablet and desktop (section 9). Picking a pane or a tab moves Rex's focus there. `View` in
+the ⋯ menu picks the view by hand.
+
 **Upgrading to 0.4.1.** Nothing to change: upgrade and restart rweb. The phone key bar no longer presses
 a key when you swipe across it, and holding `Shift`, `Ctrl` or `Alt` while tapping another key sends the
 chord. rweb now speaks Rex API revisions 18 to 31.
@@ -599,7 +604,7 @@ failure. It never prints the backend secret or the token.
 
 ```
 $ rweb doctor
-rweb doctor: checking rweb tailscale (rweb 0.4.1)
+rweb doctor: checking rweb tailscale (rweb 0.5.0)
   ok    Rex answers at /run/user/1000/rex/server.sock, API revision 31 (rweb speaks 18 to 31)
   ok    a bridge is listening on unix:/run/user/1000/rweb/bridge.sock
   ok    Tailscale: box.example.ts.net, signed in as you@example.com (/usr/bin/tailscale)
@@ -608,7 +613,7 @@ rweb doctor: checking rweb tailscale (rweb 0.4.1)
         if Tailscale Serve is not set up for rweb yet, run this once:
         sudo tailscale serve --bg --https=12443 unix:/run/user/1000/rweb/bridge.sock
         …
-  ok    rweb 0.4.1 is the latest release
+  ok    rweb 0.5.0 is the latest release
 rweb doctor: 5 passed, 0 notes, 1 failed
 ```
 

@@ -4,7 +4,7 @@ Versions follow [semantic versioning](https://semver.org). Newest first. `rweb -
 version, the commit it was built from, the build mode and target, the Ghostty (libghostty-vt) tag and
 the Rex API revisions it speaks.
 
-## Unreleased (0.5.0)
+## 0.5.0 (2026-12-05)
 
 - Three views, chosen from the screen or by `View` in the ⋯ menu: phone, tablet and desktop.
 - Phone, laid out as Rex for iOS: the session list with a row per tab, the terminal pushed over it with
