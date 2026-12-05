@@ -890,6 +890,10 @@ dialog input, dialog textarea {
   display: grid; place-items: center; flex: none; position: relative;
   width: 44px !important; height: 38px; padding: 0; border-radius: 19px !important; touch-action: none;
 }
+/* The joystick sits in the scrolling key row, whose buttons take `pan-x`: without this rule (it must
+   outrank `#keys:not(.expanded) #keys-main button`) Android Chrome takes a sideways drag as a scroll of
+   the row and cancels the pointer, so left and right never fire (emulator, 2026-12-05). */
+:root[data-view="phone"] #keys #keys-main #joy { touch-action: none; }
 /* Rex for iOS's groups (the owner's screenshot, 2026-12-05): capsules of keys with no gaps, symbols for
    the modifiers and Tab, and the joystick with the keyboard key held at the right while the rest scrolls. */
 :root[data-view="phone"] #keys:not(.expanded) #keys-main { gap: 0; align-items: center; }

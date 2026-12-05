@@ -1,13 +1,13 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.4.1 published: tag, GitHub Release, Homebrew, AUR; not deployed until 0.5.0).
+Last updated: 2026-12-05 (0.5.0 work complete through S7, Linux revision 31 and Android checked; 0.5.0 not released).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
 
 ## Handoff
 
-Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (S7 done but Linux rev 31 and Android; simulator checks, README screenshots, `size_pane` and the Rex-style key row done; 0.5.0 not released).
+Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (0.5.0 work done through S7, including the live run at Rex revision 31 on Linux and the Android emulator; 0.5.0 not released).
 
 **Done: 0.4.1 is published** (owner's yes, 2026-12-05). Tag `v0.4.1` (annotated, like `v0.4.0`) at
 `9dddd58`; [GitHub Release](https://github.com/lexlapax/rweb/releases/tag/v0.4.1) with the three
@@ -29,10 +29,11 @@ key is the AUR key in the owner's 1Password; offer it alone, or the AUR refuses 
 `write the AUR key's public half to <tmp>.pub`, then `GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -i <tmp>.pub"
 git push origin master` with `SSH_AUTH_SOCK` on the 1Password agent. Pull the clone (https) first.
 
-**In flight.** Nothing unpushed: all 0.5.0 work is on `main` and pushed (owner's yes, 2026-12-05). It
-was made in worktree `~/projects/lexlapax/.worktrees/rweb/split-s0` (branch `wt/split-s0`, level with
-`main`), kept for the rest of S7; remove it after the release. No test bridge, scratch Rex or
-`rweb-test-` session is left running. winget: the 0.4.0 pull request (#496491 in
+**In flight.** One commit on `main` not pushed (the Linux and Android checks below, with two fixes),
+made in worktree `~/projects/lexlapax/.worktrees/rweb/split-s0` (branch `wt/split-s0`, level with
+`main`), kept until the release; remove it after. Pushing waits on the owner. No test bridge, scratch Rex,
+emulator or `rweb-test-` session is left running (linux-box: only the logs `/tmp/rweb-rex-test.log` and
+`/tmp/rweb-android.log`). winget: the 0.4.0 pull request (#496491 in
 `microsoft/winget-pkgs`) is still open, so 0.4.1 is not submitted.
 
 **Not deployed, on purpose** (owner, 2026-12-05): 0.4.1 is not deployed through `setup-repo`; the hosts
@@ -148,15 +149,28 @@ the desktop chrome with the docked list, desktop as it was); picking a pane or t
 splits and border moves from the browser; after one, `size_pane` sizes only the panes it touched, without
 `own`; the phone key row in Rex's three groups; a swipe past the last pane splits.
 
-**Next (session saved here at the owner's request, 2026-12-05, to restart from the command line).** The
-rest of S7: a live `zig build rex-test` against Rex
-revision 31 on a Linux machine (a session that can reach it: this one was web-tainted and could not read
-the SSH setup) and the Android emulator; then the 0.5.0 release (`release` workflow) and the upstream
-check after it. No setup-repo deployment before 0.5.0. The owner said to carry on to the end and stop
-only for decisions or questions (2026-12-05).
+**Done: the live run at Rex revision 31 on Linux and the Android emulator** (2026-12-05, from a
+laptop-mac session over SSH to linux-box; [docs/split-layout.md](../docs/split-layout.md) "Linux live run
+and Android emulator"). `zig build rex-test` against linux-box's running Rex (preview.27, revision 31):
+145 of 148 pass, 3 skipped, after a test fix (the thumbnail step now waits for a new shell's prompt; Rex
+answers empty text with `eof` before it). Android Chrome 145 on the Pixel AVD against a scratch Rex: list,
+terminal, IME typing, key row, swipes and split past the last pane, switcher, Back and Forward, phone and
+tablet views in both orientations. Fixed: the joystick's left and right on Android (its `touch-action`
+was outranked by the scrolling key row's `pan-x`).
+
+**Next.** The 0.5.0 release (`release` workflow: version, CHANGELOG, `tools/release.sh`, the owner's
+signature), then the upstream check after it (`upstream-intake`), then deployment through `setup-repo`
+(the owner said none before 0.5.0). Waiting on the owner: push `main` and go ahead with the 0.5.0 release.
 
 **Not open:** linux-box's reboot check (done 2026-11-25); a link between the hosts' pages (skipped by
 the owner); a download folder allow-list (paused).
+
+## 2026-12-05: Linux revision 31 and Android emulator
+Live `zig build rex-test` on linux-box (revision 31) and laptop-mac (revision 24): 145 of 148 pass, 3
+skipped, after the `textTail` live test waits for the prompt. Android emulator run of the phone and tablet
+views; joystick `touch-action` fix. Checks: `zig fmt --check src build.zig tools`, `zig build web-test` (66
+pass), `zig build test` (exit 0), `repostate verify`; the fix rebuilt in ReleaseSafe and re-checked on the
+emulator.
 
 ## 2026-12-05: README screenshots
 New 0.5.0 screenshots and their notes; `tools/dist.sh` lists them. Checks: `sh -n tools/dist.sh`,

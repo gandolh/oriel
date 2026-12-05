@@ -633,10 +633,17 @@ test "live: every typed call on a throwaway session, and what ownership does (ne
         try testing.expectEqualStrings(made.value.window_id, v.value.active_window_id.?);
     }
     // A thumbnail's text: the end of the terminal's text, whichever way Rex answers (one reply or two).
+    // A new shell may not have drawn its prompt yet (Rex then answers empty text with `eof`, seen on
+    // Linux, revision 31), so wait for it, up to 10 s.
     {
-        var tt = try api.textTail(sid, made.value.block_id, 64);
-        defer tt.deinit();
-        try testing.expect(tt.value.len > 0);
+        var tries: usize = 0;
+        while (true) : (tries += 1) {
+            var tt = try api.textTail(sid, made.value.block_id, 64);
+            defer tt.deinit();
+            if (tt.value.len > 0) break;
+            if (tries >= 200) return error.TestUnexpectedResult;
+            try testing.io.sleep(.fromMilliseconds(50), .awake);
+        }
     }
     try testing.expectError(error.RexError, api.focusWindow(sid, "window:00000000-0000-0000-0000-000000000000"));
     // Split the first window's pane to the right (focus moves to the new pane), move the border, and

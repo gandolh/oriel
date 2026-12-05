@@ -328,6 +328,51 @@ iPad's software keyboard is not shown by it.
 
 Not covered: Android (linux-box), a real phone's keyboard and touch.
 
+### Linux live run and Android emulator (2026-12-05)
+
+**Live Rex tests at revision 31.** linux-box, a clean clone of `58a7e93` in `/tmp` (removed after),
+`REX_SOCKET=/run/user/1000/rex/server.sock zig build rex-test --summary all` against the running server
+(Rex 0.1.0-preview.27, API revision 31, negotiated 31). First run: 144 of 148 passed, 3 skipped, 1 failed:
+the live api test's thumbnail step (`textTail`) got empty text. Not a protocol change: a probe on a
+throwaway `rweb-test-probe` session showed `terminal.format` answering `{"content":"","eof":true}` right
+after the session was made and the prompt two seconds later; the owner's Linux shell draws its prompt
+later than the Macs' did. The test now waits for the prompt (up to 10 s, `src/rex/api.zig`). With that:
+145 of 148 passed, 3 skipped, on Linux (revision 31) and on laptop-mac (Rex.app's server, revision 24).
+No `rweb-test-` session was left on either.
+
+**Android emulator** (linux-box, the `setup-repo` Pixel AVD, Android Chrome 145, 411x808 CSS px at
+DPR 2.625), against a scratch Rex server (`rex server run` with its own socket and state directory,
+`--restore=false`, the `rex` 1.0.1-preview.1 binary, API revision 31) holding only `rweb-test-a` (one
+window, split) and `rweb-test-b`; a ReleaseSafe bridge on `127.0.0.1` with a token file, reached through
+`adb reverse`. Input through `adb shell input` (taps, swipes, `input text` through the IME path), page
+state read over Chrome's DevTools (`adb forward`), what reached each shell read with `rex capture`.
+
+- Sign-in: the token form, typed; a `?token=` link opened from another app is refused ("a token sent
+  from another site": Chrome marks it cross-site), as intended.
+- The list screen (a card per tab, "2 panes", search bar); a row opens the terminal screen with header,
+  pill and `+`, and the key row in three groups (the middle one scrolls; Enter and `⋯` are reached by
+  sliding it).
+- Typing through the IME reached only the open pane.
+- A sideways slide on the key row scrolled it and changed no pane. Swipes on the terminal: past the last
+  pane it split (Rex then listed three panes), back one at a time, stopping at the first.
+- The switcher: a thumbnail of the pane's text, two session dots, a swipe on the grid moved to the other
+  session, a tap on its card opened it.
+- Back: with the keyboard up, system Back only hides it; with it down, Back returns to the list (history
+  state `list`), Forward to the terminal; the header's back button does the same. Back from the list
+  leaves the page (it is the first entry), and Chrome closes a tab that another app opened.
+- Views: phone in portrait and landscape (864x327); with the display set to 1600x2560 at 320 dpi
+  (`wm size`, `wm density`, reset after) tablet in both orientations, the list docked. A tab whose panes
+  the phone had sized to its own width shows as pane tabs there, not a live split: at 25 % of the width
+  its font would be under 9 px (keys.js `splitDecision`), as designed.
+- **Fixed: the joystick's left and right.** A sideways drag on it got `pointercancel` straight after
+  `pointerdown` and sent nothing: the joystick sits in the scrolling key row, and the row's
+  `#keys:not(.expanded) #keys-main button { touch-action: pan-x }` outranked the phone's
+  `#joy { touch-action: none }`, so Chrome took the drag as a scroll. A rule that outranks it
+  (`:root[data-view="phone"] #keys #keys-main #joy`) fixes it; after a rebuild, one drag left moved the
+  cursor one place (`echo fix-c`, drag, `Y` gave `fix-Yc`). Up and down were not affected.
+
+Not covered: a real Android phone's keyboards (Gboard, Samsung Keyboard) and touch hardware.
+
 ### S7: review and documentation (2026-12-05)
 
 The security review of the new surface is docs/security-review-2026-12-05-split.md: two fixes (the tree
@@ -619,14 +664,14 @@ Decisions:
 | --- | --- | --- |
 | **S0** ✓ (2026-12-05, results above) | Spike, thrown away: read `session.view` on a live `rweb-test-` session with splits made by the test; settle the three decisions above with measurements in `ReleaseSafe`. | Decisions and numbers recorded here. |
 | **S1** ✓ (2026-12-05) | Rex client: typed `session.view` (layers, layout tree, focus, zoom), bounded and fuzzed; the fake server answers it. Hub: tree built from the view; browser `tree` frame gains each window's layout (rects, pane order, floating, non-terminal placeholders). | Allocation-failure and fuzz tests; live test against revisions 24 and 31; an old page still works with the new frame. |
-| **V1** ✓ (2026-12-05, built; iPad simulator and Android checks run with V2) | View modes: phone, tablet, desktop chosen as above, the `View` setting, the tablet's collapsible list; desktop unchanged. Tokens for the new surfaces. | Desktop Chrome unchanged (screenshot comparison); iOS simulator (iPhone and iPad) and Android emulator (phone and tablet) each get the right view in both orientations. |
+| **V1** ✓ (2026-12-05; iPhone and iPad simulators; Android emulator phone and tablet sizes in both orientations) | View modes: phone, tablet, desktop chosen as above, the `View` setting, the tablet's collapsible list; desktop unchanged. Tokens for the new surfaces. | Desktop Chrome unchanged (screenshot comparison); iOS simulator (iPhone and iPad) and Android emulator (phone and tablet) each get the right view in both orientations. |
 | **V2** ✓ (2026-12-05, built; simulator taps and Android with V3) | Phone: the session list screen in Rex's shape (rows per tab, inset cards, bottom bar) and the push to a terminal and back, with the browser's history. | Both phone simulators: list, open, back by button and by the system's back; nothing typed is lost. |
-| **V3** ✓ (2026-12-05; real fingers, Android and the owner's phone still to see) | Phone terminal chrome: floating header, the pane pill and `+`, the switcher grid with `peek` and the session dots, the `⋯` menu regrouped, settings as a grouped sheet, swipes (as the owner's phone check shows them), switching with the keyboard kept. | A scripted touch run shows no pane change from a vertical scroll, a selection drag or a key bar swipe, and none sent to a program with mouse reporting. Both simulators, keyboard up and down; the owner's phone for real keyboards. |
-| **V4** ✓ (2026-12-05; real fingers, Android and the owner's phone still to see) | The key row: Rex's style above the keyboard, the arrow joystick with Rex's timings, rweb's extra keys. | Web tests for the joystick's repeat; both simulators; the owner's phone. |
+| **V3** ✓ (2026-12-05; simulators, the Android emulator and the owner's phone) | Phone terminal chrome: floating header, the pane pill and `+`, the switcher grid with `peek` and the session dots, the `⋯` menu regrouped, settings as a grouped sheet, swipes (as the owner's phone check shows them), switching with the keyboard kept. | A scripted touch run shows no pane change from a vertical scroll, a selection drag or a key bar swipe, and none sent to a program with mouse reporting. Both simulators, keyboard up and down; the owner's phone for real keyboards. |
+| **V4** ✓ (2026-12-05; simulators, the owner's phone, the Android emulator: joystick left and right fixed there) | The key row: Rex's style above the keyboard, the arrow joystick with Rex's timings, rweb's extra keys. | Web tests for the joystick's repeat; both simulators; the owner's phone. |
 | **S4** ✓ (2026-12-05; the iPad simulator and Serve still to see) | Live split where legible, on tablet and desktop: pane sockets (or S0's choice), focus, enlarge, floating layers, placeholders; the `Layout` menu item. | Desktop Chrome and the iPad simulator: typing reaches only the focused pane; a flooding pane does not stall another; closing a pane in Rex removes it at once. |
 | **S5** | Watch strip (owner decides after V3 is in use). | As decided. |
 | **S6** ✓ (2026-12-05; with `size_pane` for the panes a change touched) | Changing the layout from the browser: `+` and Split Pane split right as in Rex for iOS, drag a border (`session.new_split`, `session.resize_pane`). In the 0.5.x series (owner, 2026-12-04). | A split made and a border dragged in the browser show in Rex.app, and the reverse; refused in observe-only mode. |
-| **S7** ✓ in part (2026-12-05: review, docs; the Linux run at revision 31 and screenshots still to do) | Security review of the new surface (more sockets per page, `peek`, the larger tree frame), docs, screenshots, release. | Review recorded; user guide and README updated. |
+| **S7** ✓ (2026-12-05: review, docs, screenshots, the live run at revision 31 on Linux, Android; the release still to do) | Security review of the new surface (more sockets per page, `peek`, the larger tree frame), docs, screenshots, release. | Review recorded; user guide and README updated. |
 
 ## Not in 0.5.0
 
