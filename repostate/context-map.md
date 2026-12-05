@@ -31,12 +31,17 @@ git push origin master` with `SSH_AUTH_SOCK` on the 1Password agent. Pull the cl
 
 **In flight: the 0.5.0 candidate** (owner, 2026-12-05: "we need to test the build first"). The release
 commit `release: 0.5.0` (version, CHANGELOG date, README, user guide upgrade note) is on `main`, with the
-Linux/Android commit before it; neither is pushed. Unsigned trial archives from it
-(`RWEB_RELEASE_UNSIGNED=1 tools/release.sh <commit>`, in `zig-out/release/0.5.0/` of the worktree
-`~/projects/lexlapax/.worktrees/rweb/split-s0`, branch `wt/split-s0`); remove that folder before the
-signed run. The Linux binary replaces the old 0.4.0 preview on linux-box
-(Serve port <preview port> to `<preview dir>/bridge.sock`, started by hand on 2026-12-03, not a
-service), checked from this Mac's iOS simulator; this Mac has no Android SDK. winget: the 0.4.0 pull request (#496491 in
+Linux/Android commit before it; neither is pushed. **Built:** unsigned trial archives of `915b82b`
+(`RWEB_RELEASE_UNSIGNED=1 tools/release.sh 915b82b`, 2026-12-05, zig-0.17.1 on laptop-mac; the ReleaseSafe
+tests passed on the exported commit before packing) in `zig-out/release/0.5.0/` of the worktree
+`~/projects/lexlapax/.worktrees/rweb/split-s0` (branch `wt/split-s0`); remove that folder before the
+signed run. SHA-256: linux `a692d4e3…bb4f`, macos `07873778…f1ef`, windows `ec9703d5…ac18`.
+**Next step, waiting on the owner's yes:** stop the old 0.4.0 preview on linux-box (Serve port <preview port> to
+`<preview dir>/bridge.sock`, a bridge started by hand on 2026-12-03, not a service, on the
+owner's own Rex) and run the candidate there against a scratch Rex holding only `rweb-test-` sessions
+(scratch scripts `preview-up.sh` / `preview-down.sh` copied to linux-box's `/tmp`); check it from this
+Mac's iOS simulator through Serve, and Android from linux-box's emulator on loopback (this Mac has no
+Android SDK; installing one goes through `setup-repo`). winget: the 0.4.0 pull request (#496491 in
 `microsoft/winget-pkgs`) is still open, so 0.4.1 is not submitted.
 
 **Not deployed, on purpose** (owner, 2026-12-05): 0.4.1 is not deployed through `setup-repo`; the hosts
