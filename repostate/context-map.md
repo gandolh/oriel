@@ -1,6 +1,6 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.5.0 candidate built unsigned and tested on iOS and Android; waiting on the owner to sign and publish).
+Last updated: 2026-12-05 (0.5.0: `main` pushed; archives built, signature waiting on the owner's 1Password approval).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
@@ -168,10 +168,17 @@ terminal, IME typing, key row, swipes and split past the last pane, switcher, Ba
 tablet views in both orientations. Fixed: the joystick's left and right on Android (its `touch-action`
 was outranked by the scrolling key row's `pan-x`).
 
-**Next, waiting on the owner:** push `main`, then the signed build (`rm -r zig-out/release/0.5.0` in
-the worktree, `tools/release.sh 915b82b` or the final release commit, the owner's 1Password touch; the
-archives should match the trial's checksums), tag and GitHub Release, Homebrew and AUR, the upstream check
-after it, deployment through `setup-repo`, and stopping the preview.
+**In flight: signing 0.5.0** (owner's yes, 2026-12-05). `main` pushed through `a20b783`. `tools/release.sh
+915b82b` built the archives in the worktree's `zig-out/release/0.5.0/` with `SHA256SUMS` byte-identical to
+the tested trial (linux `a692d4e3…bb4f`, macos `07873778…f1ef`, windows `ec9703d5…ac18`); the signature is
+not made yet. The shell's default `SSH_AUTH_SOCK` is not the agent that holds the `rweb-release` key; the
+1Password agent holds it, and `release.sh` takes `RWEB_SIGN_AGENT=<its socket>`. Three requests to it timed
+out after 60 s with no approval ("communication with agent failed"). Next: with the owner at the Mac, sign
+the existing `SHA256SUMS` exactly as `release.sh` does (`ssh-keygen -Y sign -n file` with the pinned public
+key, then `ssh-keygen -Y verify` against `tools/release-signers`); no rebuild needed. Then tag `v0.5.0`
+(annotated, "rweb 0.5.0") at `915b82b`, GitHub Release "rweb 0.5.0" with the six assets and notes from the
+CHANGELOG, download back and verify, `tools/packaging.sh 0.5.0` (Homebrew tap, AUR), the upstream check,
+deployment through `setup-repo`, and stopping the preview.
 
 **Not open:** linux-box's reboot check (done 2026-11-25); a link between the hosts' pages (skipped by
 the owner); a download folder allow-list (paused).
