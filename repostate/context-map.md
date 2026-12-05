@@ -1,6 +1,6 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.5.0 release commit made; unsigned trial build under test before signing).
+Last updated: 2026-12-05 (0.5.0 candidate built unsigned and tested on iOS and Android; waiting on the owner to sign and publish).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
@@ -36,12 +36,14 @@ Linux/Android commit before it; neither is pushed. **Built:** unsigned trial arc
 tests passed on the exported commit before packing) in `zig-out/release/0.5.0/` of the worktree
 `~/projects/lexlapax/.worktrees/rweb/split-s0` (branch `wt/split-s0`); remove that folder before the
 signed run. SHA-256: linux `a692d4e3…bb4f`, macos `07873778…f1ef`, windows `ec9703d5…ac18`.
-**Next step, waiting on the owner's yes:** stop the old 0.4.0 preview on linux-box (Serve port <preview port> to
-`<preview dir>/bridge.sock`, a bridge started by hand on 2026-12-03, not a service, on the
-owner's own Rex) and run the candidate there against a scratch Rex holding only `rweb-test-` sessions
-(scratch scripts `preview-up.sh` / `preview-down.sh` copied to linux-box's `/tmp`); check it from this
-Mac's iOS simulator through Serve, and Android from linux-box's emulator on loopback (this Mac has no
-Android SDK; installing one goes through `setup-repo`). winget: the 0.4.0 pull request (#496491 in
+**Tested** (owner's yes, 2026-12-05; [docs/split-layout.md](../docs/split-layout.md) "The 0.5.0
+candidate"): the Linux binary runs as linux-box's preview (Serve port <preview port> to
+`<preview dir>/bridge.sock`, `--owner-from-tailscale`) against a scratch Rex
+(`/tmp/rweb-preview-rex`, only `rweb-test-a` and `rweb-test-b`); it replaced the 0.4.0 preview. iPhone and
+iPad simulators through Serve (Safari WebDriver), Android emulator on loopback: all passed. **Still
+running, on purpose:** that preview and its scratch Rex, so the owner can try the candidate on a phone;
+stop both with `bash /tmp/preview-down.sh` on linux-box (it leaves the candidate binary in place, not
+running). Nothing else is left running (emulator, second bridge, safaridriver stopped). winget: the 0.4.0 pull request (#496491 in
 `microsoft/winget-pkgs`) is still open, so 0.4.1 is not submitted.
 
 **Not deployed, on purpose** (owner, 2026-12-05): 0.4.1 is not deployed through `setup-repo`; the hosts
@@ -166,12 +168,18 @@ terminal, IME typing, key row, swipes and split past the last pane, switcher, Ba
 tablet views in both orientations. Fixed: the joystick's left and right on Android (its `touch-action`
 was outranked by the scrolling key row's `pan-x`).
 
-**Next.** Finish testing the candidate; then, with the owner's yes, push `main`, the signed build
-(`tools/release.sh`, the owner's 1Password touch), tag and GitHub Release, Homebrew and AUR, the upstream
-check after it, then deployment through `setup-repo`.
+**Next, waiting on the owner:** push `main`, then the signed build (`rm -r zig-out/release/0.5.0` in
+the worktree, `tools/release.sh 915b82b` or the final release commit, the owner's 1Password touch; the
+archives should match the trial's checksums), tag and GitHub Release, Homebrew and AUR, the upstream check
+after it, deployment through `setup-repo`, and stopping the preview.
 
 **Not open:** linux-box's reboot check (done 2026-11-25); a link between the hosts' pages (skipped by
 the owner); a download folder allow-list (paused).
+
+## 2026-12-05: 0.5.0 candidate tested
+Release commit `915b82b`; unsigned trial archives; the Linux binary on linux-box's preview against a scratch
+Rex; iPhone and iPad simulators through Serve, Android emulator on loopback. Checks: `release.sh`'s
+ReleaseSafe tests on the exported commit, `zig fmt --check src build.zig tools`, `repostate verify`.
 
 ## 2026-12-05: Linux revision 31 and Android emulator
 Live `zig build rex-test` on linux-box (revision 31) and laptop-mac (revision 24): 145 of 148 pass, 3

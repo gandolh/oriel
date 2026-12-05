@@ -373,6 +373,41 @@ state read over Chrome's DevTools (`adb forward`), what reached each shell read 
 
 Not covered: a real Android phone's keyboards (Gboard, Samsung Keyboard) and touch hardware.
 
+### The 0.5.0 candidate (2026-12-05)
+
+Built from the release commit `915b82b` with `RWEB_RELEASE_UNSIGNED=1 tools/release.sh 915b82b` (zig-0.17.1
+on laptop-mac; the ReleaseSafe tests passed on the exported commit before packing). The Linux archive's
+binary (`rweb 0.5.0`, `build safe x86_64-linux`, `vt-1.0.2`, Rex API 18-31) ran on linux-box as its
+preview: a Tailscale Serve entry on its own port to a unix socket, `--owner-from-tailscale`, against a
+scratch Rex server (revision 31) holding only `rweb-test-a` and `rweb-test-b` (owner's yes, 2026-12-05;
+it replaced a 0.4.0 preview left there since 2026-12-03).
+
+**iOS, through Serve from laptop-mac** (another tailnet node), Mobile Safari driven with Safari's
+WebDriver (`safaridriver`, `safari:useSimulator`) using touch pointer actions; what reached each shell
+read with `rex capture`:
+
+- iPhone (the setup's iPhone simulator, 402x714): phone view; a row opens the terminal; typing reaches only the open
+  pane; a swipe past the last pane split one (Rex listed three), swipes back stop at the first; two drags
+  left on the joystick moved the cursor two places (`abX-c`); the switcher's thumbnail, a swipe on its
+  grid to the other session and a tap on its card; the header's back button and history Back and Forward
+  between list and terminal.
+- iPad ("iPad Air 11-inch (M4)", 820x1094): tablet view, list docked; `Split right` from the tab menu
+  made a pane in Rex and the page drew both live; a border drag set Rex's ratio to 0.713 and sized both
+  panes (47 and 18 columns, `size_pane`); typing after a tap reached only the tapped pane. A tap on the
+  other pane when the input box did not have focus (the menu had it) moves the pane but not the
+  keyboard; text typed then went nowhere, and a second tap raised it (as designed in "Simulator checks").
+- Safari's WebDriver hung on a touch drag across the scrolling key row (the session stopped answering
+  and Safari had to be restarted); the key row slide is covered on Android instead.
+
+**Android, on linux-box's emulator** (Chrome 145), the same binary as a second bridge on `127.0.0.1` with a
+token file, against the same scratch Rex, through `adb reverse`: sign-in by the form; typing; the
+joystick (`abX-c`); the key-row slide (scrolled 70 px, no pane change); swipes forward, a split past
+the last pane (Rex: four panes), back; the switcher and a swipe to the other session; system Back to the
+list; at 1600x2560 / 320 dpi the tablet view with the list docked and a live split. No console errors.
+
+Not covered: landscape on iOS (Safari's WebDriver cannot rotate the simulator; Android landscape was
+checked on the development build above), real phones' keyboards and touch.
+
 ### S7: review and documentation (2026-12-05)
 
 The security review of the new surface is docs/security-review-2026-12-05-split.md: two fixes (the tree
