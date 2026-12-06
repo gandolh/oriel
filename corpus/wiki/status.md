@@ -29,7 +29,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 01 | Spike: reach Rex from a container, measure the format redraw against the stream | done |
 | 02 | Scaffold: workspaces, house style, Fastify, Vite + React + Base UI + Tailwind, systemd service, test container | done |
 | 03 | Rex client: the control connection (calls, events, reconnect, the session model) | done |
-| 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | later |
+| 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | yes |
 | 05 | Access: the token link and cookie, Host and Origin checks | later |
 | 06 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | later |
 | 07 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |

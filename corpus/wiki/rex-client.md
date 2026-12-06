@@ -64,3 +64,11 @@ so a burst costs one or two. `attach(id)` calls `session.attach`. Subscribe with
   `oriel-test-<random>` with a shell window, attaches, adds a window and sees the view change, cuts the socket
   and sees a resumed reconnect and reset, relabels, destroys it, and destroys it in `afterAll` if an assertion
   failed. It touches no other session. Compare `rex session list` before and after.
+
+## Rex's lifetime
+
+Rex 1.0.1 in WSL runs with `exit-empty: false`, so Oriel's standing connection doesn't keep a Rex alive
+that would otherwise stop. `rex.socket` answers on the socket while Rex is stopped, so after
+`rex server stop` Oriel's next reconnect starts Rex again, as any `rex` command would. To keep Rex
+stopped, stop both units (`systemctl --user stop rex.socket rex.service`); the socket file goes away
+and Oriel reports `rex-down` until it comes back.

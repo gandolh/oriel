@@ -51,3 +51,10 @@ state results by `seq`, ping, reconnect with the token, `rex-down` and `incompat
 (session list and attached views, kept current and re-read on every reset). `/api/health` reports `rex`. Tests
 run against a fake Rex; `npm run test:rex` ran against the real Rex with one `oriel-test-` session and left the
 session list as it found it. See wiki/rex-client.md.
+
+## [2026-12-06] maintenance | Brief 03 verified; prompts now refused
+The controller re-ran `npm run check` and `npm run test:rex` (Rex's session list unchanged), saw the test
+container and the updated stable service both report `rex.state: "ready"` on revision 31, and found no
+token in the service's journal. One change on review: Oriel now answers `client_prompt_requested` with
+`not_supported`, as Rex's document says an app that can't show a prompt should; that takes only Oriel out
+of the prompt. Brief 03's outcome note describes the earlier silence. See wiki/rex-client.md.
