@@ -1,13 +1,13 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.5.0 released: signed, tagged, GitHub Release; Homebrew and AUR in progress).
+Last updated: 2026-12-05 (0.5.0 released; Homebrew pushed; AUR push waiting on the owner's 1Password approval).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
 
 ## Handoff
 
-Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (0.5.0 released; packaging in progress).
+Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (0.5.0 released; Homebrew published; AUR push waiting on the owner).
 
 **Done: 0.5.0 is released** (owner's yes, 2026-12-05; approval receipt `release` in the release workflow,
 now at `tagged_and_published`). `SHA256SUMS` from `tools/release.sh 915b82b`, byte-identical to the tested
@@ -20,14 +20,21 @@ verifies and all checksums pass. SHA-256:
 - `rweb-0.5.0-macos-arm64.tar.gz` `07873778fa4ecc4f291b281d6ed5a6b4211316bd35eede3124de34653ae2f1ef`
 - `rweb-0.5.0-windows-x86_64.zip` `ec9703d53e05d46008abe28aac346c3dd556f749dcf4e06c47d52b3ec749ac18`
 
-**In flight: packaging 0.5.0.** Homebrew 7.0.19 refuses to tap the published formula (0.4.1's too): `brew
-tap` loads it for every OS and architecture and stops at "formula requires at least a URL" where no archive
-exists. Fixed in `packaging/homebrew/rweb.rb.in` (this commit): the macOS archive is the top-level URL,
-Linux x86-64 overrides it, and `depends_on arch:` per OS refuses the other machines. Checked in a scratch
-tap: `brew readall --os=all --arch=all`, `brew style`, `brew audit --strict` and `brew fetch` pass. The
-tap's local commit `e92b8cd` (`formula: update rweb to 0.5.0`, old form, not pushed) is replaced by the
-regenerated formula, checked from the tap and pushed. Then AUR `rweb-bin` 0.5.0, the post-release upstream
-check, deployment through `setup-repo` (owner's approval), stopping linux-box's preview.
+**Done: Homebrew 0.5.0** (tap pushed through `bade351`). Homebrew 7.0.19 refused to tap the old formula
+(0.4.1's too): `brew tap` loads it for every OS and architecture and stopped at "formula requires at least
+a URL" where no archive exists. Fixed in `packaging/homebrew/rweb.rb.in`: the macOS archive is the
+top-level URL, Linux x86-64 overrides it, `depends_on arch:` per OS refuses the other machines. From the
+tap: `brew readall --os=all --arch=all`, `brew style`, `brew audit --strict`, `brew fetch` pass (temporary
+tap `lexlapax/rweb-check`, removed); tapping the pushed repository from GitHub works again. The tap's
+`formula-release` workflow is `done`.
+
+**In flight: AUR `rweb-bin` 0.5.0.** Built on linux-box (`makepkg -f`: both checksums pass; the binary
+reports 0.5.0 at `915b82b`, `vt-1.0.2`, Rex API 18-31; unit, docs and licences packaged) and committed in
+`~/projects/lexlapax/aur-rweb-bin` as `5da049c` with its `.SRCINFO`, **not pushed**: the AUR accepts the
+AUR key, but two pushes timed out in 1Password ("communication with agent failed", no approval). Next:
+with the owner approving, push as below; then `PACKAGING_PUBLISHED` (release workflow), a 0.5.0 entry in
+packaging/README.md, the post-release upstream check, deployment through `setup-repo` (owner's
+approval), stopping linux-box's preview.
 
 **How to push to the AUR:** clone `~/projects/lexlapax/aur-rweb-bin` on desktop-mac (pull it, https,
 first); build with `makepkg -f` and `makepkg --printsrcinfo > .SRCINFO` on linux-box. The account's key is
