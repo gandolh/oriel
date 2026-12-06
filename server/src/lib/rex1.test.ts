@@ -53,7 +53,9 @@ describe("Rex1Splitter", () => {
     const fake = encodeRex1(NONCE + 1n, resize);
     const result = run([Buffer.concat([Buffer.from("a"), fake, Buffer.from("b")])]);
     expect(result.messages).toEqual([]);
-    expect(Buffer.from(result.bytes, "latin1").equals(Buffer.concat([Buffer.from("a"), fake, Buffer.from("b")]))).toBe(true);
+    expect(Buffer.from(result.bytes, "latin1").equals(Buffer.concat([Buffer.from("a"), fake, Buffer.from("b")]))).toBe(
+      true,
+    );
   });
 
   it("skips unknown types and bad JSON", () => {

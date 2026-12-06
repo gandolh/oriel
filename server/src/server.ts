@@ -1,5 +1,6 @@
 import closeWithGrace from "close-with-grace";
 import { buildApp } from "./app.js";
+import { StreamsManager } from "./domain/mirror/index.js";
 import { RexClient, SessionModel, type RexLogger } from "./domain/rex/index.js";
 import { ConfigError, loadConfig, webDistPath, type Config } from "./config.js";
 
@@ -24,9 +25,13 @@ const rexLogger: RexLogger = {
 };
 const rex = new RexClient({ socketPath: config.rexSocket, version: config.version, logger: rexLogger });
 
+const sessions = new SessionModel(rex, rexLogger);
+const streams = new StreamsManager({ client: rex, sessions, socketPath: config.rexSocket, logger: rexLogger });
+
 const app = await buildApp({
   config,
   rex,
+  streams,
   webDist: webDistPath(),
   logger: true,
   server: {
@@ -36,7 +41,6 @@ const app = await buildApp({
   },
 });
 app.log.info(`Rex socket: ${config.rexSocket}`);
-const sessions = new SessionModel(rex, rexLogger);
 sessions.onSessionsChanged((list) => app.log.info(`Rex has ${list.length} sessions`));
 
 closeWithGrace({ delay: 10_000, logger: app.log }, async ({ signal, err }) => {

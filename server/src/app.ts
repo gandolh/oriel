@@ -1,6 +1,7 @@
 import { serializerCompiler, validatorCompiler } from "@fastify/type-provider-zod";
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
 import type { Config } from "./config.js";
+import type { StreamsManager } from "./domain/mirror/index.js";
 import type { RexClient } from "./domain/rex/index.js";
 import { healthRoutes } from "./features/health/index.js";
 import { errorsPlugin } from "./plugins/errors.js";
@@ -10,6 +11,7 @@ export interface AppOptions {
   config: Pick<Config, "version">;
   webDist: string;
   rex: RexClient;
+  streams?: Pick<StreamsManager, "close">;
   logger?: FastifyServerOptions["logger"];
   server?: Pick<FastifyServerOptions, "connectionTimeout" | "requestTimeout" | "keepAliveTimeout">;
 }
@@ -23,6 +25,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(pagePlugin, { webDist: options.webDist });
 
   app.addHook("onClose", async () => {
+    options.streams?.close();
     options.rex.close();
   });
 

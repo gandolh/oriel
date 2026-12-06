@@ -263,7 +263,12 @@ export class FakeRex {
       reply = { type: "response", id, seq: withSeq.seq, payload: withSeq.payload };
     } catch (err) {
       if (!(err instanceof FakeError)) throw err;
-      reply = { type: "response", id, seq: seqAtArrival, error: { code: err.code, message: err.message, status: err.status } };
+      reply = {
+        type: "response",
+        id,
+        seq: seqAtArrival,
+        error: { code: err.code, message: err.message, status: err.status },
+      };
     }
     if (connection.socket.readyState === 1) connection.socket.send(JSON.stringify(reply));
   }

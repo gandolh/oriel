@@ -42,7 +42,8 @@ export class FakeStream {
   /** Appends program output; it reaches the client at once when a connection is up. */
   send(data: Buffer | string): void {
     const buffer = typeof data === "string" ? Buffer.from(data, "utf8") : data;
-    for (let at = 0; at < buffer.length; at += this.chunkBytes) this.log.push(buffer.subarray(at, at + this.chunkBytes));
+    for (let at = 0; at < buffer.length; at += this.chunkBytes)
+      this.log.push(buffer.subarray(at, at + this.chunkBytes));
     this.flush();
   }
 
@@ -96,7 +97,10 @@ export class FakeStream {
     this.token = randomBytes(16);
     socket.send(encodeWelcome({ token: this.token, resumeWindowMs: 60_000, nonce: this.nonce }));
     if (hello) {
-      this.log.push(this.snapshot, encodeRex1(this.nonce, { type: "resize", ...this.size, cell_width_px: 0, cell_height_px: 0, owner: null }));
+      this.log.push(
+        this.snapshot,
+        encodeRex1(this.nonce, { type: "resize", ...this.size, cell_width_px: 0, cell_height_px: 0, owner: null }),
+      );
       if (this.theme) this.log.push(encodeRex1(this.nonce, { type: "theme", ...this.theme }));
       this.log.push(...this.afterSnapshot);
     }

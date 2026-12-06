@@ -232,7 +232,10 @@ describe("the stream's life", () => {
   it("does not start over after a control reset that resumed", async () => {
     await open();
     fake.drop();
-    await waitFor(() => client.getStatus().state === "ready" && fake.connections.length === 1, "the control connection back");
+    await waitFor(
+      () => client.getStatus().state === "ready" && fake.connections.length === 1,
+      "the control connection back",
+    );
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(fake.data.ticketsIssued).toBe(1);
     expect(fresh).toBe(1);

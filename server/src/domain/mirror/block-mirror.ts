@@ -301,9 +301,9 @@ export class BlockMirror {
       await write(fresh.term, "");
     }
     if (stale()) {
-        this.retire(fresh);
-        return;
-      }
+      this.retire(fresh);
+      return;
+    }
     const old = this.emulator;
     this.emulator = fresh;
     this.seeding = false;

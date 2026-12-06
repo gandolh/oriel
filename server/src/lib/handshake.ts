@@ -12,7 +12,8 @@ export interface Welcome {
   nonce: bigint;
 }
 
-export type HandshakeReply = { kind: "welcome"; welcome: Welcome } | { kind: "reject"; reason: number } | { kind: "invalid" };
+export type HandshakeReply =
+  { kind: "welcome"; welcome: Welcome } | { kind: "reject"; reason: number } | { kind: "invalid" };
 
 /** HELLO: `0x01` and the 16 ticket bytes, decoded from base64url. Null when the ticket isn't 16 bytes. */
 export function encodeHello(ticket: string): Buffer | null {
@@ -38,7 +39,11 @@ export function decodeHandshakeReply(message: Buffer): HandshakeReply {
   if (nonce === 0n) return { kind: "invalid" };
   return {
     kind: "welcome",
-    welcome: { token: Buffer.from(message.subarray(1, 1 + TOKEN_BYTES)), resumeWindowMs: message.readUInt32LE(20), nonce },
+    welcome: {
+      token: Buffer.from(message.subarray(1, 1 + TOKEN_BYTES)),
+      resumeWindowMs: message.readUInt32LE(20),
+      nonce,
+    },
   };
 }
 

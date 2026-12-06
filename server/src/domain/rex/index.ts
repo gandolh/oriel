@@ -1,5 +1,6 @@
 export { RexClient, type CallOptions, type RexClientOptions, type RexResponse, type ResetInfo } from "./client.js";
 export { RexDisconnected, RexError } from "./errors.js";
+export { readFormat, type FormatKind } from "./format.js";
 export { SessionModel } from "./sessions.js";
 export {
   REX_API_REVISION,
