@@ -15,6 +15,8 @@
     "@fastify/swagger": "9.9.3",
     "@fastify/type-provider-zod": "1.0.3",
     "@oriel/shared": "0.1.0",
+    "@xterm/addon-serialize": "0.14.0",
+    "@xterm/headless": "6.0.0",
     "close-with-grace": "2.5.0",
     "fastify": "5.12.8",
     "fastify-plugin": "6.0.1",
