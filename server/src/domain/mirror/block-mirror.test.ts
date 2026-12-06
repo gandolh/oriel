@@ -2,7 +2,7 @@ import xtermHeadless, { type Terminal as HeadlessTerminal } from "@xterm/headles
 import { afterEach, describe, expect, it } from "vitest";
 import type { ResizeMessage } from "../../lib/rex1.js";
 import { waitFor } from "../../testing/waitFor.js";
-import { BlockMirror, type BlockMirrorOptions, type FormatSource } from "./block-mirror.js";
+import { BlockMirror, type BlockMirrorOptions, type FormatSource, type MirrorOutput } from "./block-mirror.js";
 
 const { Terminal } = xtermHeadless;
 
@@ -293,6 +293,43 @@ describe("the quiet re-sync", () => {
     expect(script.vtCalls).toBe(2);
     expect(script.textCalls).toBe(2);
     expect(mirror.getState()).toBe("live");
+  });
+
+  it("keeps the output that arrived during a failed redraw of a live mirror, and checks again after output", async () => {
+    const { mirror, script } = setup({ text: "one\nDIFFERENT" });
+    await live(mirror);
+    const epoch = mirror.currentEpoch();
+    const heard: MirrorOutput[] = [];
+    mirror.onOutput((o) => heard.push(o));
+    script.vtFail = true;
+    script.vtDelayMs = 40;
+    await waitFor(() => script.vtCalls === 2, "the redraw");
+    mirror.bytes(buf("typed\r\n"));
+    await waitFor(() => heard.length === 1, "the typed line after the failed redraw");
+    expect(heard[0]).toMatchObject({ epoch, position: 0 });
+    expect(heard[0]?.data.toString()).toBe("typed\r\n");
+    expect(mirror.getState()).toBe("live");
+    expect(mirror.since(epoch, 0)?.toString()).toBe("typed\r\n");
+    expect(await restore((await mirror.snapshot())?.data ?? "")).toEqual(["one", "two", "typed"]);
+    await waitFor(() => script.vtCalls === 3, "another redraw once that output went quiet");
+    await tick(150);
+    expect(script.vtCalls).toBe(3);
+    script.vtFail = false;
+    mirror.retrySeed();
+    await waitFor(() => mirror.currentEpoch() > epoch, "a redraw after the control connection came back");
+    expect(script.vtCalls).toBe(4);
+  });
+
+  it("checks again after a redraw that dropped output past the opening cap", async () => {
+    const { mirror, script } = setup({ text: "one\nDIFFERENT" }, { openingBufferBytes: 16 });
+    await live(mirror);
+    script.vtDelayMs = 40;
+    await waitFor(() => script.vtCalls === 2, "the redraw");
+    mirror.bytes(buf("x".repeat(100)));
+    await waitFor(() => script.vtCalls === 3, "another redraw, since output was dropped");
+    await waitFor(() => script.textCalls >= 3, "the verify read after it");
+    await tick(120);
+    expect(script.vtCalls).toBe(3);
   });
 
   it("checks again after a resize", async () => {

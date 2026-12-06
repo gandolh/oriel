@@ -57,9 +57,12 @@ again by the next `acquire`.
   `since(epoch, position)` returns the bytes after it, or null for another epoch, a position ahead of the
   output, or one older than the recent-output buffer. A viewer restores `data`, then applies `since`.
 - A re-seed emits `onRedraw(epoch)`; a viewer asks for a new snapshot.
-- If `format` fails or the control connection is down, the mirror stays `opening`, holds at most 4 MiB of program
-  bytes (past that it drops them) and seeds again on the next control `reset` that resumed, or at the next
-  quiet moment after output arrives (no timer runs while nothing happens, so a dead Rex costs no retries).
+- If the first `format` fails or the control connection is down, the mirror stays `opening`, holds at most 4 MiB
+  of program bytes (past that it drops them) and seeds again on the next control `reset` that resumed, or at the
+  next quiet moment after output arrives (no timer runs while nothing happens, so a dead Rex costs no retries).
+- A live mirror whose re-seed fails stays `live` in the same epoch: the program bytes held during the call are
+  applied in order and announced, and the check runs again the same way, at the next quiet moment after output or
+  on a control `reset` that resumed.
 - The headless terminal's answers to queries (DA, DSR) go nowhere: nothing subscribes to its `onData`.
 - Theme and `child_exited` are kept (`theme()`, `exitCode()`).
 
@@ -69,8 +72,9 @@ A trigger is a stream's first seed or a `resize`. After a trigger, once output h
 mirror reads `format` as text and compares the last rows of both (trailing empty rows and trailing spaces dropped
 on each side, so a screen that is not full compares equal; `server/src/lib/screen-text.ts`). A check during which any output
 arrived, or another trigger, is thrown away and waits for the next quiet moment. If the screens differ it
-re-seeds from the vt redraw, once: the re-seed arms one more read that only logs a difference. A screen that
-still differs is left until the next trigger. Output that never goes quiet is checked when it stops.
+re-seeds from the vt redraw, once: the re-seed arms one more read that only logs a difference (a full check
+instead if it dropped output past the 4 MiB held during the call). A screen that still differs is left until the
+next trigger. Output that never goes quiet is checked when it stops.
 
 ## Limits
 

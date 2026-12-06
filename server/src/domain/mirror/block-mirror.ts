@@ -170,9 +170,11 @@ export class BlockMirror {
     this.exit = exitCode;
   }
 
-  /** The control connection came back: a seed that failed is tried again. */
+  /** The control connection came back: a seed that failed is tried again, and a pending check runs. */
   retrySeed(): void {
-    if (this.needSeed && this.state === "opening" && !this.seeding) void this.seed(true);
+    if (this.seeding) return;
+    if (this.needSeed && this.state === "opening") void this.seed(true);
+    else if (this.state === "live" && this.armed && !this.checking) this.armQuiet();
   }
 
   bytes(data: Buffer): void {
@@ -276,8 +278,8 @@ export class BlockMirror {
       redraw = await this.options.format.vt();
     } catch (err) {
       if (stale()) return;
-      this.seeding = false;
       this.log.warn(`reading the screen failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.seedFailed();
       return;
     }
     if (stale()) return;
@@ -287,6 +289,7 @@ export class BlockMirror {
       this.retire(fresh);
       return;
     }
+    const dropped = this.overflowed();
     const ops = this.pending;
     this.pending = [];
     this.pendingBytes = 0;
@@ -306,8 +309,29 @@ export class BlockMirror {
     this.retire(old);
     this.setState("live");
     for (const listener of [...this.redrawListeners]) this.notify(() => listener(this.epoch));
-    if (armsCheck) this.arm("check");
+    if (armsCheck || dropped) this.arm("check");
     else if (verifyAfter) this.arm("verify");
+  }
+
+  private seedFailed(): void {
+    this.seeding = false;
+    const emulator = this.emulator;
+    if (this.state !== "live" || !emulator) return;
+    const dropped = this.overflowed();
+    const ops = this.pending;
+    this.pending = [];
+    this.pendingBytes = 0;
+    for (const op of ops) {
+      if (op.kind === "bytes") this.apply(op.data);
+      else this.resizeInOrder(emulator.term, op.cols, op.rows);
+    }
+    this.armed = "check";
+    this.armCount += 1;
+    if (ops.length > 0 || dropped) this.armQuiet();
+  }
+
+  private overflowed(): boolean {
+    return this.pendingBytes > (this.options.openingBufferBytes ?? OPENING_BUFFER_BYTES);
   }
 
   private resizeInOrder(term: HeadlessTerminal, cols: number, rows: number): void {
