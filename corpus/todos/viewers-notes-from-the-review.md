@@ -1,0 +1,18 @@
+---
+title: Notes for the viewers brief from the 2026-12-06 review
+created: 2026-12-06
+status: open
+---
+
+Fold these into brief 07 (viewers) when it is written:
+
+- The dev proxy in `web/vite.config.ts` forwards `/api` without `ws: true`, so the viewer socket won't pass
+  through Vite.
+- `onOutput` fans out synchronously to every viewer and the mirror has no flow control: a slow viewer needs a
+  backlog cap and a policy (drop its backlog and redraw it from the mirror).
+- The viewer socket echoes its own protocol name; the key arrives as the `oriel.key.<key>` protocol entry
+  (brief 06).
+- `SessionModel.attach` only adds; decide whether a session no viewer shows stays attached.
+- A 1013 restart storm has no rate limit (streams-and-mirror.md lists it as not built).
+- Parse cost: sequences that multiply work (DECALN, REP) at sizes up to 5000x5000, and the re-seed path,
+  were not measured; measure before fan-out.

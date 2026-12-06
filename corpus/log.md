@@ -93,3 +93,17 @@ On the owner's word, ahead of brief 13: `src/`, `docs/`, `tools/`, `tests/`, `as
 `build.zig.zon` and the binary's `THIRD-PARTY-NOTICES.md` are deleted, and their entries leave the ignore
 lists and lint configs. The annotated tag `upstream-reference` marks the last commit that has them; read
 with `git show upstream-reference:<path>`. Brief 13 is now only the README. See wiki/upstream.md.
+
+## [2026-12-06] decision | Access revisited after the security review
+The review found the `oriel_<port>` cookie reaches any local server the browser opens as
+`oriel.localhost:<its port>` and still works after sign-out, and that Chromium tries `::1` first for
+`*.localhost` (checked in WSL). Brief 06 replaces the secret in the link with a one-time 5-minute code, adds
+a per-origin key beside the cookie, binds both loopback addresses and makes `npm run link` check who answers.
+The later briefs move down one (viewers is 07, the README 14). See decisions.md.
+
+## [2026-12-06] maintenance | Review fixes, first batch
+From the 2026-12-06 review: the gate decides on the route Fastify matched (an absolute-form or `#`-cut target
+skipped it), `npm run dev` has its own secret file (`secret-dev`), `web/dist` resolves with
+`fileURLToPath`, a link pasted into an open tab signs in and a refused link says so, `.env` files at any
+depth stay out of the Docker build, the test container drops its capabilities and runs read-only, and the
+Vite dev server binds `127.0.0.1` with CORS off. Commits e6b70ad to e10bb79.

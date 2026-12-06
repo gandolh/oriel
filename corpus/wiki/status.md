@@ -1,5 +1,5 @@
 ---
-summary: Where Oriel stands, as of 2026-12-06. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, viewers, page shell, terminal, splits, management, status, themes, README), and which are written; nothing waits on the owner.
+summary: Where Oriel stands, as of 2026-12-06. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06, written), viewers, page shell, terminal, splits, management, status, themes, README), and which are written; nothing waits on the owner.
 updated: 2026-12-06
 ---
 
@@ -36,18 +36,21 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 03 | Rex client: the control connection (calls, events, reconnect, the session model) | done |
 | 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | done |
 | 05 | Access: the token link and cookie, Host and Origin checks | done |
-| 06 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | later |
-| 07 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
-| 08 | Terminal view: xterm.js, redraw, live output, keys and paste | later |
-| 09 | Split panes: a window's layout drawn live, focus, borders | later |
-| 10 | Managing sessions, tabs and panes; the session picker | later |
-| 11 | Status: working / waiting / done on sessions and tabs | later |
-| 12 | Themes: Rex's colours, theme picker, tab position | later |
-| 13 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
+| 06 | Access: a one-time link code, a per-origin key, both loopback addresses | written |
+| 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | later |
+| 08 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
+| 09 | Terminal view: xterm.js, redraw, live output, keys and paste | later |
+| 10 | Split panes: a window's layout drawn live, focus, borders | later |
+| 11 | Managing sessions, tabs and panes; the session picker | later |
+| 12 | Status: working / waiting / done on sessions and tabs | later |
+| 13 | Themes: Rex's colours, theme picker, tab position | later |
+| 14 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
 
 Reordered on 2026-12-06: the Rex client is split in two; Access comes before anything that puts Rex
 behind a route the browser reaches, since every `service:update` puts the stable service on 7690 in
 front of the owner's sessions; the logo and icons join the page shell, whose manifest needs them.
+Reordered again on 2026-12-06: the security review put a second access brief (06) before the viewers, and
+the later briefs moved down one.
 
 ## Waiting on the owner
 

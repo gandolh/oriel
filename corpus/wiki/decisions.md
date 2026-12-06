@@ -1,5 +1,5 @@
 ---
-summary: Locked calls for Oriel, settled on 2026-12-06, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust (Rex for Windows needs a pipe flag Node cannot set); the page follows Rex for Mac's layout with Rexia's theme picker and tab position; the stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690 and test builds as Docker containers on 7691 (revisited after the spike); no Ghostty on the server - a headless xterm mirror seeded from Rex's vt redraw; the name Oriel and a sprite-gen pixel-draw logo; a token link then a cookie, served as oriel.localhost so no other local server gets the cookie (other containers reach the port); xterm.js in the browser, with keys encoded by Rex's client.key. Read before proposing to change any of these.
+summary: Locked calls for Oriel, settled on 2026-12-06, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust (Rex for Windows needs a pipe flag Node cannot set); the page follows Rex for Mac's layout with Rexia's theme picker and tab position; the stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690 and test builds as Docker containers on 7691 (revisited after the spike); no Ghostty on the server - a headless xterm mirror seeded from Rex's vt redraw; the name Oriel and a sprite-gen pixel-draw logo; a token link then a cookie under oriel.localhost (other containers reach the port), revisited the same day as a one-time link code, a per-origin key beside the cookie and both loopback addresses (the cookie reached other local servers); xterm.js in the browser, with keys encoded by Rex's client.key. Read before proposing to change any of these.
 updated: 2026-12-06
 ---
 
@@ -71,6 +71,23 @@ Referer. Rejected: no sign-in (Host and Origin only stop web pages; ttyd's 2017 
 Inspector CVE were both a web page or a peer reaching an unguarded local terminal), a password form
 (more to type for the same protection), a new token on every start (more sign-ins, no gain), the
 token in the query (it lands in logs), and a cookie on `127.0.0.1` (shared with every local server).
+_Revisited on 2026-12-06 after the security review: the name does not keep the cookie from other local
+servers. See the next entry._
+
+## A one-time link code, a per-origin key, both loopback addresses
+_2026-12-06, a revisit of the entry above after that day's security review; the controller's call, since the
+owner's flow stays the same_. The review showed that the name `oriel.localhost` doesn't keep the cookie from
+other local servers: cookies ignore ports, so a server the browser opens as `oriel.localhost:<its port>`
+receives `oriel_<Oriel's port>` and can replay it, before and after sign-out. Chromium also tries `::1`
+before `127.0.0.1` for a `*.localhost` name, so a listener on `[::1]` with Oriel's port gets the page and the
+link. So the link carries a code signed with the secret that works once and for 5 minutes, never the secret;
+the exchange answers a key the page keeps in `localStorage`, which browsers keep apart by port; every API
+request needs the key and the cookie together; Oriel binds `::1` as well as `127.0.0.1` and won't start
+without both; and `npm run link` asks whoever answers on the port to prove it holds the secret before it
+prints a link. Rejected: a random session per sign-in stored on the server (sign-out could revoke it, but
+the store has to outlive restarts or every `service:update` signs the owner out, and it doesn't stop the
+leak), the key without the cookie (any script running in the page could read it), and the secret in the
+link (it stays in the browser's History and reaches whoever holds the port).
 
 ## xterm.js in the browser
 _2026-12-06, from the research_. The page draws terminals with xterm.js 6 (WebGL, falling back to the
