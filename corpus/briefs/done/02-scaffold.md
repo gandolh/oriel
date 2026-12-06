@@ -53,3 +53,18 @@ service on 7690 and test builds as Docker containers on 7691 (the decisions page
 - `npm run test:up` serves the same page at `http://127.0.0.1:7691/` next to it; `npm run test:down` stops
   it.
 - The workspaces are gone from `.planned-roots`; `bash corpus/lint.sh` passes.
+
+## Outcome (2026-12-06)
+
+Built in commits 912faee, 1c578da, 484ba65, b0e2343 and 2ef348f. Three workspaces on Lantern's setup with
+house-style 1.3.0 vendored; `npm run check` passes. `npm run dev` serves the page on 5190 (proxying `/api` to
+the server on 7692) and the server answers `GET /api/health`; a built server served the page, the logo and the
+health answer on a spare port.
+
+Not verified by the builder: `npm run service:install` (the unit and its status on 7690, with the browser
+screenshot) and `npm run test:up` (the container on 7691). The controller runs both.
+
+Deviations: no separate reformat commit, since the repo had no TypeScript to reformat. ESLint, Prettier and knip
+skip upstream's `src/`, `tools/`, `docs/`, `tests/` and the corpus's spike scripts. The server has no Host or
+Origin check yet (brief 05). The logo is `web/public/mark-32.png`; fonts are the system's. The theme store and
+boot script are vendored from the libraries repository, as in Lantern.

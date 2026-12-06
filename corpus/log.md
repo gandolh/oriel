@@ -24,3 +24,9 @@ reachable from other containers. See wiki/spike-rex-from-a-container.md.
 Revisit after the spike, on the owner's word: the stable Oriel is a systemd user service on 7690,
 test builds run as Docker containers on 7691. The first screen comes from a headless xterm mirror
 seeded from Rex's vt redraw and re-synced when quiet. See wiki/decisions.md.
+
+## [2026-12-06] done | Brief 02 — scaffold
+Three npm workspaces (shared, server, web) on house-style 1.3.0, a Fastify 5 server with `GET /api/health`
+that serves the built page, a Vite + React + Base UI + Tailwind 4 page with the logo and a Light / Dark /
+System switch, `scripts/service.mjs` with the systemd unit template, and a Dockerfile and compose file for
+the 7691 test container. See wiki/architecture.md.
