@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { exchangeToken, getSession, onUnauthorized } from "../../lib/api";
-import { tokenFromHash } from "./token";
+import { exchangeCode, getSession, onUnauthorized } from "../../lib/api";
+import { linkFromHash } from "./link";
 
 export type AccessState = "checking" | "signed-in" | "signed-out" | "link-refused" | "unreachable";
 
 let opening: Promise<AccessState> | undefined;
 
 async function open(): Promise<AccessState> {
-  const token = tokenFromHash(window.location.hash);
+  const link = linkFromHash(window.location.hash);
   if (window.location.hash !== "") {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }
   try {
-    const refused = token !== null && !(await exchangeToken(token));
+    const refused = link !== null && (link.kind === "old" || !(await exchangeCode(link.code)));
     if ((await getSession()).signedIn) return "signed-in";
     return refused ? "link-refused" : "signed-out";
   } catch {
@@ -32,7 +32,7 @@ export function useAccess(): AccessState {
     opening ??= open();
     follow(opening);
     const onHashChange = () => {
-      if (tokenFromHash(window.location.hash) === null) return;
+      if (linkFromHash(window.location.hash) === null) return;
       opening = open();
       follow(opening);
     };
