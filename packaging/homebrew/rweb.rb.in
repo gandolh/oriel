@@ -4,16 +4,18 @@
 class Rweb < Formula
   desc "Web client for Rex terminal sessions, reached through Tailscale Serve or SSH"
   homepage "https://github.com/lexlapax/rweb"
+  # Archives exist for macOS on Apple silicon and Linux on x86-64. Homebrew loads a formula for every
+  # platform when it taps it, so every platform has a URL, and `depends_on arch:` refuses the others.
+  url "https://github.com/lexlapax/rweb/releases/download/v@VERSION@/rweb-@VERSION@-macos-arm64.tar.gz"
+  sha256 "@SHA256_MACOS_ARM64@"
   license "MIT"
 
   on_macos do
-    on_arm do
-      url "https://github.com/lexlapax/rweb/releases/download/v@VERSION@/rweb-@VERSION@-macos-arm64.tar.gz"
-      sha256 "@SHA256_MACOS_ARM64@"
-    end
+    depends_on arch: :arm64
   end
 
   on_linux do
+    depends_on arch: :x86_64
     on_intel do
       url "https://github.com/lexlapax/rweb/releases/download/v@VERSION@/rweb-@VERSION@-linux-x86_64.tar.gz"
       sha256 "@SHA256_LINUX_X86_64@"

@@ -1,53 +1,48 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.5.0: `main` pushed; archives built, signature waiting on the owner's 1Password approval).
+Last updated: 2026-12-05 (0.5.0 released: signed, tagged, GitHub Release; Homebrew and AUR in progress).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
 
 ## Handoff
 
-Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (0.5.0 work done through S7, including the live run at Rex revision 31 on Linux and the Android emulator; 0.5.0 not released).
+Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (0.5.0 released; packaging in progress).
 
-**Done: 0.4.1 is published** (owner's yes, 2026-12-05). Tag `v0.4.1` (annotated, like `v0.4.0`) at
-`9dddd58`; [GitHub Release](https://github.com/lexlapax/rweb/releases/tag/v0.4.1) with the three
-archives, `SHA256SUMS`, `SHA256SUMS.sig`, `BUILDINFO`, notes from the CHANGELOG. Downloaded back: the
-signature verifies against `tools/release-signers`, all checksums pass, every file is byte-identical to
-`zig-out/release/0.4.1/`. SHA-256:
-- `rweb-0.4.1-linux-x86_64.tar.gz` `9683a8566d243473b6ddadfe42b8f52d1b6440bed6c506b805241462a578c8ed`
-- `rweb-0.4.1-macos-arm64.tar.gz` `dfe3868c8f07c5597a0edc091c2a72fa269d18105621b5d64315abd74cc79898`
-- `rweb-0.4.1-windows-x86_64.zip` `1ed819c7a40cc46136f72450e43e8d3550538ef339a067c01f05365a8f8acabd`
+**Done: 0.5.0 is released** (owner's yes, 2026-12-05; approval receipt `release` in the release workflow,
+now at `tagged_and_published`). `SHA256SUMS` from `tools/release.sh 915b82b`, byte-identical to the tested
+trial, signed through the 1Password agent with the owner approving, and verified against
+`tools/release-signers`. `main` pushed through `11c73bc`; tag `v0.5.0` (annotated, "rweb 0.5.0") at
+`915b82b`; [GitHub Release](https://github.com/lexlapax/rweb/releases/tag/v0.5.0) with the three archives,
+`SHA256SUMS`, `SHA256SUMS.sig`, `BUILDINFO`, notes from the CHANGELOG. Downloaded back: the signature
+verifies and all checksums pass. SHA-256:
+- `rweb-0.5.0-linux-x86_64.tar.gz` `a692d4e347330784392411fb83142929c39c078dad96a6a1f3effa1fa868bb4f`
+- `rweb-0.5.0-macos-arm64.tar.gz` `07873778fa4ecc4f291b281d6ed5a6b4211316bd35eede3124de34653ae2f1ef`
+- `rweb-0.5.0-windows-x86_64.zip` `ec9703d53e05d46008abe28aac346c3dd556f749dcf4e06c47d52b3ec749ac18`
 
-`main` pushed through `9a9bed1`. Homebrew tap: formula 0.4.1 passes `brew style`, `brew audit --strict`
-and `brew fetch` (temporary tap `lexlapax/rweb-check`, removed with its trust), pushed as `a095186`.
-Before publishing: live check of the macOS binary against a throwaway `rweb-test-` session passed.
+**In flight: packaging 0.5.0.** Homebrew 7.0.19 refuses to tap the published formula (0.4.1's too): `brew
+tap` loads it for every OS and architecture and stops at "formula requires at least a URL" where no archive
+exists. Fixed in `packaging/homebrew/rweb.rb.in` (this commit): the macOS archive is the top-level URL,
+Linux x86-64 overrides it, and `depends_on arch:` per OS refuses the other machines. Checked in a scratch
+tap: `brew readall --os=all --arch=all`, `brew style`, `brew audit --strict` and `brew fetch` pass. The
+tap's local commit `e92b8cd` (`formula: update rweb to 0.5.0`, old form, not pushed) is replaced by the
+regenerated formula, checked from the tap and pushed. Then AUR `rweb-bin` 0.5.0, the post-release upstream
+check, deployment through `setup-repo` (owner's approval), stopping linux-box's preview.
 
-**AUR `rweb-bin` 0.4.1 pushed** as `079c303` from the local clone `~/projects/lexlapax/aur-rweb-bin`
-on desktop-mac, after `makepkg -f` on linux-box (checksums pass; the binary reports 0.4.1, `vt-1.0.2`,
-Rex API 18-31; unit, docs and licences packaged) and `.SRCINFO`. **How to push to the AUR:** the account's
-key is the AUR key in the owner's 1Password; offer it alone, or the AUR refuses after the agent's other keys:
+**How to push to the AUR:** clone `~/projects/lexlapax/aur-rweb-bin` on desktop-mac (pull it, https,
+first); build with `makepkg -f` and `makepkg --printsrcinfo > .SRCINFO` on linux-box. The account's key is
+the AUR key in the owner's 1Password; offer it alone, or the AUR refuses after the agent's other keys:
 `write the AUR key's public half to <tmp>.pub`, then `GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -i <tmp>.pub"
-git push origin master` with `SSH_AUTH_SOCK` on the 1Password agent. Pull the clone (https) first.
+git push origin master` with `SSH_AUTH_SOCK` on the 1Password agent.
 
-**In flight: the 0.5.0 candidate** (owner, 2026-12-05: "we need to test the build first"). The release
-commit `release: 0.5.0` (version, CHANGELOG date, README, user guide upgrade note) is on `main`, with the
-Linux/Android commit before it; neither is pushed. **Built:** unsigned trial archives of `915b82b`
-(`RWEB_RELEASE_UNSIGNED=1 tools/release.sh 915b82b`, 2026-12-05, zig-0.17.1 on laptop-mac; the ReleaseSafe
-tests passed on the exported commit before packing) in `zig-out/release/0.5.0/` of the worktree
-`~/projects/lexlapax/.worktrees/rweb/split-s0` (branch `wt/split-s0`); remove that folder before the
-signed run. SHA-256: linux `a692d4e3…bb4f`, macos `07873778…f1ef`, windows `ec9703d5…ac18`.
-**Tested** (owner's yes, 2026-12-05; [docs/split-layout.md](../docs/split-layout.md) "The 0.5.0
-candidate"): the Linux binary runs as linux-box's preview (Serve port <preview port> to
-`<preview dir>/bridge.sock`, `--owner-from-tailscale`) against a scratch Rex
-(`/tmp/rweb-preview-rex`, only `rweb-test-a` and `rweb-test-b`); it replaced the 0.4.0 preview. iPhone and
-iPad simulators through Serve (Safari WebDriver), Android emulator on loopback: all passed. **Still
-running, on purpose:** that preview and its scratch Rex, so the owner can try the candidate on a phone;
-stop both with `bash /tmp/preview-down.sh` on linux-box (it leaves the candidate binary in place, not
-running). Nothing else is left running (emulator, second bridge, safaridriver stopped). winget: the 0.4.0 pull request (#496491 in
-`microsoft/winget-pkgs`) is still open, so 0.4.1 is not submitted.
+**Still running, on purpose:** linux-box's preview (Serve port <preview port> to
+`<preview dir>/bridge.sock`) runs the 0.5.0 Linux binary against a scratch Rex
+(`/tmp/rweb-preview-rex`, only `rweb-test-a` and `rweb-test-b`), so the owner can try it on a phone; stop
+both with `bash /tmp/preview-down.sh` on linux-box. winget: the 0.4.0 pull request (#496491 in
+`microsoft/winget-pkgs`) is still open, so neither 0.4.1 nor 0.5.0 is submitted.
 
-**Not deployed, on purpose** (owner, 2026-12-05): 0.4.1 is not deployed through `setup-repo`; the hosts
-stay on what they run until the 0.5.0 release.
+**Not deployed yet** (owner, 2026-12-05): 0.4.1 was skipped; 0.5.0 goes out through `setup-repo` after
+packaging, with the owner's approval.
 
 **Done: the post-0.4.1 upstream check** (2026-12-05, [docs/upstream-check.md](../docs/upstream-check.md)):
 every machine's running Rex serves a document already in the lock (Macs preview.25 / 24; Linux and
@@ -168,20 +163,14 @@ terminal, IME typing, key row, swipes and split past the last pane, switcher, Ba
 tablet views in both orientations. Fixed: the joystick's left and right on Android (its `touch-action`
 was outranked by the scrolling key row's `pan-x`).
 
-**In flight: signing 0.5.0** (owner's yes, 2026-12-05). `main` pushed through `a20b783`. `tools/release.sh
-915b82b` built the archives in the worktree's `zig-out/release/0.5.0/` with `SHA256SUMS` byte-identical to
-the tested trial (linux `a692d4e3…bb4f`, macos `07873778…f1ef`, windows `ec9703d5…ac18`); the signature is
-not made yet. The shell's default `SSH_AUTH_SOCK` is not the agent that holds the `rweb-release` key; the
-1Password agent holds it, and `release.sh` takes `RWEB_SIGN_AGENT=<its socket>`. Three requests to it timed
-out after 60 s with no approval ("communication with agent failed"). Next: with the owner at the Mac, sign
-the existing `SHA256SUMS` exactly as `release.sh` does (`ssh-keygen -Y sign -n file` with the pinned public
-key, then `ssh-keygen -Y verify` against `tools/release-signers`); no rebuild needed. Then tag `v0.5.0`
-(annotated, "rweb 0.5.0") at `915b82b`, GitHub Release "rweb 0.5.0" with the six assets and notes from the
-CHANGELOG, download back and verify, `tools/packaging.sh 0.5.0` (Homebrew tap, AUR), the upstream check,
-deployment through `setup-repo`, and stopping the preview.
-
 **Not open:** linux-box's reboot check (done 2026-11-25); a link between the hosts' pages (skipped by
 the owner); a download folder allow-list (paused).
+
+## 2026-12-05: 0.5.0 released; Homebrew formula fixed
+Signed, tagged `v0.5.0` at `915b82b`, GitHub Release, downloaded back and verified. Homebrew template: one
+URL for every platform plus `depends_on arch:` (Homebrew 7.0.19 would not tap the old form). Checks:
+`brew readall --os=all --arch=all`, `brew style`, `brew audit --strict`, `brew fetch` in a scratch tap;
+`zig fmt --check src build.zig tools`, `repostate verify`.
 
 ## 2026-12-05: 0.5.0 candidate tested
 Release commit `915b82b`; unsigned trial archives; the Linux binary on linux-box's preview against a scratch
