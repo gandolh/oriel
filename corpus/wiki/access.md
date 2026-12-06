@@ -67,6 +67,8 @@ resolves `*.localhost` to loopback itself. 400 days is Chrome's cap on a cookie'
 32 random bytes, base64url, in a file read at start:
 
 - Default `$XDG_CONFIG_HOME/oriel/secret`, else `~/.config/oriel/secret`; `ORIEL_SECRET_FILE` overrides it.
+- `npm run dev` sets `ORIEL_SECRET_FILE` to `secret-dev` in the same folder unless the caller already set
+  it, so the dev server never loads the stable service's secret and `npm run link -- --dev` never prints it.
 - Missing: the folder is created `0700` and the file `0600` with exclusive create.
 - Refused at start: a file others can read or another user owns, an empty or short one.
 - The test container keeps its own at `/state/secret` on a named volume, so `docker compose down -v` throws
@@ -77,7 +79,7 @@ resolves `*.localhost` to loopback itself. 400 days is Chrome's cap on a cookie'
 **Rotating:** delete the file and restart Oriel. Every cookie stops working; run `npm run link` for the new
 link. For the stable service, restart with `systemctl --user restart oriel`.
 
-`npm run link` is the only command that prints a link: `--port N` (default 7690), `--dev` (5190), `--test`
+`npm run link` is the only command that prints a link: `--port N` (default 7690), `--dev` (5190, reads `secret-dev`), `--test`
 (reads the container's secret with `docker compose exec`, port 7691). `service:install`, `service:update`
 and `test:up` end with a line naming it. `ORIEL_SECRET_FILE` applies to it as to the server.
 

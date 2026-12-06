@@ -1,8 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { secretFilePath } from "./secret-file.mjs";
 
 const STABLE_PORT = 7690;
 const DEV_PORT = 5190;
@@ -21,13 +20,6 @@ function fail(message) {
   process.exit(1);
 }
 
-function secretFilePath() {
-  const fromEnv = process.env.ORIEL_SECRET_FILE?.trim();
-  if (fromEnv) return fromEnv;
-  const configDir = process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), ".config");
-  return join(configDir, "oriel", "secret");
-}
-
 function readSecret() {
   if (values.test) {
     try {
@@ -39,7 +31,7 @@ function readSecret() {
       fail("Cannot read the test container's secret. Is it running? Start it with: npm run test:up");
     }
   }
-  const path = secretFilePath();
+  const path = secretFilePath(process.env, { dev: values.dev });
   try {
     return readFileSync(path, "utf8").trim();
   } catch {

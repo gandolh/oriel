@@ -7,7 +7,7 @@
   "main": "./dist/server.js",
   "scripts": {
     "build": "tsc -b",
-    "dev": "ORIEL_PORT=7692 ORIEL_PUBLIC_PORT=5190 tsx watch src/server.ts",
+    "dev": "ORIEL_PORT=7692 ORIEL_PUBLIC_PORT=5190 ORIEL_SECRET_FILE=\"${ORIEL_SECRET_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/oriel/secret-dev}\" tsx watch src/server.ts",
     "start": "node dist/server.js"
   },
   "dependencies": {

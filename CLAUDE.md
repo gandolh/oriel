@@ -17,7 +17,7 @@ browser on the same machine. A fork of lexlapax/rweb, being rewritten in TypeScr
 ## Commands
 
 - `npm run dev`: the server on 7692 and Vite on 5190 (it proxies `/api`), beside the stable service and the
-  test container.
+  test container, with its own secret file (`secret-dev` beside the stable one).
 - `npm run check`: typecheck, lint, format, conventions, tests; run once after the last change.
   `npm run check:fast` is the typecheck and a lint of the changed files.
 - `npm run build`, then `npm start`: the built page served by the server on `ORIEL_PORT` (default 7690),

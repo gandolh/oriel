@@ -33,7 +33,7 @@ Upstream's Zig bridge was removed on 2026-12-06; the tag `upstream-reference` ke
 | --- | --- | --- |
 | Stable | 7690 | A systemd user service, `oriel.service`, started after `rex.socket`, running a release copied out of the checkout (below). `npm run service:install` builds, stages the release, writes the unit from `scripts/oriel.service` into the user's systemd folder, reloads and enables it. `service:update` does the same and restarts; `service:remove` stops it and deletes the unit and the releases. |
 | Test build | 7691 | A Docker container from the `Dockerfile` (build stage, then `node:24-slim` as uid 1000). `compose.yaml` publishes `127.0.0.1:7691` only, mounts Rex's socket folder at `/rex` and a named volume at `/state` (its own secret) and sets no restart policy. `npm run test:up` and `test:down`. |
-| Development | 7692, 5190 | `npm run dev`: the server on 7692 (`ORIEL_PUBLIC_PORT=5190`) and Vite on 5190, which proxies `/api` to the server. Runs beside the other two. |
+| Development | 7692, 5190 | `npm run dev`: the server on 7692 (`ORIEL_PUBLIC_PORT=5190`, its own secret file `secret-dev`) and Vite on 5190, which proxies `/api` to the server. Runs beside the other two. |
 
 ### The stable release lives outside the checkout
 
@@ -53,7 +53,7 @@ script; after removing that Node version, run `service:update` again to point it
 | `ORIEL_HOST` | `127.0.0.1` | The address. `0.0.0.0` only inside the test container, where compose publishes it on loopback. |
 | `REX_SOCKET` | `$XDG_RUNTIME_DIR/rex/server.sock` | Rex's unix socket; the control client connects to it at start. |
 | `ORIEL_PUBLIC_PORT` | `ORIEL_PORT` | The port the browser sees: the Host the server expects and the cookie's name. |
-| `ORIEL_SECRET_FILE` | `$XDG_CONFIG_HOME/oriel/secret`, else `~/.config/oriel/secret` | The owner's secret; created at first start. See [access.md](access.md). |
+| `ORIEL_SECRET_FILE` | `$XDG_CONFIG_HOME/oriel/secret`, else `~/.config/oriel/secret`; `secret-dev` in that folder under `npm run dev` | The owner's secret; created at first start. See [access.md](access.md). |
 
 Oriel is served at `http://oriel.localhost:<port>/`. `npm run link` prints the sign-in link for it.
 
