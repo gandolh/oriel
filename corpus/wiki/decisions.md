@@ -1,5 +1,5 @@
 ---
-summary: Locked calls for Oriel, settled on 2026-12-06, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust (Rex for Windows needs a pipe flag Node cannot set); the page follows Rex for Mac's layout with Rexia's theme picker and tab position; the stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690 and test builds as Docker containers on 7691 (revisited after the spike); no Ghostty on the server - a headless xterm mirror seeded from Rex's vt redraw; the name Oriel and a sprite-gen pixel-draw logo; a token link then a cookie under oriel.localhost (other containers reach the port), revisited the same day as a one-time link code, a per-origin key beside the cookie and both loopback addresses (the cookie reached other local servers); xterm.js in the browser, with keys encoded by Rex's client.key. Read before proposing to change any of these.
+summary: Locked calls for Oriel, settled on 2026-12-06, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust, because Rex for Windows needs a pipe flag Node cannot set. The page follows Rex for Mac's layout with Rexia's theme picker and tab position. The stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690, and test builds run as Docker containers on 7691 (revisited after the spike). There is no Ghostty on the server, only a headless xterm mirror seeded from Rex's vt redraw. The name is Oriel, with a sprite-gen pixel-draw logo. Sign-in began as a token link and a cookie under oriel.localhost, and was revisited the same day as a one-time link code, a per-origin key beside the cookie and both loopback addresses, because the cookie reached other local servers. The browser draws terminals with xterm.js, and Rex's client.key encodes the keys. Read before proposing to change any of these.
 updated: 2026-12-06
 ---
 
@@ -30,8 +30,7 @@ is a head start, not the target.
 
 ## Stable on a systemd user service, test builds in Docker
 _2026-12-06, revisited the same day after brief 01's spike_. The stable Oriel the owner uses every day
-is a systemd user unit in WSL next to Rex's own, started after `rex.socket`, on `127.0.0.1:7690`. The
-owner's user manager lingers and Docker Desktop boots the WSL distro at Windows login, so it comes up at
+is a systemd user unit in WSL next to Rex's own, started after `rex.socket`, on `127.0.0.1:7690`. The owner's systemd user manager has lingering enabled and Docker Desktop boots the WSL distro at Windows login, so it comes up at
 login. A build under test runs as a Docker container on `127.0.0.1:7691`, mounting Rex's socket folder
 as the owner's uid, so it can be tried next to the stable one and thrown away (the owner's call).
 Rejected: Docker for the stable one too (the first answer). The spike showed a container works, but it
@@ -58,19 +57,20 @@ Grok login so sprite-gen's image modes could draw a full-resolution mark.
 ## A token link, then a cookie, under Oriel's own name
 _2026-12-06, the owner's call after research; the address and the fragment refined the same day before
 any of it was built_. Oriel makes a random secret once and keeps it in a file only the owner can read,
-outside the release. `npm run link` prints `http://oriel.localhost:<port>/#token=…`; the page trades the
-token for a long-lived host-only HttpOnly, SameSite=Strict cookie and drops it from the address. Every
+outside the release. `npm run link` prints `http://oriel.localhost:<port>/#token=…`; the page sends the token to `POST /api/session`, which sets a long-lived host-only HttpOnly, SameSite=Strict cookie, and the page drops the token from the address. Every
 API request and WebSocket upgrade checks the cookie, and the Host and Origin checks stay. The reason:
 other Docker containers on the machine reach a 127.0.0.1 port through `host.docker.internal` and can
 send any header (brief 01), and only a secret tells them from the owner's browser. VS Code's
 `serve-web`, Jupyter, code-server and Zellij's web client all do the same on localhost.
+
 The name `oriel.localhost` keeps the cookie from every other local server: cookies are not separated by
-port, so on `127.0.0.1` a container's web UI opened in the same browser would receive it. The token
-rides in the fragment because a browser never sends one to a server, so it can't reach a log or a
-Referer. Rejected: no sign-in (Host and Origin only stop web pages; ttyd's 2017 bypass and the MCP
-Inspector CVE were both a web page or a peer reaching an unguarded local terminal), a password form
-(more to type for the same protection), a new token on every start (more sign-ins, no gain), the
-token in the query (it lands in logs), and a cookie on `127.0.0.1` (shared with every local server).
+port, so on `127.0.0.1` a container's web UI opened in the same browser would receive it.
+
+The token goes in the fragment because a browser never sends one to a server, so it can't reach a log or a
+Referer.
+
+Rejected: no sign-in (Host and Origin only stop web pages; ttyd's 2017 bypass and the Model Context Protocol (MCP) Inspector CVE were both a web page or a peer reaching an unguarded local terminal), a password form
+(more to type for the same protection), a new token on every start (more sign-ins, no gain), the token in the query (servers write the query into their logs), and a cookie on `127.0.0.1` (shared with every local server).
 _Revisited on 2026-12-06 after the security review: the name does not keep the cookie from other local
 servers. See the next entry._
 
@@ -91,8 +91,7 @@ link (it stays in the browser's History and reaches whoever holds the port).
 
 ## xterm.js in the browser
 _2026-12-06, from the research_. The page draws terminals with xterm.js 6 (WebGL, falling back to the
-DOM), the emulator VS Code, JupyterLab and ttyd use, with the widest real-world use of IME input,
-and the same parser as the server's `@xterm/headless` mirror. Keys don't go through it: Rex's
+DOM), the emulator VS Code, JupyterLab and ttyd use, and the same parser as the server's `@xterm/headless` mirror. Keys don't go through it: Rex's
 `client.key` takes the physical key, modifiers and text and encodes them in its own terminal, so
 xterm.js's missing Kitty keyboard protocol doesn't matter, and its own key bytes and query replies
 are never sent to Rex as typing. Rejected: wterm (upstream's choice on phones for native text

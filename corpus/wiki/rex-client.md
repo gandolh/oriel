@@ -1,5 +1,5 @@
 ---
-summary: Oriel's Rex control client as built by brief 03 on 2026-12-06. A RexClient in server/src/domain/rex/ holds one WebSocket to Rex's unix socket and reports connecting, ready, rex-down (with the last error) or incompatible; calls fail with RexError (Rex's code, message, status), RexDisconnected (the connection dropped, never retried), or a local request_too_large; events are unwrapped and combined with state results by seq; every welcome emits a reset so the SessionModel reads its state again; client_call, client_perform and prompt requests are refused with not_supported, which takes only Oriel out of a prompt. The fake Rex in tests, and how to run npm run test:rex against the owner's Rex.
+summary: Oriel's Rex control client as built by brief 03 on 2026-12-06. A RexClient in server/src/domain/rex/ holds one WebSocket to Rex's unix socket and reports connecting, ready, rex-down (with the last error) or incompatible. Calls fail with RexError (Rex's code, message, status), RexDisconnected (the connection dropped, never retried), or a local request_too_large. Events are unwrapped and combined with state results by seq. Every welcome emits a reset so the SessionModel reads its state again. client_call, client_perform and prompt requests are refused with not_supported, which takes only Oriel out of a prompt. Also the fake Rex in tests, and how to run npm run test:rex against the owner's Rex.
 updated: 2026-12-06
 ---
 
@@ -14,8 +14,7 @@ Code: `server/src/domain/rex/` (`client.ts`, `sessions.ts`, `types.ts`, `errors.
 - **State.** `getStatus()` is `connecting`, `ready`, `rex-down` (with `lastError`, such as `ENOENT` or
   `ECONNREFUSED`) or `incompatible` (with Rex's close reason). `onState` fires on each change.
   `GET /api/health` reports `rex: { state, apiRevision? }`; the error text stays off the wire.
-- **Starting is separate from building.** `start()` begins connecting; Rex not being up is not an error, the
-  client retries with a capped backoff (0.5 s doubling to 10 s, jittered down by up to half) and reaches `ready`
+- **Starting is separate from building.** `start()` begins connecting; Rex not being up is not an error: the client retries with a capped backoff (0.5 s doubling to 10 s, jittered down by up to half) and reaches `ready`
   when the socket appears, with no restart. `close()` sends a close frame and ends the client at once.
 - **Calls.** `call(method, payload, { timeoutMs })` returns the payload; `request` returns `{ payload, seq }`;
   `callBlock(sessionId, blockId, method, args)` calls `com.superlogical.terminal.<method>`. Failures:
@@ -38,8 +37,7 @@ Code: `server/src/domain/rex/` (`client.ts`, `sessions.ts`, `types.ts`, `errors.
 
 ## Requests aimed at Oriel, and prompts
 
-`client_call_requested`, `client_perform_requested` and `client_prompt_requested` are answered at once with
-`client.reply` and `error.code: "not_supported"`; `client_prompt_ended` is ignored. Rex's document says a
+`client_call_requested`, `client_perform_requested` and `client_prompt_requested` get an immediate `client.reply` with `error.code: "not_supported"`, and the client ignores `client_prompt_ended`. Rex's document says a
 `not_supported` reply takes only that app out of a prompt while the other apps keep showing it, and an app
 that stays silent leaves the action waiting until the prompt's timeout, which can be minutes. Brief 03 first
 left prompts unanswered, on the wrong belief that any reply ended the prompt everywhere; the controller
@@ -61,9 +59,7 @@ so a burst costs one or two. `attach(id)` calls `session.attach`. Subscribe with
   methods, pushes events, drops connections without a close frame, and closes with a chosen code.
 - `npm run test:rex` runs `server/src/domain/rex/live.rex.test.ts` against the real Rex at `REX_SOCKET` (default
   the `server.sock` in Rex's runtime folder); it is not part of `check`. It creates one session labelled
-  `oriel-test-<random>` with a shell window, attaches, adds a window and sees the view change, cuts the socket
-  and sees a resumed reconnect and reset, relabels, destroys it, and destroys it in `afterAll` if an assertion
-  failed. It touches no other session. Compare `rex session list` before and after.
+  `oriel-test-<random>` with a shell window, attaches, adds a window and sees the view change, cuts the socket and sees a resumed reconnect and reset, relabels the session and destroys it. If an assertion fails first, `afterAll` destroys it. It touches no other session. Compare `rex session list` before and after.
 
 ## Rex's lifetime
 

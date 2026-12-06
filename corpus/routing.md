@@ -48,5 +48,5 @@ Read by the `orchestrate` skill at the start of a work request.
 | "Did I get every usage?" | `grep -rnw` | Completeness needs exhaustive search. |
 | "Does it do what the brief says?" | the tests | Behaviour is verified, not remembered. |
 
-**Code graph:** not installed. Nothing of the rewrite exists yet; revisit once the server and the
-page pass a few thousand lines.
+**Code graph:** not installed. The rewrite passed a few thousand lines on 2026-12-06 (5,794 lines of
+TypeScript, tests included), the point this page set for revisiting it.

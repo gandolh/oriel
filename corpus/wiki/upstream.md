@@ -3,7 +3,7 @@ summary: What Oriel took from upstream rweb (lexlapax/rweb 0.5.0, a Zig bridge, 
 updated: 2026-12-06
 ---
 
-# Upstream
+# What Oriel took from upstream rweb
 
 Oriel is a fork of lexlapax/rweb, taken at its 0.5.0 release (commit `4164a5e`). Upstream is a Zig
 bridge that shows Rex sessions in a phone, tablet or laptop browser over Tailscale Serve or an SSH
@@ -11,13 +11,13 @@ tunnel, built on libghostty-vt. It is MIT-licensed; its copyright notice stays i
 
 ## The safety scan (2026-12-06)
 
-Read before anything was run. Nothing touches a GitHub account (no `gh`, no push, no credentials) and
+The scan read every file before running anything. Nothing touches a GitHub account (no `gh`, no push, no credentials) and
 the repo's git hooks were never wired in. When started, upstream rweb asks GitHub's API for
 lexlapax/rweb's latest release once a day, writes its files under `~/.config/rweb` and a runtime
 socket, and runs `tailscale` from fixed paths; `zig build` downloads Ghostty's source tarball. The six
 vendored browser files (xterm.js, its fit addon, xterm.css, wterm.js, wterm.css, ghostty-vt.wasm)
-match the published npm packages byte for byte; `wterm.js` was rebuilt with the pinned esbuild to
-check it. The page loads nothing from outside.
+match the published npm packages byte for byte, and rebuilding `wterm.js` with the pinned esbuild
+reproduced the vendored file. The page loads nothing from outside.
 
 ## Removed in the cleanup
 

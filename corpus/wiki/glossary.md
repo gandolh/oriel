@@ -5,8 +5,8 @@ updated: 2026-12-06
 
 # Glossary
 
-The page speaks Rex.app's words (session, tab, pane); the code speaks Rex's API words (session,
-window, block). Both columns name the same things.
+The page uses Rex.app's words (session, tab, pane); the code uses Rex's API words (session, window,
+block). Where they differ, the entry gives both.
 
 **Session**:
 A group of related work that Rex keeps running whether or not anything is looking at it. Shown
@@ -53,12 +53,12 @@ The binary state of a terminal (Ghostty's format, `GHOSTSNP`) at the start of a 
 _Avoid_: dump, image
 
 **rex1 message**:
-A Rex message inside a stream, an APC sequence `ESC _ rex1;<nonce>;<json> ESC \` (resize, theme,
+A Rex message inside a stream, an APC (Application Program Command) escape sequence `ESC _ rex1;<nonce>;<json> ESC \` (resize, theme,
 child exited).
 _Avoid_: control sequence (too broad), event (events come on the control connection)
 
 **Redraw**:
-VT bytes that recreate a terminal's screen and recent history on a fresh browser terminal, sent
+VT bytes (the escape sequences a VT100-style terminal understands) that recreate a terminal's screen and recent history on a fresh browser terminal, sent
 when a viewer joins and after a resize.
 _Avoid_: replay, refresh
 

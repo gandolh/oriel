@@ -38,8 +38,7 @@ One WebSocket at `GET /api/control`, subprotocol `rex.control.v1`, one JSON obje
   does not.
 - Block methods are called as the block's creator name plus the method, such as
   `com.superlogical.terminal.format`, with `session_id`, `block_id` and the method's arguments under `args`.
-
-- Events carry a `seq` (1, 2, ... per connection, reset to 1 after a reconnect); a response's `seq` is the last
+- Events carry a `seq` (1, 2, … per connection, reset to 1 after a reconnect); a response's `seq` is the last
   event queued when the request started. Events with a `seq` at or below it are already in the result. A
   session's own events arrive wrapped in `session_event`; `session_created`, `session_destroyed` and
   `session_moved` are top-level.
@@ -50,7 +49,7 @@ One WebSocket at `GET /api/control`, subprotocol `rex.control.v1`, one JSON obje
 - `client_prompt_requested` goes to every app and the first answer ends it everywhere. An app that cannot show
   one replies `client.reply` with `not_supported`, which removes only that app; Oriel does
   ([rex-client.md](rex-client.md)).
-- Ping the server every 120 s; three unanswered pings is a drop.
+- Ping the server every 120 s; three unanswered pings count as a drop.
 - Close codes: 1008 `no common API revision: ...` (stop), 1008 `event backlog exceeded` (reconnect and read
   state again), 1001 `keepalive timeout`, 1002/1003/1007 protocol errors, 1009 oversize.
 
@@ -94,12 +93,12 @@ framing, paint from `format`, then pass the live output on. Measured by brief 01
 ([spike-rex-from-a-container.md](spike-rex-from-a-container.md)): the race is 1-3 ms at ordinary rates
 and 200+ ms under a flood with a large scrollback.
 
-Limits found there: a control response over 1 MiB fails with `too_large` (status 413), so read `format`
-with `max_bytes` (at most 983,040) and then `com.superlogical.terminal.blob_read` (`id`, `offset` in
-bytes, `eof`) until the end; and `format` always returns the whole scrollback, with no line limit. A `format` reply holds `content`, and
-`id` only when more remains; `blob_read` takes `id`, `offset` (bytes) and `max_bytes` and returns `data`, `total`
-and `eof`, never ending inside a character. Results are kept about five minutes. Text form trims trailing empty
-rows, so compare a screen by its last non-empty rows.
+Limits found there: a control response over 1 MiB fails with `too_large` (status 413), and `format` always
+returns the whole scrollback, with no line limit. So read `format` with `max_bytes` (at most 983,040). Its
+reply holds `content`, plus an `id` when more remains. Then call `com.superlogical.terminal.blob_read` with
+`id`, `offset` (in bytes) and `max_bytes` until its reply says `eof`. Each reply holds `data`, `total` and
+`eof` and never ends inside a character. Rex keeps results for about 5 minutes. Text form trims trailing
+empty rows, so compare a screen by its last non-empty rows.
 
 ## Typing
 

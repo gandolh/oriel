@@ -1,5 +1,5 @@
 ---
-summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1 or localhost; /api/health answers on those names too); state-changing requests and upgrades need Oriel's exact Origin (403); a target that is not a plain path gets 400; every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401). POST /api/session trades a one-time 5-minute code from the link `npm run link` prints (in the URL fragment) for both. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers before it prints. The secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
+summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1 or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401). POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
 updated: 2026-12-06
 ---
 
@@ -55,7 +55,7 @@ The server accepts a code once: a valid MAC (constant time), an expiry in the fu
 30 seconds ahead, and a nonce it has not seen (seen nonces are kept in memory until they expire). A good code
 answers 200 `{ key }` and sets
 
-```
+```text
 oriel_<public port>=<HMAC-SHA256(secret, "oriel-cookie"), base64url>; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000
 ```
 

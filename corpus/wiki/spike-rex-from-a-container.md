@@ -1,5 +1,5 @@
 ---
-summary: Brief 01's spike, run 2026-12-06 against Rex 1.0.1 (API revision 31) in WSL from Docker Desktop 29.10.1. A container running as uid 1000 uses Rex's socket through a bind mount of its folder; a second stream for one block is refused (0x02), so the server fans out. The format vt redraw races the stream by 1-3 ms at ordinary rates (0-1 line off in 20 runs) and matches top and vi exactly, but under a flood with a 6.5 MB scrollback the race is 225 ms (about 10,000 lines duplicated or 1,250 lost). Recommendation - a headless xterm mirror per block, started from the format redraw, re-synced from format when output goes quiet, serialised for viewers; no Ghostty on the server. A port on 127.0.0.1, published by a container or bound by a plain process in WSL, answers from Windows, is refused on the LAN address, and is reachable from other containers.
+summary: Brief 01's spike, run 2026-12-06 against Rex 1.0.1 (API revision 31) in WSL from Docker Desktop 29.10.1. A container running as uid 1000 uses Rex's socket through a bind mount of its folder; a second stream for one block is refused (0x02), so the server fans out. The format vt redraw races the stream by 1-3 ms at ordinary rates (0-1 line off in 20 runs) and matches top and vi exactly, but under a flood with a 6.5 MB scrollback the format reply takes 209-281 ms (8,193-22,888 lines duplicated, or 1,191-1,547 lost). The recommendation is a headless xterm mirror per block, started from the format redraw, re-synced from format when output goes quiet, serialised for viewers; no Ghostty on the server. A port on 127.0.0.1, published by a container or bound by a plain process in WSL, answers from Windows, is refused on the LAN address, and is reachable from other containers.
 updated: 2026-12-06
 ---
 
@@ -19,7 +19,7 @@ it runs as the owner's uid. Mount the folder, not the socket file, so a socket m
 shows up.
 
 Not tested: what Docker does at Windows login if it starts the container before the WSL distro (and so
-Rex's folder) exists. Ending the distro to try it would end this session too. The server must treat a
+Rex's folder) exists. Ending the distro to try it would also have ended the shell that ran the spike. The server must treat a
 missing or dead socket as "Rex isn't up yet" and retry.
 
 ## 2. The format redraw against the stream
@@ -60,8 +60,7 @@ other containers, which can send any header.
 
 The same checks against a plain Node process in WSL bound to `127.0.0.1:7691` (no container): Windows
 reaches it through WSL's localhost forwarding, the LAN address is refused, and another container reaches
-it through `host.docker.internal` too. Running Oriel natively changes nothing on the network; it led the
-owner to run the stable Oriel as a systemd user service and keep Docker for test builds
+it through `host.docker.internal` too. Running Oriel natively changes nothing on the network, and that finding led the owner to run the stable Oriel as a systemd user service and keep Docker for test builds
 ([decisions.md](decisions.md)).
 
 ## Recommendation: a headless mirror, started from the format redraw

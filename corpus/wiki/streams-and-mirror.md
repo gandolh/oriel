@@ -1,5 +1,5 @@
 ---
-summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger), and splits the stream into program bytes and rex1 messages after the Ghostty snapshot. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw, keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. Limits - 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, 64 KiB for a rex1 message's body.
+summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, and starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger). After the Ghostty snapshot it splits the stream into program bytes and rex1 messages. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw. It keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and it re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. The limits are 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, and 64 KiB for a rex1 message's body.
 updated: 2026-12-06
 ---
 
@@ -17,8 +17,7 @@ browser route uses any of this yet.
    attaches the session through the `SessionModel` (safe to repeat), calls `data.connect` for a ticket, opens
    `/api/data` and sends HELLO within 5 s.
 2. After WELCOME every binary message is stream bytes. The **snapshot** (Ghostty's binary format) is counted and
-   never parsed; it ends at the first nonce-marked `resize`. From then on the `Rex1Splitter` hands out program
-   bytes, `resize`, `theme` and `child_exited` messages. Only `ESC _ rex1;<nonce>;` opens a message, and any other
+   never parsed; it ends at the first nonce-marked `resize`. From then on the `Rex1Splitter` splits the rest into program bytes and `resize`, `theme` and `child_exited` messages. Only `ESC _ rex1;<nonce>;` opens a message, and any other
    ESC in its body ends it as program bytes, as a terminal's parser would; so a look-alike a program prints holds
    nothing back and can't swallow Rex's next message.
 3. **Two counters, never merged.** The stream's raw count is every byte received after a WELCOME on every
@@ -73,15 +72,14 @@ none).
 - Past xterm's write limit (about 50 MB waiting to parse), the mirror drops the output xterm refuses, without
   moving the position or announcing it, logs once, and redraws from Rex at the next quiet moment; a `snapshot()`
   asked for meanwhile is answered from the redraw.
-- The headless terminal's answers to queries (DA, DSR) go nowhere: nothing subscribes to its `onData`.
+- The headless terminal's answers to queries (device attributes and status reports, DA and DSR) go nowhere: nothing subscribes to its `onData`.
 - Theme and `child_exited` are kept (`theme()`, `exitCode()`).
 
 ## The quiet re-sync
 
 A trigger is a stream's first seed or a `resize`. After a trigger, once output has been quiet for 300 ms, the
 mirror reads `format` as text and compares the last rows of both (trailing empty rows and trailing spaces dropped
-on each side, so a screen that is not full compares equal; `server/src/lib/screen-text.ts`). A check during which any output
-arrived, or another trigger, is thrown away and waits for the next quiet moment. If the screens differ it
+on each side, so a screen that is not full compares equal; `server/src/lib/screen-text.ts`). If output arrives or another trigger fires during a check, the mirror discards that check and waits for the next quiet moment. If the screens differ it
 re-seeds from the vt redraw, once: the re-seed arms one more read that only logs a difference (a full check
 instead if it dropped output past the 4 MiB held during the call). A screen that still differs is left until the
 next trigger. Output that never goes quiet is checked when it stops.
@@ -107,5 +105,4 @@ holders, restarts after a reset, the seed and the re-sync. `npm run test:rex` al
 dropped data socket resumed with the same epoch, more output, and the stream ending as `block closed` when the
 session is destroyed.
 
-Not built: a limit on how often a stream that is welcomed and then closed with 1013 right away starts over; each
-cycle needs a successful WELCOME, so Rex sets the pace.
+Not built: a cap on restarts when Rex welcomes a stream and closes it with 1013 straight away. Each restart needs a successful WELCOME, so Rex sets the pace.

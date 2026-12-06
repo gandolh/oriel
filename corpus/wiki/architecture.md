@@ -12,7 +12,7 @@ shape are in [decisions.md](decisions.md); the spike's socket mount is in
 ## Workspaces
 
 npm workspaces on Node 24, one `tsconfig.base.json` extending the vendored house-style base. The layout
-follows the estate's code-structure and base-ui skills.
+follows the owner's code-structure and base-ui skills.
 
 | Workspace | Holds |
 | --- | --- |
@@ -20,7 +20,7 @@ follows the estate's code-structure and base-ui skills.
 | `server/` (`@oriel/server`) | Fastify 5. `server.ts` listens, `app.ts` builds, `config.ts` reads the environment. `plugins/` holds the error handler, the page (static files plus the fallback to `index.html`), the access hook (Host, Origin, cookie and key gate) and the security headers; the `health` feature folder is `GET /api/health` and the `session` feature folder is the sign-in exchange (`/api/session`), `GET /api/health` (with the identity proof for a challenge) answering `{ ok: true, version, rex: { state, apiRevision? } }`. `server/src/domain/rex/` holds the Rex client and session model; `server.ts` creates and starts it, `app.ts` closes it with the app. |
 | `web/` (`@oriel/web`) | Vite, React 19, Base UI, Tailwind 4. One stylesheet with light-dark tokens, a folder of Base UI wrappers, a theme feature folder (the Light / Dark / System switch), the health feature folder and the access feature folder (the sign-in screen and the code exchange). The theme store and boot script are vendored under `web/vendor/theme/`. |
 
-`vendor/house-style/` is the estate's lint, format and type configs, copied in by
+`vendor/house-style/` is the owner's shared lint, format and type configs, copied in by
 `npm run house-style:sync`; never edit it. `npm run check` runs typecheck, lint, format, the convention
 checks (knip, dependency-cruiser, check-base-ui, check-structure) and the tests.
 
@@ -57,6 +57,6 @@ script; after removing that Node version, run `service:update` again to point it
 
 Oriel is served at `http://oriel.localhost:<port>/`. `npm run link` prints the sign-in link for it.
 
-## Not yet
+## Not built yet
 
-The control client is built ([rex-client.md](rex-client.md)); no browser route reaches the streams yet; access is checked ([access.md](access.md)).
+No browser route reaches the streams yet; brief 07 (viewers) adds the first. The control client ([rex-client.md](rex-client.md)), the streams ([streams-and-mirror.md](streams-and-mirror.md)) and the access checks ([access.md](access.md)) are built.

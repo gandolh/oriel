@@ -5,7 +5,9 @@ updated: 2026-12-06
 
 # Status
 
-## Done
+Briefs 01-06 are done; 07 (viewers) is next, and nothing waits on the owner.
+
+## Done so far
 
 - 2026-12-06: fork of lexlapax/rweb cleaned of upstream's agent rules and release tooling, after a safety
   scan ([upstream.md](upstream.md)). GitHub repo renamed to Oriel.
@@ -16,7 +18,6 @@ updated: 2026-12-06
   answer from Windows; the stable service now runs a release copied out of the checkout.
 - 2026-12-06: logo mark drawn with sprite-gen `pixel-draw`, candidate c2 picked by the owner
   (`design/logo/`).
-
 - 2026-12-06: Rex control client built (brief 03): calls, events, reconnect with the token, the session
   model, `rex` in `/api/health`, a fake Rex for tests and `npm run test:rex` ([rex-client.md](rex-client.md)).
 - 2026-12-06: data streams and the mirror built (brief 04): a data connection per block with resume and start-over,
@@ -27,7 +28,7 @@ updated: 2026-12-06
 - 2026-12-06: access again built (brief 06): one-time link code, per-origin key, both loopback addresses, the link
   checks who answers.
 
-## Roadmap
+## Briefs in order
 
 Briefs are written one or two ahead, so each starts from what the one before it found. Run in order.
 
