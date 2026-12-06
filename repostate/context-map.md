@@ -1,13 +1,13 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.5.0 released and packaged; upstream check done; preview and its Serve port removed).
+Last updated: 2026-12-05 (0.5.0 released, packaged and deployed on every host).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
 
 ## Handoff
 
-Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (0.5.0 released, packaged and closed out; not deployed).
+Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (0.5.0 released, packaged, closed out and deployed).
 
 **Done: 0.5.0 is released** (owner's yes, 2026-12-05; approval receipt `release` in the release workflow,
 now at `tagged_and_published`). `SHA256SUMS` from `tools/release.sh 915b82b`, byte-identical to the tested
@@ -44,17 +44,18 @@ session was not touched. The Tailscale Serve mapping for port <preview port> was
 (`sudo tailscale serve --https=<preview port> off`, typed into a Rex pane); nothing listens on <preview port> now. If
 `setup-repo` records that preview port, remove it there too.
 
-**Next:** deploy 0.5.0 through `setup-repo` (owner's approval; 0.4.1 was skipped). winget waits on the 0.4.0
-pull request (#496491).
+**Done: 0.5.0 deployed** (owner's request, 2026-12-05) through `setup-repo`
+(`min-version` 0.5.0): both Macs from the tap, linux-box and the second Linux machine from the AUR (the
+owner typed sudo), windows-box by its recipe, which now upgrades in place (0.4.0 kept for rollback). Each
+checked through Serve from another node: page 200, WebSocket 101, `mode` frame reporting 0.5.0 and Rex up.
+The record is in `setup-repo`. **Next:** nothing due; new work may start (the upstream check is done).
+winget waits on the 0.4.0 pull request (#496491).
 
 **How to push to the AUR:** clone `~/projects/lexlapax/aur-rweb-bin` on desktop-mac (pull it, https,
 first); build with `makepkg -f` and `makepkg --printsrcinfo > .SRCINFO` on linux-box. The account's key is
 the AUR key in the owner's 1Password; offer it alone, or the AUR refuses after the agent's other keys:
 `write the AUR key's public half to <tmp>.pub`, then `GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -i <tmp>.pub"
 git push origin master` with `SSH_AUTH_SOCK` on the 1Password agent.
-
-**Not deployed yet** (owner, 2026-12-05): 0.4.1 was skipped; 0.5.0 goes out through `setup-repo` after
-packaging, with the owner's approval.
 
 **Done: the post-0.4.1 upstream check** (2026-12-05, [docs/upstream-check.md](../docs/upstream-check.md)):
 every machine's running Rex serves a document already in the lock (Macs preview.25 / 24; Linux and
