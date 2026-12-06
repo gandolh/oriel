@@ -62,7 +62,8 @@ function makeStream(): DataStream {
       onFresh: () => {
         fresh += 1;
       },
-      onResize: (message, first) => resizes.push({ message, first }),
+      onSnapshotSize: (message) => resizes.push({ message, first: true }),
+      onResize: (message) => resizes.push({ message, first: false }),
       onTheme: () => undefined,
       onChildExited: () => undefined,
       onBytes: (data) => bytes.push(data),
@@ -317,7 +318,8 @@ describe("errors at the boundaries", () => {
       backoff: () => 10,
       handlers: {
         onFresh: () => undefined,
-        onResize: (message, first) => resizes.push({ message, first }),
+        onSnapshotSize: (message) => resizes.push({ message, first: true }),
+        onResize: (message) => resizes.push({ message, first: false }),
         onTheme: () => undefined,
         onChildExited: () => undefined,
         onBytes: (data) => bytes.push(data),

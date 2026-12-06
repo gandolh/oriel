@@ -114,7 +114,8 @@ export class StreamsManager {
         backoff: this.options.backoff,
         handlers: {
           onFresh: () => mirror.fresh(),
-          onResize: (message, first) => mirror.resize(message, first),
+          onSnapshotSize: (message) => mirror.open(message),
+          onResize: (message) => mirror.resize(message),
           onTheme: (message) => mirror.setTheme(message),
           onChildExited: (code) => mirror.childExited(code),
           onBytes: (data) => mirror.bytes(data),

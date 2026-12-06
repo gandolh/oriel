@@ -140,14 +140,16 @@ export class BlockMirror {
     this.setState("opening");
   }
 
-  resize(message: ResizeMessage, first: boolean): void {
+  open(message: ResizeMessage): void {
     this.cols = message.cols;
     this.rows = message.rows;
-    if (first) {
-      this.needSeed = true;
-      void this.seed(true);
-      return;
-    }
+    this.needSeed = true;
+    void this.seed(true);
+  }
+
+  resize(message: ResizeMessage): void {
+    this.cols = message.cols;
+    this.rows = message.rows;
     if (this.seeding) {
       this.pending.push({ kind: "resize", cols: message.cols, rows: message.rows });
     } else if (this.emulator && this.state === "live") {

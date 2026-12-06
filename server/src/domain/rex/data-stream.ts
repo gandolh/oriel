@@ -31,7 +31,8 @@ export interface StreamStatus {
 
 export interface StreamHandlers {
   onFresh(): void;
-  onResize(message: ResizeMessage, first: boolean): void;
+  onSnapshotSize(message: ResizeMessage): void;
+  onResize(message: ResizeMessage): void;
   onTheme(message: ThemeMessage): void;
   onChildExited(exitCode: number): void;
   onBytes(data: Buffer): void;
@@ -355,10 +356,11 @@ export class DataStream {
         continue;
       }
       const { message } = item;
-      if (message.type === "resize") {
-        const first = !this.snapshotDone;
+      if (message.type === "resize" && !this.snapshotDone) {
         this.snapshotDone = true;
-        this.safely(() => this.options.handlers.onResize(message, first));
+        this.safely(() => this.options.handlers.onSnapshotSize(message));
+      } else if (message.type === "resize") {
+        this.safely(() => this.options.handlers.onResize(message));
       } else if (!this.snapshotDone) {
         continue;
       } else if (message.type === "theme") {
