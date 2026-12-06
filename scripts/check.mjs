@@ -69,7 +69,7 @@ function stop(child, signal) {
   try {
     if (posix) process.kill(-child.pid, signal);
     else child.kill(signal);
-  } catch {
-    // The step had already exited.
+  } catch (error) {
+    if (error.code !== "ESRCH") throw error;
   }
 }
