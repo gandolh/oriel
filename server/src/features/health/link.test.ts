@@ -25,7 +25,13 @@ afterEach(async () => {
   home = undefined;
 });
 
-function runLink(port: number): Promise<{ code: number; out: string }> {
+interface LinkRun {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+function runLink(port: number): Promise<LinkRun> {
   home = mkdtempSync(join(tmpdir(), "oriel-link-"));
   const env = { HOME: home, XDG_CONFIG_HOME: home, ORIEL_SECRET_FILE: oriel?.secretFile ?? join(home, "none") };
   return new Promise((resolve) => {
@@ -35,7 +41,7 @@ function runLink(port: number): Promise<{ code: number; out: string }> {
       { env, timeout: LINK_TIMEOUT_MS },
       (error, stdout, stderr) => {
         const code = error === null ? 0 : typeof error.code === "number" ? error.code : -1;
-        resolve({ code, out: `${stdout}${stderr}` });
+        resolve({ code, stdout, stderr });
       },
     );
   });
@@ -52,6 +58,34 @@ function askOriel(orielPort: number, challenge: string | undefined): Promise<str
     });
     req.on("error", reject);
     req.end();
+  });
+}
+
+function redeem(port: number, link: string): Promise<number> {
+  const body = JSON.stringify({ code: new URLSearchParams(new URL(link).hash.slice(1)).get("code") });
+  const page = `oriel.localhost:${port}`;
+  return new Promise((resolve, reject) => {
+    const req = request(
+      {
+        host: "127.0.0.1",
+        port,
+        method: "POST",
+        path: "/api/session",
+        agent: false,
+        headers: {
+          host: page,
+          origin: `http://${page}`,
+          "content-type": "application/json",
+          "content-length": Buffer.byteLength(body),
+        },
+      },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      },
+    );
+    req.on("error", reject);
+    req.end(body);
   });
 }
 
@@ -82,7 +116,9 @@ describe("npm run link's identity check", () => {
     oriel = await listenTestApp(undefined, { port, hosts: ["127.0.0.1", "::1"] });
     const result = await runLink(port);
     expect(result.code).toBe(0);
-    expect(result.out).toMatch(new RegExp(`^http://oriel\\.localhost:${port}/#code=[\\w.-]+\\s*$`));
+    expect(result.stdout).toMatch(new RegExp(`^http://oriel\\.localhost:${port}/#code=[\\w.-]+\\n$`));
+    expect(result.stderr).toBe("");
+    expect(await redeem(port, result.stdout.trim())).toBe(200);
   });
 
   it("prints a link when Oriel answers on 127.0.0.1 and nothing listens on ::1", async () => {
@@ -90,7 +126,8 @@ describe("npm run link's identity check", () => {
     oriel = await listenTestApp(undefined, { port });
     const result = await runLink(port);
     expect(result.code).toBe(0);
-    expect(result.out).toContain(`http://oriel.localhost:${port}/#code=`);
+    expect(result.stdout).toContain(`http://oriel.localhost:${port}/#code=`);
+    expect(await redeem(port, result.stdout.trim())).toBe(200);
   });
 
   it("prints no link when something on [::1] relays the challenge to Oriel on 127.0.0.1", async () => {
@@ -99,8 +136,8 @@ describe("npm run link's identity check", () => {
     await relay(port, ["::1"], port);
     const result = await runLink(port);
     expect(result.code).toBe(1);
-    expect(result.out).not.toContain("#code=");
-    expect(result.out).toContain(`[::1]:${port} answered HTTP 200 without Oriel's proof`);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain(`[::1]:${port} answered HTTP 200 without Oriel's proof`);
   });
 
   it("prints no link when another port relays the challenge to Oriel", async () => {
@@ -110,7 +147,7 @@ describe("npm run link's identity check", () => {
     await relay(other, ["127.0.0.1", "::1"], port);
     const result = await runLink(other);
     expect(result.code).toBe(1);
-    expect(result.out).not.toContain("#code=");
-    expect(result.out).toContain(`127.0.0.1:${other} answered HTTP 200 without Oriel's proof`);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain(`127.0.0.1:${other} answered HTTP 200 without Oriel's proof`);
   });
 });

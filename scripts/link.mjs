@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { createHmac, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { request } from "node:http";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { identityProof, makeLinkCode } from "../server/src/lib/signing.ts";
 import { secretFilePath } from "./secret-file.mjs";
 
 const STABLE_PORT = 7690;
@@ -42,22 +43,11 @@ function readSecret() {
 }
 
 const ADDRESSES = ["127.0.0.1", "::1"];
-const LINK_LIFETIME_SECONDS = 300;
 const ABSENT = new Set(["ECONNREFUSED", "EADDRNOTAVAIL", "ENETUNREACH", "EAFNOSUPPORT", "EHOSTUNREACH"]);
-
-function mac(secret, label, value) {
-  return createHmac("sha256", secret).update(`${label}${value}`).digest("base64url");
-}
-
-function makeCode(secret) {
-  const expiry = Math.floor(Date.now() / 1000) + LINK_LIFETIME_SECONDS;
-  const payload = Buffer.from(`${expiry}:${randomBytes(16).toString("base64url")}`).toString("base64url");
-  return `${payload}.${mac(secret, "oriel-link:", payload)}`;
-}
 
 function proofsFor(challenge, port, address, secret) {
   const named = [address, ...(values.test ? ["*"] : [])];
-  return named.map((where) => mac(secret, "oriel-identity:", `${challenge}:${Number(port)}:${where}`));
+  return named.map((where) => identityProof(secret, challenge, Number(port), where));
 }
 
 function probe(address, port, secret) {
@@ -111,4 +101,4 @@ if (others.length > 0) {
 if (!results.some((result) => result.state === "oriel")) {
   fail(`Oriel isn't running on port ${port}. Start it, then run this again.`);
 }
-console.log(`http://oriel.localhost:${port}/#code=${makeCode(secret)}`);
+console.log(`http://oriel.localhost:${port}/#code=${makeLinkCode(secret)}`);

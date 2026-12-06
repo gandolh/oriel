@@ -1,4 +1,5 @@
-import { createCredentials, makeLinkCode } from "../lib/credentials.js";
+import { createCredentials } from "../lib/credentials.js";
+import { makeLinkCode } from "../lib/signing.js";
 import { TEST_HOST, TEST_ORIGIN, TEST_PORT, TEST_SECRET } from "./buildTestApp.js";
 
 const credentials = createCredentials(TEST_SECRET, TEST_PORT);

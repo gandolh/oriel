@@ -1,11 +1,9 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { identityProof, LINK_LABEL, LINK_LIFETIME_SECONDS, mac } from "./signing.js";
 
 const COOKIE_LABEL = "oriel-cookie";
 const KEY_LABEL = "oriel-key";
-const LINK_LABEL = "oriel-link:";
-const IDENTITY_LABEL = "oriel-identity:";
 export const COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
-const LINK_LIFETIME_SECONDS = 5 * 60;
 const LINK_CLOCK_SLACK_SECONDS = 30;
 const CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 const PAYLOAD_PATTERN = /^(\d{1,12}):([A-Za-z0-9_-]{22})$/;
@@ -26,10 +24,6 @@ function sameValue(a: string, b: string): boolean {
   return timingSafeEqual(digest(a), digest(b));
 }
 
-function mac(secret: string, label: string, value: string): string {
-  return createHmac("sha256", secret).update(`${label}${value}`).digest("base64url");
-}
-
 export function proofAddress(localAddress: string | undefined): string {
   if (localAddress === "127.0.0.1" || localAddress === "::ffff:127.0.0.1") return "127.0.0.1";
   if (localAddress === "::1") return "::1";
@@ -46,12 +40,6 @@ export interface Credentials {
   readonly key: string;
   signInCookie(): string;
   signOutCookie(): string;
-}
-
-export function makeLinkCode(secret: string, nowSeconds: number = Math.floor(Date.now() / 1000)): string {
-  const expiry = nowSeconds + LINK_LIFETIME_SECONDS;
-  const payload = Buffer.from(`${expiry}:${randomBytes(16).toString("base64url")}`).toString("base64url");
-  return `${payload}.${mac(secret, LINK_LABEL, payload)}`;
 }
 
 export function createCredentials(secret: string, publicPort: number): Credentials {
@@ -99,7 +87,7 @@ export function createCredentials(secret: string, publicPort: number): Credentia
     },
     proofFor: (challenge, localAddress) =>
       challenge !== undefined && CHALLENGE_PATTERN.test(challenge)
-        ? mac(secret, IDENTITY_LABEL, `${challenge}:${publicPort}:${proofAddress(localAddress)}`)
+        ? identityProof(secret, challenge, publicPort, proofAddress(localAddress))
         : undefined,
     signInCookie: () => `${cookieName}=${cookieValue}; ${attributes}; Max-Age=${COOKIE_MAX_AGE_SECONDS}`,
     signOutCookie: () => `${cookieName}=; ${attributes}; Max-Age=0`,
