@@ -1,5 +1,5 @@
 ---
-summary: Oriel's Rex control client as built by brief 03 on 2026-12-06. A RexClient in server/src/domain/rex/ holds one WebSocket to Rex's unix socket and reports connecting, ready, rex-down (with the last error) or incompatible; calls fail with RexError (Rex's code, message, status), RexDisconnected (the connection dropped, never retried), or a local request_too_large; events are unwrapped and combined with state results by seq; every welcome emits a reset so the SessionModel reads its state again; client_call and client_perform requests are refused and prompts are left alone. The fake Rex in tests, and how to run npm run test:rex against the owner's Rex.
+summary: Oriel's Rex control client as built by brief 03 on 2026-12-06. A RexClient in server/src/domain/rex/ holds one WebSocket to Rex's unix socket and reports connecting, ready, rex-down (with the last error) or incompatible; calls fail with RexError (Rex's code, message, status), RexDisconnected (the connection dropped, never retried), or a local request_too_large; events are unwrapped and combined with state results by seq; every welcome emits a reset so the SessionModel reads its state again; client_call, client_perform and prompt requests are refused with not_supported, which takes only Oriel out of a prompt. The fake Rex in tests, and how to run npm run test:rex against the owner's Rex.
 updated: 2026-12-06
 ---
 
@@ -38,12 +38,12 @@ Code: `server/src/domain/rex/` (`client.ts`, `sessions.ts`, `types.ts`, `errors.
 
 ## Requests aimed at Oriel, and prompts
 
-`client_call_requested` and `client_perform_requested` are answered at once with `client.reply` and
-`error.code: "not_supported"`. `client_prompt_requested` and `client_prompt_ended` are ignored on purpose: the
-first answer from any app ends the prompt on every app, so a refusal from Oriel would close the owner's prompt
-in Rex.app. Rex's own text says an app that cannot show a prompt replies `not_supported`, and that takes only
-that app out of the prompt; the brief chose silence over that reply, and a later brief that shows prompts
-answers them properly.
+`client_call_requested`, `client_perform_requested` and `client_prompt_requested` are answered at once with
+`client.reply` and `error.code: "not_supported"`; `client_prompt_ended` is ignored. Rex's document says a
+`not_supported` reply takes only that app out of a prompt while the other apps keep showing it, and an app
+that stays silent leaves the action waiting until the prompt's timeout, which can be minutes. Brief 03 first
+left prompts unanswered, on the wrong belief that any reply ended the prompt everywhere; the controller
+changed it on review the same day. A later brief that shows prompts in the page answers them properly.
 
 ## `SessionModel`
 

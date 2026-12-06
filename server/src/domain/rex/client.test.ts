@@ -171,7 +171,7 @@ describe("events", () => {
     expect(order).toEqual(["apply", "event 3"]);
   });
 
-  it("refuses call and perform requests, and leaves prompts unanswered", async () => {
+  it("refuses call, perform and prompt requests, and ignores a prompt's end", async () => {
     const c = await ready();
     fake.on("client.reply", () => ({}));
     const connection = fake.latest();
@@ -179,14 +179,14 @@ describe("events", () => {
     connection.push({ type: "client_perform_requested", payload: { call_id: "p1", action: "a" } });
     connection.push({ type: "client_prompt_requested", payload: { call_id: "q1", prompt: {} } });
     connection.push({ type: "client_prompt_ended", payload: { call_id: "q1", reason: "answered" } });
-    await waitFor(() => fake.requests.length >= 2, "two replies");
+    await waitFor(() => fake.requests.length >= 3, "three replies");
     await new Promise((resolve) => setTimeout(resolve, 50));
     const replies = fake.requests.filter((r) => r.method === "client.reply");
-    expect(replies.map((r) => (r.payload as { call_id: string }).call_id).sort()).toEqual(["c1", "p1"]);
+    expect(replies.map((r) => (r.payload as { call_id: string }).call_id).sort()).toEqual(["c1", "p1", "q1"]);
     for (const reply of replies) {
       expect(reply.payload).toMatchObject({ error: { code: "not_supported" } });
     }
-    expect(fake.requests).toHaveLength(2);
+    expect(fake.requests).toHaveLength(3);
     expect(c.getStatus().state).toBe("ready");
   });
 });

@@ -342,10 +342,14 @@ export class RexClient {
   private handleEvent(event: RexEvent): void {
     this.log.debug(`event ${event.type}`);
     if (event.type === "client_call_requested" || event.type === "client_perform_requested") {
-      this.refuse(event);
+      this.refuse(event, "Oriel does not perform client actions.");
       return;
     }
-    if (event.type === "client_prompt_requested" || event.type === "client_prompt_ended") return;
+    if (event.type === "client_prompt_requested") {
+      this.refuse(event, "Oriel cannot show prompts yet.");
+      return;
+    }
+    if (event.type === "client_prompt_ended") return;
     if (this.statePending > 0) {
       this.held.push(event);
       return;
@@ -360,7 +364,8 @@ export class RexClient {
     for (const event of events) this.eventListeners.emit(event, (err) => this.logListenerError(err));
   }
 
-  private refuse(event: RexEvent): void {
+  /** A `not_supported` reply takes only Oriel out: other apps keep showing a prompt, and an action doesn't wait. */
+  private refuse(event: RexEvent, message: string): void {
     const callId =
       typeof event.payload === "object" && event.payload !== null
         ? (event.payload as { call_id?: unknown }).call_id
@@ -368,7 +373,7 @@ export class RexClient {
     if (typeof callId !== "string") return;
     this.request("client.reply", {
       call_id: callId,
-      error: { code: "not_supported", message: "Oriel does not perform client actions." },
+      error: { code: "not_supported", message },
     }).catch((err: unknown) => {
       this.log.debug(`refusing ${event.type} failed: ${err instanceof Error ? err.message : String(err)}`);
     });

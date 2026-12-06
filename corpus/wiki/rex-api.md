@@ -48,7 +48,7 @@ One WebSocket at `GET /api/control`, subprotocol `rex.control.v1`, one JSON obje
 - A client that drops without a close frame is kept for 60 s, still attached; a close frame ends it at once.
   With a good token the welcome has `resumed: true`; events in the gap are lost.
 - `client_prompt_requested` goes to every app and the first answer ends it everywhere. An app that cannot show
-  one may reply `client.reply` with `not_supported`, which removes only that app; Oriel stays silent instead
+  one replies `client.reply` with `not_supported`, which removes only that app; Oriel does
   ([rex-client.md](rex-client.md)).
 - Ping the server every 120 s; three unanswered pings is a drop.
 - Close codes: 1008 `no common API revision: ...` (stop), 1008 `event backlog exceeded` (reconnect and read
