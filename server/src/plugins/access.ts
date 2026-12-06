@@ -2,6 +2,7 @@ import { KEY_HEADER } from "@oriel/shared";
 import fp from "fastify-plugin";
 import { ApiError } from "../lib/errors.js";
 import { headerValue, type Credentials } from "../lib/credentials.js";
+import { describeAddress, LOOPBACK_HOSTS } from "../lib/loopback.js";
 
 export interface AccessOptions {
   publicPort: number;
@@ -9,7 +10,6 @@ export interface AccessOptions {
 }
 
 const PAGE_HOST = "oriel.localhost";
-const LOOPBACK_NAMES = ["127.0.0.1", "localhost", "[::1]"];
 const HEALTH_PATH = "/api/health";
 const SESSION_PATH = "/api/session";
 
@@ -36,7 +36,7 @@ export const accessPlugin = fp<AccessOptions>(
   async (app, { publicPort, credentials }) => {
     const pageHost = `${PAGE_HOST}:${publicPort}`;
     const pageOrigin = `http://${pageHost}`;
-    const loopbackHosts = new Set(LOOPBACK_NAMES.map((name) => `${name}:${publicPort}`));
+    const loopbackHosts = new Set([...LOOPBACK_HOSTS, "localhost"].map((host) => describeAddress(host, publicPort)));
 
     app.addHook("onRequest", async (request, reply) => {
       const { method, headers } = request;

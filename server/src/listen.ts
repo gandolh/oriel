@@ -1,6 +1,7 @@
 import { createServer, type AddressInfo, type Server } from "node:net";
 import type { FastifyInstance } from "fastify";
 import { errorMessage } from "./lib/errors.js";
+import { describeAddress } from "./lib/loopback.js";
 
 export class ListenError extends Error {
   constructor(message: string) {
@@ -14,10 +15,6 @@ export type Bind = (server: Server, host: string, port: number) => Promise<void>
 export interface Binders {
   first: (host: string, port: number) => Promise<unknown>;
   extra: Bind;
-}
-
-function describeAddress(host: string, port: number): string {
-  return host.includes(":") ? `[${host}]:${port}` : `${host}:${port}`;
 }
 
 function cannotListen(host: string, port: number, err?: unknown): ListenError {

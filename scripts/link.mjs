@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { request } from "node:http";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { describeAddress, LOOPBACK_HOSTS } from "../server/src/lib/loopback.ts";
 import { identityProof, makeLinkCode } from "../server/src/lib/signing.ts";
 import { secretFilePath } from "./secret-file.mjs";
 
@@ -42,7 +43,6 @@ function readSecret() {
   }
 }
 
-const ADDRESSES = ["127.0.0.1", "::1"];
 const ABSENT = new Set(["ECONNREFUSED", "EADDRNOTAVAIL", "ENETUNREACH", "EAFNOSUPPORT", "EHOSTUNREACH"]);
 
 function proofsFor(challenge, port, address, secret) {
@@ -53,7 +53,7 @@ function proofsFor(challenge, port, address, secret) {
 function probe(address, port, secret) {
   const challenge = randomBytes(16).toString("base64url");
   const expected = proofsFor(challenge, port, address, secret);
-  const where = address.includes(":") ? `[${address}]:${port}` : `${address}:${port}`;
+  const where = describeAddress(address, port);
   return new Promise((resolve) => {
     const req = request(
       {
@@ -89,7 +89,7 @@ if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) fail(`$
 const secret = readSecret();
 if (!secret) fail("The secret file is empty. Delete it and restart Oriel to make a new one.");
 
-const results = await Promise.all(ADDRESSES.map((address) => probe(address, port, secret)));
+const results = await Promise.all(LOOPBACK_HOSTS.map((address) => probe(address, port, secret)));
 const others = results.filter((result) => result.state === "other");
 if (others.length > 0) {
   const lines = others.map((result) => `${result.where} ${result.detail}`);

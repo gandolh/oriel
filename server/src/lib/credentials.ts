@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { KEY_PROTOCOL_PREFIX } from "@oriel/shared";
+import { LOOPBACK_HOSTS } from "./loopback.js";
 import { identityProof, LINK_LABEL, LINK_LIFETIME_SECONDS, mac } from "./signing.js";
 
 const COOKIE_LABEL = "oriel-cookie";
@@ -22,9 +23,8 @@ function sameValue(a: string, b: string): boolean {
 }
 
 export function proofAddress(localAddress: string | undefined): string {
-  if (localAddress === "127.0.0.1" || localAddress === "::ffff:127.0.0.1") return "127.0.0.1";
-  if (localAddress === "::1") return "::1";
-  return "*";
+  const address = localAddress?.replace(/^::ffff:/, "");
+  return address !== undefined && LOOPBACK_HOSTS.includes(address) ? address : "*";
 }
 
 export interface Credentials {

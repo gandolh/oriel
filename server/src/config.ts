@@ -3,9 +3,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { LOOPBACK_HOSTS } from "./lib/loopback.js";
 
 const DEFAULT_PORT = 7690;
-const LOOPBACK_HOSTS: readonly [string, ...string[]] = ["127.0.0.1", "::1"];
 const UNUSABLE_IN_SOCKET_URL = /[\s#?:]/;
 
 export interface Config {
