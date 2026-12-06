@@ -1,0 +1,12 @@
+services:
+  oriel:
+    build: .
+    ports:
+      - "127.0.0.1:7691:7691"
+    environment:
+      ORIEL_PORT: "7691"
+      ORIEL_HOST: "0.0.0.0"
+      REX_SOCKET: /rex/server.sock
+    volumes:
+      - ${XDG_RUNTIME_DIR}/rex:/rex
+    user: "1000:1000"

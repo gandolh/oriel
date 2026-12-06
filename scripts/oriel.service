@@ -1,0 +1,15 @@
+[Unit]
+Description=Oriel, Rex as a web app
+Wants=rex.socket
+After=rex.socket
+
+[Service]
+Type=simple
+WorkingDirectory=@CHECKOUT@
+ExecStart=@NODE@ server/dist/server.js
+Environment=ORIEL_PORT=7690
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
