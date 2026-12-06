@@ -2,6 +2,7 @@ import xtermHeadless, { type Terminal as HeadlessTerminal } from "@xterm/headles
 import { afterEach, describe, expect, it } from "vitest";
 import type { ResizeMessage } from "../../lib/rex1.js";
 import { waitFor } from "../../testing/waitFor.js";
+import type { RexLogger } from "../rex/types.js";
 import { BlockMirror, type BlockMirrorOptions, type FormatSource, type MirrorOutput } from "./block-mirror.js";
 
 const { Terminal } = xtermHeadless;
@@ -364,4 +365,41 @@ describe("the quiet re-sync", () => {
     expect(script.textCalls).toBe(1);
     await waitFor(() => script.textCalls === 2, "the check once the flood stopped");
   });
+});
+
+describe("past xterm's write limit", () => {
+  it("drops what xterm refuses, logs once, and redraws from Rex when the output goes quiet", async () => {
+    const logs: string[] = [];
+    const logger: RexLogger = {
+      debug: () => undefined,
+      info: (m) => logs.push(`info ${m}`),
+      warn: (m) => logs.push(`warn ${m}`),
+      error: (m) => logs.push(`error ${m}`),
+    };
+    const { mirror, script } = setup({}, { logger });
+    await live(mirror);
+    await waitFor(() => script.textCalls === 1, "the first check");
+    const epoch = mirror.currentEpoch();
+    let heard = 0;
+    mirror.onOutput((o) => {
+      heard += o.data.length;
+    });
+    const chunk = Buffer.alloc(65_536, 0x78);
+    const sent = 1000 * chunk.length;
+    expect(() => {
+      for (let i = 0; i < 1000; i += 1) mirror.bytes(chunk);
+    }).not.toThrow();
+    expect(heard).toBeGreaterThan(0);
+    expect(heard).toBeLessThan(sent);
+    expect(mirror.since(epoch, heard - chunk.length)?.length).toBe(chunk.length);
+    expect(mirror.since(epoch, heard + 1)).toBeNull();
+    expect(logs.filter((line) => line.startsWith("warn"))).toHaveLength(1);
+    expect(() => mirror.resize(resize(30, 6), false)).not.toThrow();
+    const snapshot = mirror.snapshot();
+    await waitFor(() => mirror.currentEpoch() > epoch, "a redraw once the output went quiet", 10_000);
+    expect(script.vtCalls).toBe(2);
+    expect(logs.some((line) => line.includes(String(sent - heard)))).toBe(true);
+    expect(await snapshot).toMatchObject({ cols: 30, rows: 6, epoch: mirror.currentEpoch(), position: 0 });
+    expect(logs.filter((line) => line.startsWith("error"))).toEqual([]);
+  }, 20_000);
 });

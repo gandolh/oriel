@@ -63,6 +63,9 @@ again by the next `acquire`.
 - A live mirror whose re-seed fails stays `live` in the same epoch: the program bytes held during the call are
   applied in order and announced, and the check runs again the same way, at the next quiet moment after output or
   on a control `reset` that resumed.
+- Past xterm's write limit (about 50 MB waiting to parse), the mirror drops the output xterm refuses, without
+  moving the position or announcing it, logs once, and redraws from Rex at the next quiet moment; a `snapshot()`
+  asked for meanwhile is answered from the redraw.
 - The headless terminal's answers to queries (DA, DSR) go nowhere: nothing subscribes to its `onData`.
 - Theme and `child_exited` are kept (`theme()`, `exitCode()`).
 
@@ -84,6 +87,7 @@ next trigger. Output that never goes quiet is checked when it stops.
 | Recent-output buffer for `since` | 4 MiB |
 | Program bytes held while opening | 4 MiB |
 | A `rex1` message's body, after `ESC _ rex1;<nonce>;` | program bytes past 64 KiB, or at any ESC but `ESC \` |
+| Output waiting for xterm to parse | 50 MB (xterm's own); past it, dropped until a redraw |
 | Quiet period | 300 ms |
 | HELLO and its reply | 5 s |
 
