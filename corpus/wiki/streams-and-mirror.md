@@ -7,7 +7,8 @@ updated: 2026-12-06
 
 Code: `server/src/domain/rex/data-stream.ts` (the data connection), `server/src/domain/mirror/` (`block-mirror.ts`,
 `streams.ts`), pure helpers in `server/src/lib/` (`handshake.ts`, `rex1.ts`, `screen-text.ts`), and the fake
-Rex's data side in `server/src/testing/fake-rex-data.ts`. Rex's side of each detail is in
+Rex's data side in `server/src/testing/fake-rex-data.ts`, which encodes Rex's side of the handshake and the rex1
+messages with `server/src/testing/rex-wire.ts`. Rex's side of each detail is in
 [rex-api.md](rex-api.md); the control client they build on is in [rex-client.md](rex-client.md). Nothing in a
 browser route uses any of this yet.
 

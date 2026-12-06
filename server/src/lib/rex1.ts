@@ -100,7 +100,3 @@ function parseMessage(json: string): Rex1Message | null {
   const parsed = messageSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
-
-export function encodeRex1(nonce: bigint, message: Record<string, unknown>): Buffer {
-  return Buffer.from(`\x1b_rex1;${nonce.toString()};${JSON.stringify(message)}\x1b\\`, "utf8");
-}

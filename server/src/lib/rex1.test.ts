@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { encodeRex1, MAX_OPEN_SEQUENCE_BYTES, Rex1Splitter, type StreamItem } from "./rex1.js";
+import { encodeRex1 } from "../testing/rex-wire.js";
+import { MAX_OPEN_SEQUENCE_BYTES, Rex1Splitter, type StreamItem } from "./rex1.js";
 
 const NONCE = 18446744073709551000n;
 const SENTINEL = "\x1bX";

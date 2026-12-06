@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  decodeClientHandshake,
-  decodeHandshakeReply,
-  encodeHello,
-  encodeReject,
-  encodeResume,
-  encodeWelcome,
-} from "./handshake.js";
+import { decodeClientHandshake, encodeReject, encodeWelcome } from "../testing/rex-wire.js";
+import { decodeHandshakeReply, encodeHello, encodeResume } from "./handshake.js";
 
 const token = Buffer.from("00112233445566778899aabbccddeeff", "hex");
 

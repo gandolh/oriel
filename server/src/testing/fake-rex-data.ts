@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { WebSocket } from "ws";
-import { decodeClientHandshake, encodeReject, encodeWelcome } from "../lib/handshake.js";
-import { encodeRex1 } from "../lib/rex1.js";
+import { decodeClientHandshake, encodeReject, encodeRex1, encodeWelcome } from "./rex-wire.js";
 
 const CHUNK_BYTES = 65_536;
 const SNAPSHOT_MARKER = Buffer.from("GHOSTSNP\x01 a snapshot the client never parses");
