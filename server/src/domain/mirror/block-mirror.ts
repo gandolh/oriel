@@ -57,6 +57,7 @@ export class BlockMirror {
   private readonly options: BlockMirrorOptions;
   private readonly log: RexLogger;
   private readonly quietMs: number;
+  private readonly openingBufferBytes: number;
   private state: MirrorState = "opening";
   private emulator: Emulator | null = null;
   private cols = 80;
@@ -77,8 +78,7 @@ export class BlockMirror {
   private armCount = 0;
   private checking = false;
   private quietTimer: NodeJS.Timeout | null = null;
-  private redrawWhenQuiet = false;
-  private droppedBytes = 0;
+  private redraw: { droppedBytes: number } | null = null;
   private disposed = false;
   private readonly waiters = new Set<() => void>();
   private readonly outputListeners = new Set<Listener<MirrorOutput>>();
@@ -89,6 +89,7 @@ export class BlockMirror {
     this.options = options;
     this.log = options.logger ?? silentLogger;
     this.quietMs = options.quietMs ?? QUIET_MS;
+    this.openingBufferBytes = options.openingBufferBytes ?? OPENING_BUFFER_BYTES;
   }
 
   getState(): MirrorState {
@@ -136,8 +137,7 @@ export class BlockMirror {
     this.recent = [];
     this.recentBytes = 0;
     this.armed = null;
-    this.redrawWhenQuiet = false;
-    this.droppedBytes = 0;
+    this.redraw = null;
     this.clearQuiet();
     this.setState("opening");
   }
@@ -146,7 +146,7 @@ export class BlockMirror {
     this.cols = message.cols;
     this.rows = message.rows;
     this.needSeed = true;
-    void this.seed(true);
+    void this.seed("check");
   }
 
   resize(message: ResizeMessage): void {
@@ -170,8 +170,8 @@ export class BlockMirror {
 
   resumePendingWork(): void {
     if (this.seeding) return;
-    if (this.needSeed && this.state === "opening") void this.seed(true);
-    else if (this.state === "live" && (this.armed || this.redrawWhenQuiet) && !this.checking) this.armQuiet();
+    if (this.needSeed && this.state === "opening") void this.seed("check");
+    else if (this.state === "live" && this.hasQuietWork() && !this.checking) this.armQuiet();
   }
 
   bytes(data: Buffer): void {
@@ -182,8 +182,7 @@ export class BlockMirror {
     } else {
       this.apply(data);
     }
-    if (this.armed || this.redrawWhenQuiet || (this.needSeed && this.state === "opening" && !this.seeding))
-      this.armQuiet();
+    if (this.hasQuietWork() || (this.needSeed && this.state === "opening" && !this.seeding)) this.armQuiet();
   }
 
   snapshot(): Promise<MirrorSnapshot | null> {
@@ -232,15 +231,11 @@ export class BlockMirror {
   }
 
   private holdWhileOpening(data: Buffer): void {
-    const cap = this.options.openingBufferBytes ?? OPENING_BUFFER_BYTES;
-    if (this.pendingBytes + data.length > cap) {
-      this.pending = [];
-      this.pendingBytes = cap + 1;
-      return;
-    }
-    if (this.pendingBytes > cap) return;
     this.pending.push({ kind: "bytes", data });
     this.pendingBytes += data.length;
+    if (!this.overflowed()) return;
+    this.pending = [];
+    this.pendingBytes = this.openingBufferBytes + 1;
   }
 
   private apply(data: Buffer): void {
@@ -258,7 +253,7 @@ export class BlockMirror {
     for (const listener of [...this.outputListeners]) this.notify(() => listener(output));
   }
 
-  private async seed(armsCheck: boolean, verifyAfter = false): Promise<void> {
+  private async seed(after: "check" | "verify"): Promise<void> {
     const generation = ++this.seedGeneration;
     this.seeding = true;
     this.pending = [];
@@ -289,10 +284,7 @@ export class BlockMirror {
       this.retire(fresh);
       return;
     }
-    const dropped = this.overflowed();
-    const ops = this.pending;
-    this.pending = [];
-    this.pendingBytes = 0;
+    const { ops, dropped } = this.takePending();
     for (const op of ops) {
       if (op.kind === "bytes") fresh.term.write(op.data);
       else this.resizeInOrder(fresh.term, op.cols, op.rows);
@@ -301,8 +293,7 @@ export class BlockMirror {
     this.emulator = fresh;
     this.seeding = false;
     this.needSeed = false;
-    this.redrawWhenQuiet = false;
-    this.droppedBytes = 0;
+    this.redraw = null;
     this.epoch += 1;
     this.position = 0;
     this.recent = [];
@@ -311,18 +302,14 @@ export class BlockMirror {
     this.retire(old);
     this.setState("live");
     for (const listener of [...this.redrawListeners]) this.notify(() => listener(this.epoch));
-    if (armsCheck || dropped) this.arm("check");
-    else if (verifyAfter) this.arm("verify");
+    this.arm(dropped ? "check" : after);
   }
 
   private seedFailed(): void {
     this.seeding = false;
     const emulator = this.emulator;
     if (this.state !== "live" || !emulator) return;
-    const dropped = this.overflowed();
-    const ops = this.pending;
-    this.pending = [];
-    this.pendingBytes = 0;
+    const { ops, dropped } = this.takePending();
     for (const op of ops) {
       if (op.kind === "bytes") this.apply(op.data);
       else this.resizeInOrder(emulator.term, op.cols, op.rows);
@@ -332,8 +319,20 @@ export class BlockMirror {
     if (ops.length > 0 || dropped) this.armQuiet();
   }
 
+  private takePending(): { ops: Op[]; dropped: boolean } {
+    const dropped = this.overflowed();
+    const ops = this.pending;
+    this.pending = [];
+    this.pendingBytes = 0;
+    return { ops, dropped };
+  }
+
   private overflowed(): boolean {
-    return this.pendingBytes > (this.options.openingBufferBytes ?? OPENING_BUFFER_BYTES);
+    return this.pendingBytes > this.openingBufferBytes;
+  }
+
+  private hasQuietWork(): boolean {
+    return this.armed !== null || this.redraw !== null;
   }
 
   private resizeInOrder(term: HeadlessTerminal, cols: number, rows: number): void {
@@ -347,11 +346,11 @@ export class BlockMirror {
       term.write(data, callback && (() => this.runCallback(callback)));
       return true;
     } catch (err) {
-      if (!this.redrawWhenQuiet) {
+      if (!this.redraw) {
         this.log.warn(`the mirror fell behind the output and drops it until it is redrawn: ${errorMessage(err)}`);
       }
-      this.redrawWhenQuiet = true;
-      this.droppedBytes += data.length;
+      this.redraw ??= { droppedBytes: 0 };
+      this.redraw.droppedBytes += data.length;
       this.armQuiet();
       return false;
     }
@@ -363,7 +362,7 @@ export class BlockMirror {
     } catch (err) {
       if (this.disposed) return;
       this.log.error(`the mirror's terminal refused an update, so it is redrawn: ${errorMessage(err)}`);
-      this.redrawWhenQuiet = true;
+      this.redraw ??= { droppedBytes: 0 };
       this.armQuiet();
     }
   }
@@ -411,7 +410,6 @@ export class BlockMirror {
     this.quietTimer = setTimeout(() => {
       this.quietTimer = null;
       this.onQuiet().catch((err: unknown) => {
-        this.checking = false;
         this.log.error(`comparing the screen with Rex's failed: ${errorMessage(err)}`);
       });
     }, this.quietMs);
@@ -425,16 +423,16 @@ export class BlockMirror {
   private async onQuiet(): Promise<void> {
     if (this.disposed || this.seeding || this.checking) return;
     if (this.state === "opening") {
-      if (this.needSeed) void this.seed(true);
+      if (this.needSeed) void this.seed("check");
       return;
     }
-    if (this.redrawWhenQuiet) {
+    if (this.redraw) {
       this.log.info(
-        this.droppedBytes > 0
-          ? `redrawing from Rex after the mirror dropped ${this.droppedBytes} bytes of output`
+        this.redraw.droppedBytes > 0
+          ? `redrawing from Rex after the mirror dropped ${this.redraw.droppedBytes} bytes of output`
           : "redrawing from Rex after an error in the mirror",
       );
-      void this.seed(false, true);
+      void this.seed("verify");
       return;
     }
     const mode = this.armed;
@@ -449,12 +447,12 @@ export class BlockMirror {
       text = await this.options.format.text();
       await write(emulator.term, "");
     } catch (err) {
-      this.checking = false;
       if (armCount === this.armCount) this.armed = null;
       this.log.warn(`checking the screen failed: ${errorMessage(err)}`);
       return;
+    } finally {
+      this.checking = false;
     }
-    this.checking = false;
     if (this.disposed || generation !== this.seedGeneration) return;
     if (counter !== this.outputCounter || armCount !== this.armCount) {
       this.armQuiet();
@@ -467,7 +465,7 @@ export class BlockMirror {
       return;
     }
     this.log.info("the mirror's screen differs from Rex's; redrawing from Rex");
-    void this.seed(false, true);
+    void this.seed("verify");
   }
 
   private setState(state: MirrorState): void {
