@@ -1,0 +1,303 @@
+import xtermHeadless, { type Terminal as HeadlessTerminal } from "@xterm/headless";
+import { afterEach, describe, expect, it } from "vitest";
+import type { ResizeMessage } from "../../lib/rex1.js";
+import { waitFor } from "../../testing/waitFor.js";
+import { BlockMirror, type BlockMirrorOptions, type FormatSource } from "./block-mirror.js";
+
+const { Terminal } = xtermHeadless;
+
+interface Script {
+  vt: string;
+  text: string;
+  vtCalls: number;
+  textCalls: number;
+  vtFail: boolean;
+  vtDelayMs: number;
+  textDelayMs: number;
+  onText: (() => void) | null;
+}
+
+const resize = (cols = 20, rows = 5): ResizeMessage => ({ type: "resize", cols, rows });
+const tick = (ms = 0): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const buf = (text: string): Buffer => Buffer.from(text, "utf8");
+
+let mirrors: BlockMirror[] = [];
+
+afterEach(() => {
+  for (const mirror of mirrors) mirror.dispose();
+  mirrors = [];
+});
+
+function setup(
+  script: Partial<Script> = {},
+  options: Partial<BlockMirrorOptions> = {},
+): { mirror: BlockMirror; script: Script } {
+  const state: Script = {
+    vt: "one\r\ntwo\r\n",
+    text: "one\ntwo",
+    vtCalls: 0,
+    textCalls: 0,
+    vtFail: false,
+    vtDelayMs: 0,
+    textDelayMs: 0,
+    onText: null,
+    ...script,
+  };
+  const format: FormatSource = {
+    async vt() {
+      state.vtCalls += 1;
+      if (state.vtDelayMs) await tick(state.vtDelayMs);
+      if (state.vtFail) throw new Error("scripted");
+      return state.vt;
+    },
+    async text() {
+      state.textCalls += 1;
+      state.onText?.();
+      if (state.textDelayMs) await tick(state.textDelayMs);
+      return state.text;
+    },
+  };
+  const mirror = new BlockMirror({ format, quietMs: 25, ...options });
+  mirrors.push(mirror);
+  return { mirror, script: state };
+}
+
+async function live(mirror: BlockMirror): Promise<void> {
+  mirror.resize(resize(), true);
+  await waitFor(() => mirror.getState() === "live", "the mirror to be live");
+}
+
+function lines(term: HeadlessTerminal): string[] {
+  const out: string[] = [];
+  const b = term.buffer.active;
+  for (let y = 0; y < b.length; y += 1) out.push(b.getLine(y)?.translateToString(true).trimEnd() ?? "");
+  while (out.at(-1) === "") out.pop();
+  return out;
+}
+
+async function restore(...parts: Array<string | Buffer>): Promise<string[]> {
+  const term = new Terminal({ cols: 20, rows: 5, scrollback: 5000, allowProposedApi: true });
+  for (const part of parts) await new Promise<void>((resolve) => term.write(part, resolve));
+  const result = lines(term);
+  term.dispose();
+  return result;
+}
+
+describe("seeding", () => {
+  it("starts opening, seeds from the vt redraw at the snapshot's end, then takes every program byte", async () => {
+    const { mirror, script } = setup();
+    expect(mirror.getState()).toBe("opening");
+    expect(await mirror.snapshot()).toBeNull();
+    await live(mirror);
+    mirror.bytes(buf("three\r\n"));
+    const snap = await mirror.snapshot();
+    expect(snap).toMatchObject({ cols: 20, rows: 5, epoch: 1, position: 7 });
+    expect(await restore(snap?.data ?? "")).toEqual(["one", "two", "three"]);
+    expect(script.vtCalls).toBe(1);
+  });
+
+  it("applies the bytes that arrived during the format call after the redraw", async () => {
+    const { mirror } = setup({ vtDelayMs: 40 });
+    mirror.resize(resize(), true);
+    mirror.bytes(buf("during\r\n"));
+    await waitFor(() => mirror.getState() === "live", "live");
+    const snap = await mirror.snapshot();
+    expect(await restore(snap?.data ?? "")).toEqual(["one", "two", "during"]);
+    expect(snap?.position).toBe(0);
+  });
+
+  it("keeps a failed seed opening, holds output within its cap, and seeds on the next retry", async () => {
+    const { mirror, script } = setup({ vtFail: true }, { openingBufferBytes: 16 });
+    mirror.resize(resize(), true);
+    await waitFor(() => script.vtCalls === 1, "the first read");
+    await tick(5);
+    mirror.bytes(buf("x".repeat(100)));
+    expect(mirror.getState()).toBe("opening");
+    script.vtFail = false;
+    mirror.retrySeed();
+    await waitFor(() => mirror.getState() === "live", "a seed after the retry");
+    expect(await restore((await mirror.snapshot())?.data ?? "")).toEqual(["one", "two"]);
+  });
+
+  it("seeds again at the next quiet moment after output arrives, when the first read failed", async () => {
+    const { mirror, script } = setup({ vtFail: true });
+    mirror.resize(resize(), true);
+    await waitFor(() => script.vtCalls === 1, "the first read");
+    await tick(10);
+    script.vtFail = false;
+    mirror.bytes(buf("late\r\n"));
+    await waitFor(() => mirror.getState() === "live", "a seed at the quiet moment");
+    expect(script.vtCalls).toBe(2);
+  });
+
+  it("does not keep trying while nothing happens", async () => {
+    const { mirror, script } = setup({ vtFail: true });
+    mirror.resize(resize(), true);
+    await waitFor(() => script.vtCalls === 1, "the first read");
+    await tick(120);
+    expect(script.vtCalls).toBe(1);
+    expect(mirror.getState()).toBe("opening");
+  });
+
+  it("goes back to opening on a fresh stream, with a new epoch", async () => {
+    const { mirror } = setup();
+    await live(mirror);
+    const epoch = mirror.currentEpoch();
+    mirror.fresh();
+    expect(mirror.getState()).toBe("opening");
+    expect(mirror.currentEpoch()).toBeGreaterThan(epoch);
+    expect(await mirror.snapshot()).toBeNull();
+    expect(mirror.since(epoch, 0)).toBeNull();
+  });
+
+  it("keeps the latest theme and the exit code", async () => {
+    const { mirror } = setup();
+    mirror.setTheme({ type: "theme", foreground: "ffffff" });
+    mirror.setTheme({ type: "theme", background: "000000" });
+    mirror.childExited(7);
+    expect(mirror.theme()).toMatchObject({ background: "000000" });
+    expect(mirror.exitCode()).toBe(7);
+  });
+
+  it("parses a character split between two chunks", async () => {
+    const { mirror } = setup();
+    await live(mirror);
+    const bytes = buf("é\r\n");
+    mirror.bytes(bytes.subarray(0, 1));
+    mirror.bytes(bytes.subarray(1));
+    expect(await restore((await mirror.snapshot())?.data ?? "")).toEqual(["one", "two", "é"]);
+  });
+
+  it("resizes in order with the bytes around it", async () => {
+    const { mirror } = setup();
+    await live(mirror);
+    mirror.bytes(buf("before\r\n"));
+    mirror.resize(resize(30, 8), false);
+    mirror.bytes(buf("after\r\n"));
+    const snap = await mirror.snapshot();
+    expect(snap).toMatchObject({ cols: 30, rows: 8 });
+    expect(mirror.size()).toEqual({ cols: 30, rows: 8 });
+  });
+});
+
+describe("joining without a race", () => {
+  it("gives a snapshot and then the bytes after it with no gap or overlap while output flows", async () => {
+    const { mirror } = setup({ vt: "", text: "" });
+    await live(mirror);
+    const heard: Array<{ epoch: number; position: number; length: number }> = [];
+    mirror.onOutput((o) => heard.push({ epoch: o.epoch, position: o.position, length: o.data.length }));
+    const feeder = (async () => {
+      for (let i = 0; i < 300; i += 1) {
+        mirror.bytes(buf(`line ${i}\r\n`));
+        if (i % 5 === 0) await tick();
+      }
+    })();
+    await tick(2);
+    const snap = await mirror.snapshot();
+    await feeder;
+    if (!snap) throw new Error("no snapshot");
+    expect(snap.position).toBeGreaterThan(0);
+    expect(snap.position).toBeLessThan(heard.reduce((n, h) => n + h.length, 0));
+    const tail = mirror.since(snap.epoch, snap.position);
+    if (!tail) throw new Error("no tail");
+    const viewer = await restore(snap.data, tail);
+    const final = await mirror.snapshot();
+    expect(viewer).toEqual(await restore(final?.data ?? ""));
+    expect(viewer.at(-1)).toBe("line 299");
+    let next = 0;
+    for (const h of heard) {
+      expect(h.position).toBe(next);
+      next += h.length;
+    }
+  });
+
+  it("refuses a stale epoch, a position ahead of the output and one that fell out of the buffer", async () => {
+    const { mirror } = setup({}, { recentOutputBytes: 20 });
+    await live(mirror);
+    const epoch = mirror.currentEpoch();
+    expect(mirror.since(epoch, 0)).toEqual(Buffer.alloc(0));
+    mirror.bytes(buf("0123456789"));
+    mirror.bytes(buf("abcdefghij"));
+    mirror.bytes(buf("KLMNOPQRST"));
+    expect(mirror.since(epoch, 10)?.toString()).toBe("abcdefghijKLMNOPQRST");
+    expect(mirror.since(epoch, 0)).toBeNull();
+    expect(mirror.since(epoch, 31)).toBeNull();
+    expect(mirror.since(epoch + 1, 10)).toBeNull();
+    expect(mirror.since(epoch - 1, 10)).toBeNull();
+  });
+
+  it("returns the middle of a chunk", async () => {
+    const { mirror } = setup();
+    await live(mirror);
+    const epoch = mirror.currentEpoch();
+    mirror.bytes(buf("0123456789"));
+    expect(mirror.since(epoch, 4)?.toString()).toBe("456789");
+  });
+
+  it("announces a redraw with the new epoch after every seed", async () => {
+    const { mirror } = setup();
+    const epochs: number[] = [];
+    mirror.onRedraw((e) => epochs.push(e));
+    await live(mirror);
+    mirror.fresh();
+    await live(mirror);
+    expect(epochs).toHaveLength(2);
+    expect(epochs[1]).toBeGreaterThan(epochs[0] ?? 0);
+  });
+});
+
+describe("the quiet re-sync", () => {
+  it("does nothing when the screens match, even for a screen that is not full", async () => {
+    const { mirror, script } = setup();
+    await live(mirror);
+    await waitFor(() => script.textCalls === 1, "the check");
+    await tick(80);
+    expect(script.vtCalls).toBe(1);
+    expect(script.textCalls).toBe(1);
+  });
+
+  it("redraws once when the screens differ, and not again for the same trigger", async () => {
+    const { mirror, script } = setup({ text: "one\nDIFFERENT" });
+    const epochs: number[] = [];
+    mirror.onRedraw((e) => epochs.push(e));
+    await live(mirror);
+    await waitFor(() => script.vtCalls === 2 && epochs.length === 2, "one redraw");
+    await waitFor(() => script.textCalls >= 2, "the verify read");
+    await tick(120);
+    expect(script.vtCalls).toBe(2);
+    expect(script.textCalls).toBe(2);
+    expect(mirror.getState()).toBe("live");
+  });
+
+  it("checks again after a resize", async () => {
+    const { mirror, script } = setup();
+    await live(mirror);
+    await waitFor(() => script.textCalls === 1, "the first check");
+    mirror.resize(resize(30, 6), false);
+    await waitFor(() => script.textCalls === 2, "the check after the resize");
+  });
+
+  it("throws away a check that output interrupted, and checks again when it is quiet", async () => {
+    const { mirror, script } = setup({ text: "one\nDIFFERENT", textDelayMs: 60 });
+    await live(mirror);
+    await waitFor(() => script.textCalls === 1, "the first check");
+    mirror.bytes(buf("more\r\n"));
+    await tick(75);
+    expect(script.vtCalls).toBe(1);
+    await waitFor(() => script.vtCalls === 2, "a redraw after the quiet check");
+    expect(script.textCalls).toBeGreaterThanOrEqual(2);
+  });
+
+  it("waits for output that never stops, then checks when it stops", async () => {
+    const { mirror, script } = setup();
+    await live(mirror);
+    await waitFor(() => script.textCalls === 1, "the first check");
+    mirror.resize(resize(30, 6), false);
+    for (let i = 0; i < 12; i += 1) {
+      mirror.bytes(buf(`flood ${i}\r\n`));
+      await tick(8);
+    }
+    expect(script.textCalls).toBe(1);
+    await waitFor(() => script.textCalls === 2, "the check once the flood stopped");
+  });
+});
