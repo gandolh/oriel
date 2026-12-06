@@ -1,6 +1,6 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.5.0 released, packaged and deployed on every host).
+Last updated: 2026-12-05 (0.5.0 deployed on every host; the owner's phone check passed).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
@@ -48,7 +48,9 @@ session was not touched. The Tailscale Serve mapping for port <preview port> was
 (`min-version` 0.5.0): both Macs from the tap, linux-box and the second Linux machine from the AUR (the
 owner typed sudo), windows-box by its recipe, which now upgrades in place (0.4.0 kept for rollback). Each
 checked through Serve from another node: page 200, WebSocket 101, `mode` frame reporting 0.5.0 and Rex up.
-The record is in `setup-repo`. **Next:** nothing due; new work may start (the upstream check is done).
+The record is in `setup-repo`. The owner tried 0.5.0 on their own phone after the deploy (2026-12-05): "it seems to work"; no problem
+reported. **Next:** nothing due; new work may start (the upstream check is done). Open choices for the
+owner: tidy the plan's old open questions; scope 0.6.0.
 winget waits on the 0.4.0 pull request (#496491).
 
 **How to push to the AUR:** clone `~/projects/lexlapax/aur-rweb-bin` on desktop-mac (pull it, https,
