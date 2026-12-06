@@ -1,0 +1,20 @@
+import { HealthStatus, useHealth } from "./features/health";
+import { ThemeSwitch } from "./features/theme";
+
+export function App() {
+  const health = useHealth();
+  return (
+    <div className="mx-auto grid max-w-page gap-8 p-6">
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <img src="/mark-32.png" alt="" width={64} height={64} className="size-16 pixelated" />
+          <h1 className="m-0 text-heading">Oriel</h1>
+        </div>
+        <ThemeSwitch />
+      </header>
+      <main className="rounded-card bg-surface p-6 shadow-card">
+        <HealthStatus state={health} />
+      </main>
+    </div>
+  );
+}

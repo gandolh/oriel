@@ -1,0 +1,94 @@
+@layer theme, base, vendor, components, utilities;
+
+@import "tailwindcss";
+
+@source not "../../vendor";
+
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="system"], [data-theme="system"] *) {
+      @slot;
+    }
+  }
+}
+
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --leading-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --container-*: initial;
+  --breakpoint-*: initial;
+  --font-*: initial;
+
+  --color-page: light-dark(#eef0f4, #171a22);
+  --color-surface: light-dark(#ffffff, #1f2330);
+  --color-control: light-dark(#e2e5ea, #2b303f);
+  --color-control-hover: light-dark(#d9dce2, #343a4b);
+  --color-control-raised: light-dark(#ffffff, #3b4256);
+  --color-line: light-dark(#d3d7de, #343a4b);
+  --color-outline: light-dark(#737782, #8a8e9c);
+  --color-ink: light-dark(#1b1d24, #f1ede6);
+  --color-ink-muted: light-dark(#585d6a, #b4b2bc);
+
+  --color-accent: light-dark(#8f4f00, #f0b45a);
+  --color-ok: light-dark(#0b703f, #63d18f);
+  --color-danger: light-dark(#b32228, #fb817a);
+  --color-focus: light-dark(#1f53aa, #85ccff);
+
+  --shadow-card:
+    0 1px 2px light-dark(rgb(24 28 46 / 0.06), transparent), 0 0 0 1px light-dark(var(--color-line), var(--color-line));
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 2rem;
+  --text-heading--font-weight: 700;
+
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --radius-inner: 7px;
+
+  --container-page: 960px;
+
+  --breakpoint-wide: 760px;
+}
+
+@utility pixelated {
+  image-rendering: pixelated;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  :root[data-theme="system"] {
+    color-scheme: light dark;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
