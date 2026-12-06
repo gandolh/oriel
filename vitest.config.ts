@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [tailwindcss()],
   test: {
     include: ["*/src/**/*.test.{ts,tsx}"],
+    exclude: ["**/*.rex.test.ts", "**/node_modules/**"],
     pool: "forks",
     css: { include: [/\.css\?inline$/] },
   },

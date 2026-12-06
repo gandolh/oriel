@@ -18,6 +18,7 @@
     "start": "node server/dist/server.js",
     "pretest": "tsc -b shared",
     "test": "vitest run",
+    "test:rex": "tsc -b shared && vitest run --config vitest.rex.config.ts",
     "typecheck": "tsc -b && tsc -p web --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
