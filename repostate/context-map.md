@@ -1,13 +1,13 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.5.0 released; Homebrew pushed; AUR push waiting on the owner's 1Password approval).
+Last updated: 2026-12-05 (0.5.0 released and packaged; upstream check done; preview stopped).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
 
 ## Handoff
 
-Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (0.5.0 released; Homebrew published; AUR push waiting on the owner).
+Rewritten before every commit (AGENTS.md); read it first. State at 2026-12-05 (0.5.0 released, packaged and closed out; not deployed).
 
 **Done: 0.5.0 is released** (owner's yes, 2026-12-05; approval receipt `release` in the release workflow,
 now at `tagged_and_published`). `SHA256SUMS` from `tools/release.sh 915b82b`, byte-identical to the tested
@@ -28,25 +28,30 @@ tap: `brew readall --os=all --arch=all`, `brew style`, `brew audit --strict`, `b
 tap `lexlapax/rweb-check`, removed); tapping the pushed repository from GitHub works again. The tap's
 `formula-release` workflow is `done`.
 
-**In flight: AUR `rweb-bin` 0.5.0.** Built on linux-box (`makepkg -f`: both checksums pass; the binary
-reports 0.5.0 at `915b82b`, `vt-1.0.2`, Rex API 18-31; unit, docs and licences packaged) and committed in
-`~/projects/lexlapax/aur-rweb-bin` as `5da049c` with its `.SRCINFO`, **not pushed**: the AUR accepts the
-AUR key, but two pushes timed out in 1Password ("communication with agent failed", no approval). Next:
-with the owner approving, push as below; then `PACKAGING_PUBLISHED` (release workflow), a 0.5.0 entry in
-packaging/README.md, the post-release upstream check, deployment through `setup-repo` (owner's
-approval), stopping linux-box's preview.
+**Done: AUR `rweb-bin` 0.5.0** pushed as `5da049c` (owner approving the AUR key in 1Password), after
+`makepkg -f` on linux-box (checksums pass; binary 0.5.0 at `915b82b`, `vt-1.0.2`, Rex API 18-31). Details
+in packaging/README.md. Release workflow: `PACKAGING_PUBLISHED` and `UPSTREAM_CHECK_RECORDED`, now `done`.
+
+**Done: the post-0.5.0 upstream check** ([docs/upstream-check.md](../docs/upstream-check.md) "after
+0.5.0"): every machine's running Rex serves a document already in the lock (Macs preview.25 / 24, Linux
+preview.27 / 31, Windows the same preview.27 server process as at the last check); network half in the
+sandbox job (proposal `<proposal>`, aimed at the owner's inbox, holds
+only that table and can be declined): only esbuild newer, kept. Nothing to take in before new work.
+
+**Done: linux-box's 0.5.0 preview stopped** (owner, 2026-12-05: "remove the test <preview port> listeners"): the
+candidate bridge and its scratch Rex are stopped and `/tmp/rweb-preview-rex` removed; the owner's own Rex
+session was not touched. **Waits on the owner:** the Tailscale Serve mapping for port <preview port> (to
+`<preview dir>/bridge.sock`, now missing) needs root to remove: `sudo tailscale serve
+--https=<preview port> off` on linux-box. If `setup-repo` records that preview port, remove it there too.
+
+**Next:** deploy 0.5.0 through `setup-repo` (owner's approval; 0.4.1 was skipped). winget waits on the 0.4.0
+pull request (#496491).
 
 **How to push to the AUR:** clone `~/projects/lexlapax/aur-rweb-bin` on desktop-mac (pull it, https,
 first); build with `makepkg -f` and `makepkg --printsrcinfo > .SRCINFO` on linux-box. The account's key is
 the AUR key in the owner's 1Password; offer it alone, or the AUR refuses after the agent's other keys:
 `write the AUR key's public half to <tmp>.pub`, then `GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -i <tmp>.pub"
 git push origin master` with `SSH_AUTH_SOCK` on the 1Password agent.
-
-**Still running, on purpose:** linux-box's preview (Serve port <preview port> to
-`<preview dir>/bridge.sock`) runs the 0.5.0 Linux binary against a scratch Rex
-(`/tmp/rweb-preview-rex`, only `rweb-test-a` and `rweb-test-b`), so the owner can try it on a phone; stop
-both with `bash /tmp/preview-down.sh` on linux-box. winget: the 0.4.0 pull request (#496491 in
-`microsoft/winget-pkgs`) is still open, so neither 0.4.1 nor 0.5.0 is submitted.
 
 **Not deployed yet** (owner, 2026-12-05): 0.4.1 was skipped; 0.5.0 goes out through `setup-repo` after
 packaging, with the owner's approval.
@@ -135,7 +140,7 @@ bounded at 512 panes per session; page caches pruned), user guide section 9, REA
 against a scratch Rex server of the test's own so the page lists only test sessions. Fixed: back button
 after a reload (keys.js `phoneTermStep`), blank switcher thumbnails in Mobile Safari, the `+` label, and
 the iPad losing typing focus on a tap on another pane (cover refocus inside the tap; pane views give
-focus back from a `focusin` set before wterm starts). Merged to `main`; worktree `wt/split-s0` kept.
+focus back from a `focusin` set before wterm starts). Merged to `main`; worktree `wt/split-s0` removed after the 0.5.0 close-out.
 Earlier in this run a test bridge on the owner's own Rex showed one of the owner's terminals after a
 mis-tap during a transition: nothing was typed into it; touch autofit may have resized it to the
 phone's width. Since then tests use the scratch server only.
@@ -172,6 +177,10 @@ was outranked by the scrolling key row's `pan-x`).
 
 **Not open:** linux-box's reboot check (done 2026-11-25); a link between the hosts' pages (skipped by
 the owner); a download folder allow-list (paused).
+
+## 2026-12-05: 0.5.0 closed out
+AUR `rweb-bin` 0.5.0 pushed; post-release upstream check (nothing to take in); linux-box's preview stopped.
+Checks: `zig fmt --check src build.zig tools`, `sh tools/upstream-check.test.sh`, `repostate verify`.
 
 ## 2026-12-05: 0.5.0 released; Homebrew formula fixed
 Signed, tagged `v0.5.0` at `915b82b`, GitHub Release, downloaded back and verified. Homebrew template: one
