@@ -70,6 +70,30 @@ describe("useHealth", () => {
     expect(calls).toBe(2);
   });
 
+  it("asks at once when the tab is shown with an answer still pending, and follows the new answer", async () => {
+    const delays = [15_000, 1_000];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        const answer = rex;
+        await new Promise((resolve) => setTimeout(resolve, delays.shift() ?? 0));
+        return Response.json({ ok: true, version: "1.0.0", rex: { state: answer } });
+      }),
+    );
+    const { result } = renderHook(() => useHealth());
+    setVisibility("hidden");
+    await advance(1_000);
+    rex = "ready";
+    setVisibility("visible");
+    await advance(0);
+    expect(calls).toBe(2);
+    await advance(1_000);
+    expect(result.current).toEqual({ status: "ok", version: "1.0.0", rex: "ready" });
+    await advance(14_000);
+    expect(result.current).toEqual({ status: "ok", version: "1.0.0", rex: "ready" });
+  });
+
   it("schedules nothing for an answer that arrives in a hidden tab, and asks once it is visible", async () => {
     vi.stubGlobal(
       "fetch",

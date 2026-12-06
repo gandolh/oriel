@@ -17,6 +17,7 @@ export function useHealth(): HealthState {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const check = () => {
       clearTimeout(timer);
+      pending?.abort();
       const current = new AbortController();
       pending = current;
       const settle = (next: HealthState) => {
@@ -35,7 +36,7 @@ export function useHealth(): HealthState {
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") clearTimeout(timer);
-      else if (pending === undefined) check();
+      else check();
     };
     check();
     document.addEventListener("visibilitychange", onVisibilityChange);
