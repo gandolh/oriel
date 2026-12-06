@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { healthResponseSchema } from "@oriel/shared";
+import { CHALLENGE_HEADER, healthResponseSchema, PROOF_HEADER } from "@oriel/shared";
 import type { RexStatus } from "../../domain/rex/index.js";
-import { CHALLENGE_HEADER, headerValue, PROOF_HEADER, type Credentials } from "../../lib/credentials.js";
+import { headerValue, type Credentials } from "../../lib/credentials.js";
 
 export interface HealthOptions {
   version: string;

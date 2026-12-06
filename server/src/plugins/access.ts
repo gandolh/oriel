@@ -1,6 +1,7 @@
+import { KEY_HEADER } from "@oriel/shared";
 import fp from "fastify-plugin";
 import { ApiError } from "../lib/errors.js";
-import { headerValue, KEY_HEADER, type Credentials } from "../lib/credentials.js";
+import { headerValue, type Credentials } from "../lib/credentials.js";
 
 export interface AccessOptions {
   publicPort: number;

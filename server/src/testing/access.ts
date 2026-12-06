@@ -1,3 +1,4 @@
+import { KEY_HEADER } from "@oriel/shared";
 import { createCredentials } from "../lib/credentials.js";
 import { makeLinkCode } from "../lib/signing.js";
 import { TEST_HOST, TEST_ORIGIN, TEST_PORT, TEST_SECRET } from "./buildTestApp.js";
@@ -17,5 +18,5 @@ export function codeFor(nowSeconds?: number): string {
 }
 
 export function ownerHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  return pageHeaders({ cookie: OWNER_COOKIE, "x-oriel-key": OWNER_KEY, origin: TEST_ORIGIN, ...extra });
+  return pageHeaders({ cookie: OWNER_COOKIE, [KEY_HEADER]: OWNER_KEY, origin: TEST_ORIGIN, ...extra });
 }

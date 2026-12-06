@@ -4,6 +4,7 @@ import { createServer, request, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CHALLENGE_HEADER, PROOF_HEADER } from "@oriel/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { freePort, listenTestApp, type ListeningApp } from "../../testing/listenTestApp.js";
 
@@ -50,10 +51,10 @@ function runLink(port: number): Promise<LinkRun> {
 function askOriel(orielPort: number, challenge: string | undefined): Promise<string | undefined> {
   return new Promise((resolve, reject) => {
     const headers: Record<string, string> = { host: `localhost:${orielPort}` };
-    if (challenge !== undefined) headers["x-oriel-challenge"] = challenge;
+    if (challenge !== undefined) headers[CHALLENGE_HEADER] = challenge;
     const req = request({ host: "127.0.0.1", port: orielPort, path: "/api/health", headers, agent: false }, (res) => {
       res.resume();
-      const proof = res.headers["x-oriel-proof"];
+      const proof = res.headers[PROOF_HEADER];
       resolve(typeof proof === "string" ? proof : undefined);
     });
     req.on("error", reject);
@@ -92,10 +93,10 @@ function redeem(port: number, link: string): Promise<number> {
 async function relay(port: number, hosts: string[], orielPort: number): Promise<void> {
   for (const host of hosts) {
     const server = createServer((req, res) => {
-      const challenge = req.headers["x-oriel-challenge"];
+      const challenge = req.headers[CHALLENGE_HEADER];
       void askOriel(orielPort, typeof challenge === "string" ? challenge : undefined).then(
         (proof) => {
-          if (proof !== undefined) res.setHeader("x-oriel-proof", proof);
+          if (proof !== undefined) res.setHeader(PROOF_HEADER, proof);
           res.setHeader("content-type", "application/json");
           res.end(JSON.stringify({ ok: true }));
         },

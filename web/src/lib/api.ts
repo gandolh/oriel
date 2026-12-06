@@ -1,5 +1,6 @@
 import {
   healthResponseSchema,
+  KEY_HEADER,
   sessionKeySchema,
   sessionResponseSchema,
   type HealthResponse,
@@ -7,7 +8,6 @@ import {
 } from "@oriel/shared";
 
 const KEY_STORAGE = "oriel.key";
-const KEY_HEADER = "X-Oriel-Key";
 
 function storedKey(): string | null {
   try {

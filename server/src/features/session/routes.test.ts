@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { KEY_HEADER } from "@oriel/shared";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { codeFor, OWNER_COOKIE, OWNER_KEY, ownerHeaders, pageHeaders } from "../../testing/access.js";
@@ -137,7 +138,7 @@ describe("GET and DELETE /api/session", () => {
 
   it("says false with the cookie only, or the key only", async () => {
     const cookieOnly = ownerHeaders();
-    delete cookieOnly["x-oriel-key"];
+    delete cookieOnly[KEY_HEADER];
     expect((await app.inject({ method: "GET", url: "/api/session", headers: cookieOnly })).json()).toEqual({
       signedIn: false,
     });

@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { KEY_PROTOCOL_PREFIX } from "@oriel/shared";
 import { identityProof, LINK_LABEL, LINK_LIFETIME_SECONDS, mac } from "./signing.js";
 
 const COOKIE_LABEL = "oriel-cookie";
@@ -7,10 +8,6 @@ export const COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 const LINK_CLOCK_SLACK_SECONDS = 30;
 const CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 const PAYLOAD_PATTERN = /^(\d{1,12}):([A-Za-z0-9_-]{22})$/;
-const KEY_PROTOCOL_PREFIX = "oriel.key.";
-export const KEY_HEADER = "x-oriel-key";
-export const CHALLENGE_HEADER = "x-oriel-challenge";
-export const PROOF_HEADER = "x-oriel-proof";
 
 export function headerValue(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" ? value : undefined;

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { healthResponseSchema } from "@oriel/shared";
+import { CHALLENGE_HEADER, healthResponseSchema, PROOF_HEADER } from "@oriel/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { RexClient } from "../../domain/rex/index.js";
 import { createHmac } from "node:crypto";
@@ -31,12 +31,12 @@ describe("GET /api/health", () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/health",
-      headers: pageHeaders({ "x-oriel-challenge": challenge }),
+      headers: pageHeaders({ [CHALLENGE_HEADER]: challenge }),
     });
     const expected = createHmac("sha256", TEST_SECRET)
       .update(`oriel-identity:${challenge}:${TEST_PORT}:*`)
       .digest("base64url");
-    expect(res.headers["x-oriel-proof"]).toBe(expected);
+    expect(res.headers[PROOF_HEADER]).toBe(expected);
     expect(res.body).not.toContain(TEST_SECRET);
   });
 
@@ -50,16 +50,16 @@ describe("GET /api/health", () => {
       `${"A".repeat(16)}!`,
       "a b".repeat(8),
     ]) {
-      const headers = challenge === undefined ? pageHeaders() : pageHeaders({ "x-oriel-challenge": challenge });
+      const headers = challenge === undefined ? pageHeaders() : pageHeaders({ [CHALLENGE_HEADER]: challenge });
       const res = await app.inject({ method: "GET", url: "/api/health", headers });
-      expect(res.headers["x-oriel-proof"]).toBeUndefined();
+      expect(res.headers[PROOF_HEADER]).toBeUndefined();
     }
     const longest = await app.inject({
       method: "GET",
       url: "/api/health",
-      headers: pageHeaders({ "x-oriel-challenge": "B".repeat(128) }),
+      headers: pageHeaders({ [CHALLENGE_HEADER]: "B".repeat(128) }),
     });
-    expect(longest.headers["x-oriel-proof"]).toBeDefined();
+    expect(longest.headers[PROOF_HEADER]).toBeDefined();
   });
 
   it("reports Rex as ready with its API revision", async () => {

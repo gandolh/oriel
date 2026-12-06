@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { KEY_HEADER } from "@oriel/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const GOOD = "good.code";
@@ -21,7 +22,7 @@ function fakeServer() {
     if (path === "/api/session") {
       sessionChecks += 1;
       if (down) throw new TypeError("Failed to fetch");
-      const sent = new Headers(init?.headers).get("x-oriel-key");
+      const sent = new Headers(init?.headers).get(KEY_HEADER);
       keysSent.push(sent);
       return Response.json({ signedIn: signedIn && sent === "the-key" });
     }

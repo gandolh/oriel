@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+export const KEY_HEADER = "x-oriel-key";
+export const KEY_PROTOCOL_PREFIX = "oriel.key.";
+export const CHALLENGE_HEADER = "x-oriel-challenge";
+export const PROOF_HEADER = "x-oriel-proof";
+
 export const rexStateSchema = z.enum(["connecting", "ready", "rex-down", "incompatible"]);
 
 export const healthResponseSchema = z.object({

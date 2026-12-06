@@ -1,8 +1,8 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { sessionKeySchema, sessionRequestSchema, sessionResponseSchema } from "@oriel/shared";
+import { KEY_HEADER, sessionKeySchema, sessionRequestSchema, sessionResponseSchema } from "@oriel/shared";
 import { z } from "zod";
 import { ApiError } from "../../lib/errors.js";
-import { KEY_HEADER, headerValue, type Credentials } from "../../lib/credentials.js";
+import { headerValue, type Credentials } from "../../lib/credentials.js";
 
 const MAX_BODY_BYTES = 1024;
 
