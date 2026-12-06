@@ -66,3 +66,10 @@ holds the `@xterm/headless` block mirror (seeded from the paged vt redraw, epoch
 and `since()`, one re-seed per trigger from a quiet text check) and the streams manager. The fake Rex serves
 `/api/data`. `npm run test:rex` ran a test session through a mirror, a dropped data socket and a destroy, and
 left Rex's session list as it was. See wiki/streams-and-mirror.md.
+
+## [2026-12-06] maintenance | Brief 04 verified; Prettier had been skipping the TypeScript
+The controller re-ran `npm run check` and `npm run test:rex` (session list unchanged), and the test
+container and the updated stable service both report Rex ready. Found on review: `.prettierignore`
+listed upstream's `src/` unanchored, which matches every folder named `src`, so `format:check` had
+checked none of `server/src`, `web/src` or `shared/src` since brief 02. The paths are now anchored to
+the root (commit 8663076); ESLint and knip were not affected.
