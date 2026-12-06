@@ -42,6 +42,10 @@ browser route uses any of this yet.
 A handle's state is `opening`, `live` or `closed` with a reason; a stream that ended with an error is started
 again by the next `acquire`.
 
+No error in a stream or a mirror reaches the process (where it would stop the server): a stream or status handler
+that throws is logged and the stream goes on, a data socket that can't be opened ends the stream with an error, and
+a redraw the mirror can't write, or a screen text it can't compare, is logged and handled as a failed `format`.
+
 ## The mirror's guarantees
 
 - One `@xterm/headless` terminal per block, at the size of the latest `resize`. When the snapshot ends it reads

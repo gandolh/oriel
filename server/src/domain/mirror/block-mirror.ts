@@ -286,8 +286,17 @@ export class BlockMirror {
       return;
     }
     if (stale()) return;
-    const fresh = this.createEmulator();
-    await write(fresh.term, redraw);
+    let fresh: Emulator | null = null;
+    try {
+      fresh = this.createEmulator();
+      await write(fresh.term, redraw);
+    } catch (err) {
+      this.retire(fresh);
+      if (stale()) return;
+      this.log.error(`writing Rex's redraw failed: ${describeError(err)}`);
+      this.seedFailed();
+      return;
+    }
     if (stale()) {
       this.retire(fresh);
       return;
@@ -391,7 +400,10 @@ export class BlockMirror {
     this.clearQuiet();
     this.quietTimer = setTimeout(() => {
       this.quietTimer = null;
-      void this.onQuiet();
+      this.onQuiet().catch((err: unknown) => {
+        this.checking = false;
+        this.log.error(`comparing the screen with Rex's failed: ${describeError(err)}`);
+      });
     }, this.quietMs);
   }
 

@@ -122,13 +122,13 @@ export class DataStream {
   private setPhase(phase: StreamPhase): void {
     this.phase = phase;
     if (phase !== "ended") this.end = undefined;
-    this.options.handlers.onStatus(this.status());
+    this.safely(() => this.options.handlers.onStatus(this.status()));
   }
 
   private finish(end: StreamEnd): void {
     this.end = end;
     this.phase = "ended";
-    this.options.handlers.onStatus(this.status());
+    this.safely(() => this.options.handlers.onStatus(this.status()));
   }
 
   private endWithError(reason: string): void {
@@ -242,10 +242,16 @@ export class DataStream {
   }
 
   private openSocket(id: number, handshake: Buffer, kind: "hello" | "resume"): void {
-    const socket = new WebSocket(`ws+unix://${this.options.socketPath}:/api/data`, TERMINAL_DATA_PROTOCOL, {
-      perMessageDeflate: false,
-      maxPayload: MAX_PAYLOAD_BYTES,
-    });
+    let socket: WebSocket;
+    try {
+      socket = new WebSocket(`ws+unix://${this.options.socketPath}:/api/data`, TERMINAL_DATA_PROTOCOL, {
+        perMessageDeflate: false,
+        maxPayload: MAX_PAYLOAD_BYTES,
+      });
+    } catch (err) {
+      this.endWithError(`the data connection could not be opened: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
     this.socket = socket;
     let replied = false;
     let timer: NodeJS.Timeout | null = null;

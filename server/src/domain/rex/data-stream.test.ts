@@ -4,6 +4,7 @@ import { decodeHandshakeReply, encodeHello, encodeResume } from "../../lib/hands
 import type { ResizeMessage } from "../../lib/rex1.js";
 import { FakeRex } from "../../testing/fake-rex.js";
 import type { FakeStream } from "../../testing/fake-rex-data.js";
+import { escapedErrors } from "../../testing/escapedErrors.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { RexClient } from "./client.js";
 import { DataStream, TERMINAL_DATA_PROTOCOL, type StreamStatus } from "./data-stream.js";
@@ -294,5 +295,65 @@ describe("the fake's own checks", () => {
     expect(decodeHandshakeReply(unknown.replies[0] as Buffer)).toEqual({ kind: "reject", reason: 0x01 });
     unknown.socket.terminate();
     expect(await resume(welcome.welcome.token, sent)).toMatchObject({ kind: "welcome" });
+  });
+});
+
+describe("errors at the boundaries", () => {
+  async function ready(): Promise<void> {
+    await fake.listen();
+    client = new RexClient({ socketPath: fake.socketPath, version: "0.0.0", logger, backoff: () => 20 });
+    client.start();
+    await waitFor(() => client.getStatus().state === "ready", "ready");
+  }
+
+  function streamWith(socketPath: string, failOn: StreamStatus["phase"] | null): DataStream {
+    stream = new DataStream({
+      client,
+      socketPath,
+      sessionId: SESSION,
+      blockId: BLOCK,
+      ensureAttached: async () => undefined,
+      logger,
+      backoff: () => 10,
+      handlers: {
+        onFresh: () => undefined,
+        onResize: (message, first) => resizes.push({ message, first }),
+        onTheme: () => undefined,
+        onChildExited: () => undefined,
+        onBytes: (data) => bytes.push(data),
+        onStatus: (status) => {
+          statuses.push(status);
+          if (status.phase === failOn) throw new Error(`the status handler failed on ${status.phase}`);
+        },
+      },
+    });
+    return stream;
+  }
+
+  for (const phase of ["connecting", "live"] as const) {
+    it(`logs a status handler that throws on ${phase} and goes on, with nothing escaping`, async () => {
+      await ready();
+      const block = fake.data.stream(BLOCK);
+      const caught = await escapedErrors(async () => {
+        streamWith(fake.socketPath, phase).start();
+        await waitFor(() => resizes.length === 1, "the first resize");
+        block.send("after\r\n");
+        await waitFor(() => text() === "after\r\n", "program bytes");
+      });
+      expect(caught).toEqual([]);
+      expect(stream?.status().phase).toBe("live");
+      expect(logs.filter((line) => line.includes(`the status handler failed on ${phase}`))).toHaveLength(1);
+    });
+  }
+
+  it("ends the stream with an error when its data socket cannot be opened, with nothing escaping", async () => {
+    await ready();
+    fake.data.stream(BLOCK);
+    const caught = await escapedErrors(async () => {
+      streamWith("not a socket path#", null).start();
+      await waitFor(() => stream?.status().phase === "ended", "the stream to end");
+    });
+    expect(caught).toEqual([]);
+    expect(stream?.status().end?.kind).toBe("error");
   });
 });

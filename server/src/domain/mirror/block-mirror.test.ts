@@ -1,6 +1,7 @@
 import xtermHeadless, { type Terminal as HeadlessTerminal } from "@xterm/headless";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ResizeMessage } from "../../lib/rex1.js";
+import { escapedErrors } from "../../testing/escapedErrors.js";
 import { waitFor } from "../../testing/waitFor.js";
 import type { RexLogger } from "../rex/types.js";
 import { BlockMirror, type BlockMirrorOptions, type FormatSource, type MirrorOutput } from "./block-mirror.js";
@@ -21,6 +22,15 @@ interface Script {
 const resize = (cols = 20, rows = 5): ResizeMessage => ({ type: "resize", cols, rows });
 const tick = (ms = 0): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const buf = (text: string): Buffer => Buffer.from(text, "utf8");
+
+function recording(logs: string[]): RexLogger {
+  return {
+    debug: () => undefined,
+    info: (m) => logs.push(`info ${m}`),
+    warn: (m) => logs.push(`warn ${m}`),
+    error: (m) => logs.push(`error ${m}`),
+  };
+}
 
 let mirrors: BlockMirror[] = [];
 
@@ -370,13 +380,7 @@ describe("the quiet re-sync", () => {
 describe("past xterm's write limit", () => {
   it("drops what xterm refuses, logs once, and redraws from Rex when the output goes quiet", async () => {
     const logs: string[] = [];
-    const logger: RexLogger = {
-      debug: () => undefined,
-      info: (m) => logs.push(`info ${m}`),
-      warn: (m) => logs.push(`warn ${m}`),
-      error: (m) => logs.push(`error ${m}`),
-    };
-    const { mirror, script } = setup({}, { logger });
+    const { mirror, script } = setup({}, { logger: recording(logs) });
     await live(mirror);
     await waitFor(() => script.textCalls === 1, "the first check");
     const epoch = mirror.currentEpoch();
@@ -402,4 +406,36 @@ describe("past xterm's write limit", () => {
     expect(await snapshot).toMatchObject({ cols: 30, rows: 6, epoch: mirror.currentEpoch(), position: 0 });
     expect(logs.filter((line) => line.startsWith("error"))).toEqual([]);
   }, 20_000);
+});
+
+describe("errors at the boundaries", () => {
+  it("logs a redraw that cannot be written and seeds again after output, with nothing escaping", async () => {
+    const logs: string[] = [];
+    const { mirror, script } = setup({ vt: undefined as unknown as string }, { logger: recording(logs) });
+    const caught = await escapedErrors(async () => {
+      mirror.resize(resize(), true);
+      await waitFor(() => script.vtCalls === 1, "the first read");
+    });
+    expect(caught).toEqual([]);
+    expect(logs.filter((line) => line.startsWith("error"))).toHaveLength(1);
+    expect(mirror.getState()).toBe("opening");
+    script.vt = "one\r\ntwo\r\n";
+    mirror.bytes(buf("late\r\n"));
+    await waitFor(() => mirror.getState() === "live", "a seed at the next quiet moment");
+    expect(script.vtCalls).toBe(2);
+  });
+
+  it("logs a screen text that cannot be compared and checks again at the next trigger", async () => {
+    const logs: string[] = [];
+    const { mirror, script } = setup({ text: undefined as unknown as string }, { logger: recording(logs) });
+    const caught = await escapedErrors(async () => {
+      await live(mirror);
+      await waitFor(() => script.textCalls === 1, "the check");
+    });
+    expect(caught).toEqual([]);
+    expect(logs.filter((line) => line.startsWith("error"))).toHaveLength(1);
+    script.text = "one\ntwo";
+    mirror.resize(resize(30, 6), false);
+    await waitFor(() => script.textCalls === 2, "a check after the next resize");
+  });
 });
