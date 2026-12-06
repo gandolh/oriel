@@ -4,7 +4,7 @@ import { join } from "node:path";
 import fp from "fastify-plugin";
 
 export interface SecurityHeadersOptions {
-  webDist: string;
+  headers: Record<string, string>;
 }
 
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi;
@@ -40,8 +40,7 @@ export function securityHeadersFor(webDist: string): Record<string, string> {
 }
 
 export const securityHeadersPlugin = fp<SecurityHeadersOptions>(
-  async (app, { webDist }) => {
-    const headers = securityHeadersFor(webDist);
+  async (app, { headers }) => {
     app.addHook("onSend", async (_request, reply) => {
       reply.headers(headers);
     });

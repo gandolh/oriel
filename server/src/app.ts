@@ -74,7 +74,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const credentials = createCredentials(options.secret, options.config.publicPort);
 
   await app.register(errorsPlugin);
-  await app.register(securityHeadersPlugin, { webDist: options.webDist });
+  await app.register(securityHeadersPlugin, { headers: securityHeaders });
   await app.register(accessPlugin, { publicPort: options.config.publicPort, credentials });
   await app.register(pagePlugin, { webDist: options.webDist });
 
