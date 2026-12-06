@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FakeRex } from "../../testing/fake-rex.js";
+import { FakeError, FakeRex } from "../../testing/fake-rex.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { RexClient } from "./client.js";
 import { SessionModel } from "./sessions.js";
@@ -47,7 +47,7 @@ beforeEach(async () => {
   });
   await fake.listen();
   client = new RexClient({ socketPath: fake.socketPath, version: "0", backoff: () => 20 });
-  model = new SessionModel(client);
+  model = new SessionModel(client, undefined, { backoff: () => 20 });
   client.start();
   await waitFor(() => model.sessions().length === 2, "the session list");
 });
@@ -144,6 +144,48 @@ describe("after a reset", () => {
     expect(model.sessions().map((s) => s.session_id)).toEqual(["s1", "s4"]);
     expect(fake.requests.filter((r) => r.method === "session.attach")).toHaveLength(attachesBefore);
     expect(fake.requests.filter((r) => r.method === "session.bootstrap")).toHaveLength(1);
+  });
+
+  for (const [kind, failure] of [
+    ["a Rex error", new FakeError("timeout", "the bootstrap timed out", 504)],
+    ["a payload it cannot read", { attach_all: "not a list" }],
+  ] as const) {
+    it(`bootstraps again after ${kind}, until it reads the state`, async () => {
+      await model.attach("s1");
+      let failures = 1;
+      const answer = (payload: unknown): unknown => {
+        const ids = (payload as { attach_session_ids: string[] }).attach_session_ids;
+        return {
+          client_id: "c",
+          attach_all: { sessions },
+          attached_sessions: ids.map((id) => ({ session: summary(id, "x"), view: view(id, revision) })),
+        };
+      };
+      fake.on("session.bootstrap", (payload) => (failures-- > 0 ? failure : answer(payload)));
+      revision = 4;
+      sessions = [summary("s1", "one"), summary("s5", "five")];
+      fake.forgetClients();
+      fake.drop();
+      await waitFor(() => model.sessions().at(1)?.session_id === "s5", "the list after a second bootstrap");
+      await waitFor(() => model.view("s1")?.revision === 4, "the view after a second bootstrap");
+      expect(fake.requests.filter((r) => r.method === "session.bootstrap")).toHaveLength(3);
+    });
+  }
+
+  it("reads every attached view after a resume when one read fails, then reads again", async () => {
+    await model.attach("s1");
+    await model.attach("s2");
+    revision = 9;
+    let failures = 1;
+    fake.on("session.view", (payload) => {
+      const id = (payload as { session_id: string }).session_id;
+      if (id === "s1" && failures-- > 0) return new FakeError("timeout", "the view timed out", 504);
+      return view(id, revision);
+    });
+    fake.drop();
+    await waitFor(() => model.view("s2")?.revision === 9, "the second view despite the first one's error");
+    await waitFor(() => model.view("s1")?.revision === 9, "the first view on the next try");
+    expect(model.isAttached("s1")).toBe(true);
   });
 
   it("forgets an attached session that is gone after the gap", async () => {

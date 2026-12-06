@@ -1,3 +1,4 @@
+import { backoffDelayMs } from "../../lib/backoff.js";
 import type { RexClient } from "./client.js";
 import { RexDisconnected, RexError } from "./errors.js";
 import {
@@ -29,12 +30,18 @@ export class SessionModel {
   private readonly viewListeners = new Set<Listener<{ sessionId: string; view: SessionView | null }>>();
   private generation = 0;
   private readonly log: RexLogger;
+  private readonly backoff: (attempt: number) => number;
 
   private readonly client: RexClient;
 
-  constructor(client: RexClient, logger: RexLogger = silentLogger) {
+  constructor(
+    client: RexClient,
+    logger: RexLogger = silentLogger,
+    options: { backoff?: (attempt: number) => number } = {},
+  ) {
     this.client = client;
     this.log = logger;
+    this.backoff = options.backoff ?? ((attempt) => backoffDelayMs(attempt));
     client.onEvent((event) => this.onEvent(event));
     client.onReset(({ resumed }) => {
       void this.reload(resumed);
@@ -85,15 +92,21 @@ export class SessionModel {
   private async reload(resumed: boolean): Promise<void> {
     this.generation += 1;
     const generation = this.generation;
-    try {
-      if (resumed) await this.reread(generation);
-      else await this.bootstrap(generation);
-    } catch (err) {
-      if (err instanceof RexDisconnected) {
-        this.log.debug("the connection dropped while reading state; the next reset reads it again");
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        if (resumed) await this.reread(generation);
+        else await this.bootstrap(generation);
         return;
+      } catch (err) {
+        if (generation !== this.generation) return;
+        if (err instanceof RexDisconnected) {
+          this.log.debug("the connection dropped while reading state; the next reset reads it again");
+          return;
+        }
+        this.log.error(`reading Rex's state failed, trying again: ${err instanceof Error ? err.message : String(err)}`);
       }
-      this.log.error(`reading Rex's state failed: ${err instanceof Error ? err.message : String(err)}`);
+      await new Promise((resolve) => setTimeout(resolve, this.backoff(attempt)).unref());
+      if (generation !== this.generation) return;
     }
   }
 
@@ -131,13 +144,20 @@ export class SessionModel {
       },
     });
     const known = new Set(this.list.map((s) => s.session_id));
+    const errors: unknown[] = [];
     for (const id of [...this.attached]) {
       if (!known.has(id)) {
         this.forget(id);
         continue;
       }
-      await this.readView(id, generation, true);
+      try {
+        await this.readView(id, generation, true);
+      } catch (err) {
+        if (err instanceof RexDisconnected) throw err;
+        errors.push(err);
+      }
     }
+    if (errors.length > 0) throw errors[0];
   }
 
   private async readView(sessionId: string, generation = this.generation, force = false): Promise<void> {

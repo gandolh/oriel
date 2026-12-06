@@ -52,6 +52,9 @@ Built on the client, it keeps the session list (id, label) and the views of atta
 without resume it calls `session.bootstrap` (`event_scope: "all"`, `attach_session_ids` of the sessions it had
 attached, none at first); on a resume the client is still attached, so it reads `session.list` and each
 attached session's `session.view` and never attaches twice. A session that is gone after the gap is dropped.
+A read that fails for any reason but a dropped connection (a Rex error such as `timeout`, or a payload it can't
+read) is logged and run again with the client's backoff until it succeeds or the next reset replaces it; on a
+resume, one session's failed view read doesn't stop the others, and the whole read runs again after them.
 `session_view_changed` with a revision above the kept one reads `session.view`, one read at a time per session
 so a burst costs one or two. `attach(id)` calls `session.attach`. Subscribe with `onSessionsChanged` and
 `onViewChanged` (`view` is null when the session went away).
