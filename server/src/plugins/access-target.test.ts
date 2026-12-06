@@ -90,6 +90,24 @@ describe("the request target, over a real socket", () => {
     expect(res.body).not.toContain("script");
   });
 
+  it("answers a request with no Host with 421, the error body and the security headers", async () => {
+    const res = await rawRequest(oriel.port, "GET / HTTP/1.1", {});
+    expect(res.status).toBe(421);
+    expect(JSON.parse(res.body)).toMatchObject({ code: "misdirected" });
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["content-security-policy"]).toContain("default-src 'self'");
+  });
+
+  it("answers a request the HTTP parser refuses with 400, the error body and the security headers", async () => {
+    const res = await rawRequest(oriel.port, "GET \\x HTTP/1.1", { host: TEST_HOST });
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.body)).toEqual({ code: "bad_request", message: "Oriel could not read the request" });
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["content-security-policy"]).toContain("default-src 'self'");
+  });
+
   it("still serves the page for a client route and for a path that only starts like the API", async () => {
     const signedIn = { cookie: oriel.cookie, "x-oriel-key": oriel.key };
     expect((await send("GET", "/some/route", signedIn)).status).toBe(200);

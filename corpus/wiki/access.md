@@ -17,7 +17,7 @@ bare `server.on("upgrade")` handler would skip every hook, so Oriel must not add
 | Check | Rule | Refusal |
 | --- | --- | --- |
 | Target | The request target starts with `/` (no `http://host/...` absolute form) and its path, cut at `?` or `#`, decodes. | 400 |
-| Host | The header is `oriel.localhost:<public port>`. | 421, error body. Stops DNS rebinding. |
+| Host | The header is `oriel.localhost:<public port>`; a request with none gets the same answer (Node's own 400 for it is turned off). | 421, error body. Stops DNS rebinding. |
 | Loopback names | A GET or HEAD of a page path on `127.0.0.1:<port>`, `[::1]:<port>` or `localhost:<port>` is sent to the same path on `oriel.localhost` (the browser keeps the fragment). | 308 |
 | Health | `GET /api/health` also answers on those three names, so scripts can probe `127.0.0.1`. | |
 | Origin | Any method but GET and HEAD, and any WebSocket upgrade, carries exactly `http://oriel.localhost:<public port>`. | 403 |
@@ -124,6 +124,10 @@ and a `Content-Security-Policy` of `default-src 'self'; script-src 'self' <hash>
 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none';
 form-action 'self'`. The hash is the SHA-256 of the built `index.html`'s inline theme boot script, computed
 at start, so scripts never get `'unsafe-inline'`. Styles allow inline because xterm.js adds style elements.
+
+Two kinds of error are written below Fastify's reply and carry the headers too (`app.ts`): a path the router
+cannot decode (400, with a fixed message that never repeats the path), and a request Node's HTTP parser refuses
+(400, or 408 for a request too slow to arrive and 431 for headers too large, then the connection closes).
 
 ## The known limits
 
