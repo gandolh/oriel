@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import fastifyStatic from "@fastify/static";
 import fp from "fastify-plugin";
 import type { ErrorBody } from "@oriel/shared";
-import { decodedPath, isApiPath } from "./access.js";
+import { decodedPath, isApiPath } from "../lib/request-path.js";
 
 export interface PageOptions {
   webDist: string;

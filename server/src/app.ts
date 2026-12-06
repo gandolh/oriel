@@ -9,24 +9,27 @@ import type { RexClient } from "./domain/rex/index.js";
 import { healthRoutes } from "./features/health/index.js";
 import { sessionRoutes } from "./features/session/index.js";
 import { createCredentials } from "./lib/credentials.js";
+import { UNREADABLE_PATH } from "./lib/request-path.js";
 import { accessPlugin } from "./plugins/access.js";
 import { errorsPlugin } from "./plugins/errors.js";
 import { pagePlugin } from "./plugins/page.js";
 import { securityHeadersFor, securityHeadersPlugin } from "./plugins/security-headers.js";
 
-const UNREADABLE_PATH = "The request path cannot be decoded";
 const CLIENT_ERRORS: Record<string, { status: number; message: string }> = {
   ERR_HTTP_REQUEST_TIMEOUT: { status: 408, message: "The request took too long to arrive" },
   HPE_HEADER_OVERFLOW: { status: 431, message: "The request headers are too large" },
 };
 const UNREADABLE_REQUEST = { status: 400, message: "Oriel could not read the request" };
 
-function errorHead(securityHeaders: Record<string, string>, text: string): Record<string, string | number> {
-  return {
+function errorReply(securityHeaders: Record<string, string>, message: string) {
+  const body: ErrorBody = { code: "bad_request", message };
+  const text = JSON.stringify(body);
+  const head: Record<string, string | number> = {
     ...securityHeaders,
     "content-type": "application/json; charset=utf-8",
     "content-length": Buffer.byteLength(text),
   };
+  return { head, text };
 }
 
 function clientErrorHandler(securityHeaders: Record<string, string>) {
@@ -34,11 +37,10 @@ function clientErrorHandler(securityHeaders: Record<string, string>) {
     if (error.code === "ECONNRESET" || socket.destroyed) return;
     const { status, message } = CLIENT_ERRORS[error.code ?? ""] ?? UNREADABLE_REQUEST;
     if (socket.writable) {
-      const body: ErrorBody = { code: "bad_request", message };
-      const text = JSON.stringify(body);
-      const headers = Object.entries({ ...errorHead(securityHeaders, text), connection: "close" });
-      const head = [`HTTP/1.1 ${status} ${STATUS_CODES[status] ?? ""}`, ...headers.map(([k, v]) => `${k}: ${v}`)];
-      socket.write(`${head.join("\r\n")}\r\n\r\n${text}`);
+      const { head, text } = errorReply(securityHeaders, message);
+      const headers = Object.entries({ ...head, connection: "close" });
+      const lines = [`HTTP/1.1 ${status} ${STATUS_CODES[status] ?? ""}`, ...headers.map(([k, v]) => `${k}: ${v}`)];
+      socket.write(`${lines.join("\r\n")}\r\n\r\n${text}`);
     }
     socket.destroy(error);
   };
@@ -62,9 +64,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     http: { requireHostHeader: false },
     clientErrorHandler: clientErrorHandler(securityHeaders),
     frameworkErrors: (_error, _request, reply) => {
-      const body: ErrorBody = { code: "bad_request", message: UNREADABLE_PATH };
-      const text = JSON.stringify(body);
-      reply.raw.writeHead(400, errorHead(securityHeaders, text));
+      const { head, text } = errorReply(securityHeaders, UNREADABLE_PATH);
+      reply.raw.writeHead(400, head);
       reply.raw.end(text);
     },
   });

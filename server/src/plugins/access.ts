@@ -3,6 +3,7 @@ import fp from "fastify-plugin";
 import { ApiError } from "../lib/errors.js";
 import { headerValue, type Credentials } from "../lib/credentials.js";
 import { describeAddress, LOOPBACK_HOSTS } from "../lib/loopback.js";
+import { decodedPath, isApiPath } from "../lib/request-path.js";
 
 export interface AccessOptions {
   publicPort: number;
@@ -12,21 +13,6 @@ export interface AccessOptions {
 const PAGE_HOST = "oriel.localhost";
 const HEALTH_PATH = "/api/health";
 const SESSION_PATH = "/api/session";
-
-export function decodedPath(target: string): string {
-  if (!target.startsWith("/")) throw new ApiError("bad_request", "The request target must be a path");
-  const raw = target.split(/[?#]/, 1)[0] ?? "";
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    throw new ApiError("bad_request", "The request path cannot be decoded");
-  }
-}
-
-export function isApiPath(path: string | undefined): boolean {
-  const lower = path?.toLowerCase();
-  return lower === "/api" || (lower?.startsWith("/api/") ?? false);
-}
 
 function readsOnly(method: string): boolean {
   return method === "GET" || method === "HEAD";
