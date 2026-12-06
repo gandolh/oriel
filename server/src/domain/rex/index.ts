@@ -11,3 +11,12 @@ export {
   type SessionSummary,
   type SessionView,
 } from "./types.js";
+export {
+  DataStream,
+  type DataStreamOptions,
+  type EndKind,
+  type StreamEnd,
+  type StreamHandlers,
+  type StreamPhase,
+  type StreamStatus,
+} from "./data-stream.js";

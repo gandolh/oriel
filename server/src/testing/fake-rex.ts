@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WebSocketServer, type WebSocket } from "ws";
+import { FakeData } from "./fake-rex-data.js";
 
 export interface FakeContext {
   /** The connection the request came in on. */
@@ -64,11 +65,14 @@ export class FakeRex {
   readonly tokens: string[] = [];
   /** How many hellos have arrived, refused ones included. */
   helloCount = 0;
+  /** The data side: tickets and one scripted stream per block. */
+  readonly data = new FakeData();
 
   private folder = "";
   private path = "";
   private http: Server | null = null;
   private wss: WebSocketServer | null = null;
+  private dataWss: WebSocketServer | null = null;
   private readonly handlers = new Map<string, FakeHandler>();
   private readonly clients = new Map<string, string>();
   private pendingClose: { code: number; reason: string } | null = null;
@@ -76,6 +80,11 @@ export class FakeRex {
   private readonly options: Required<FakeRexOptions>;
 
   constructor(options: FakeRexOptions = {}) {
+    this.handlers.set("data.connect", (payload) => {
+      const blockId = (payload as { block_id?: unknown } | null)?.block_id;
+      if (typeof blockId !== "string") return new FakeError("invalid_argument", "block_id is required", 400);
+      return { ticket: this.data.issueTicket(blockId) };
+    });
     this.options = { maxMessageBytes: options.maxMessageBytes ?? 1_048_576, apiRevision: options.apiRevision ?? 31 };
   }
 
@@ -96,12 +105,26 @@ export class FakeRex {
     await this.reserve();
     const http = createServer();
     const wss = new WebSocketServer({
-      server: http,
+      noServer: true,
       handleProtocols: (protocols) => (protocols.has("rex.control.v1") ? "rex.control.v1" : false),
     });
     wss.on("connection", (socket) => this.accept(socket));
+    const dataWss = new WebSocketServer({
+      noServer: true,
+      handleProtocols: (protocols) => (protocols.has("rex.data.terminal.v1") ? "rex.data.terminal.v1" : false),
+    });
+    dataWss.on("connection", (socket) => this.data.accept(socket));
+    http.on("upgrade", (request, socket, head) => {
+      const target = request.url === "/api/data" ? dataWss : request.url === "/api/control" ? wss : null;
+      if (!target) {
+        socket.destroy();
+        return;
+      }
+      target.handleUpgrade(request, socket, head, (ws) => target.emit("connection", ws, request));
+    });
     this.http = http;
     this.wss = wss;
+    this.dataWss = dataWss;
     await new Promise<void>((resolve, reject) => {
       http.once("error", reject);
       http.listen(this.path, resolve);
@@ -141,7 +164,9 @@ export class FakeRex {
   /** Stops listening and cuts every connection, keeping the folder so `listen()` can bring Rex back. */
   async halt(): Promise<void> {
     for (const connection of this.connections) connection.socket.terminate();
+    this.data.terminateAll();
     this.wss?.close();
+    this.dataWss?.close();
     await new Promise<void>((resolve) => {
       if (!this.http) return resolve();
       this.http.close(() => resolve());
@@ -149,6 +174,7 @@ export class FakeRex {
     });
     this.http = null;
     this.wss = null;
+    this.dataWss = null;
   }
 
   async stop(): Promise<void> {
