@@ -140,7 +140,8 @@ describe("seeding", () => {
     const shown = await restore(snap?.data ?? "");
     expect(shown.at(-1)).toBe(`L${sent - 1}`);
     const numbers = shown.map((line) => Number(line.slice(1)));
-    numbers.forEach((n, i) => expect(n).toBe(numbers[0] + i));
+    const first = numbers[0] ?? Number.NaN;
+    numbers.forEach((n, i) => expect(n).toBe(first + i));
   });
 
   it("keeps a failed seed opening, holds output within its cap, and seeds on the next retry", async () => {
