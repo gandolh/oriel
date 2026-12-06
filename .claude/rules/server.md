@@ -20,3 +20,5 @@ paths:
   another `ORIEL_HOST` unless `ORIEL_CONTAINER=1`, which only the test container sets (`0.0.0.0` inside it,
   published on loopback by compose).
 - `npm run check:conventions` runs `check-structure` and dependency-cruiser over these folders.
+- `scripts/link.mjs` loads `server/src/lib/signing.ts` and `server/src/lib/loopback.ts` as source (Node strips the
+  types), so those two files import only `node:` builtins: no relative imports, no `@oriel/shared`.
