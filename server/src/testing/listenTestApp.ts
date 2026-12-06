@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, type AddressInfo } from "node:net";
+import { createServer, type AddressInfo, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
@@ -32,15 +32,29 @@ const bind: Bind = (server, host, port) =>
     });
   });
 
-export function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
+function hold(host: string, port: number): Promise<Server | null> {
+  return new Promise((resolve) => {
     const probe = createServer();
-    probe.once("error", reject);
-    probe.listen({ host: "::1", port: 0, exclusive: true }, () => {
-      const { port } = probe.address() as AddressInfo;
-      probe.close(() => resolve(port));
-    });
+    probe.once("error", () => resolve(null));
+    probe.listen({ host, port, exclusive: true }, () => resolve(probe));
   });
+}
+
+function release(server: Server | null): Promise<void> {
+  return new Promise((resolve) => (server ? server.close(() => resolve()) : resolve()));
+}
+
+export async function freePort(): Promise<number> {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const v6 = await hold("::1", 0);
+    if (v6 === null) break;
+    const { port } = v6.address() as AddressInfo;
+    const v4 = await hold("127.0.0.1", port);
+    await release(v6);
+    await release(v4);
+    if (v4 !== null) return port;
+  }
+  throw new Error("no port is free on both 127.0.0.1 and ::1");
 }
 
 export async function listenTestApp(
