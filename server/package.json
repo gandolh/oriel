@@ -1,0 +1,27 @@
+{
+  "name": "@oriel/server",
+  "version": "0.1.0",
+  "description": "The Oriel server (Fastify); it also serves the built page.",
+  "private": true,
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "build": "tsc -b",
+    "dev": "ORIEL_PORT=7692 tsx watch src/server.ts",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@fastify/static": "10.1.5",
+    "@fastify/swagger": "9.9.3",
+    "@fastify/type-provider-zod": "1.0.3",
+    "@oriel/shared": "0.1.0",
+    "close-with-grace": "2.5.0",
+    "fastify": "5.12.8",
+    "fastify-plugin": "6.0.1",
+    "openapi-types": "12.1.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "4.23.13"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "oriel",
+  "version": "0.1.0",
+  "description": "Rex as a web app: a Node server beside Rex and a React page for the browser.",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "tsc -b shared && concurrently --names server,web --kill-others-on-fail \"npm run dev -w @oriel/server\" \"npm run dev -w @oriel/web\"",
+    "build": "tsc -b && npm run build -w @oriel/web",
+    "start": "node server/dist/server.js",
+    "pretest": "tsc -b shared",
+    "test": "vitest run",
+    "typecheck": "tsc -b && tsc -p web --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check . --cache --cache-location node_modules/.cache/prettier-check/.prettier-cache",
+    "check": "node scripts/check.mjs typecheck lint format:check check:conventions test",
+    "check:fast": "npm run typecheck && node scripts/check-fast.mjs",
+    "check:conventions": "knip && depcruise server/src web/src shared/src --cache node_modules/.cache/dependency-cruiser && node vendor/house-style/bin/check-base-ui.mjs && node vendor/house-style/bin/check-structure.mjs",
+    "house-style:sync": "node vendor/house-style/bin/sync.mjs",
+    "service:install": "node scripts/service.mjs install",
+    "service:update": "node scripts/service.mjs update",
+    "service:remove": "node scripts/service.mjs remove",
+    "test:up": "docker compose up -d --build",
+    "test:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.1",
+    "@vitest/eslint-plugin": "1.6.28",
+    "concurrently": "10.0.5",
+    "dependency-cruiser": "18.7.2",
+    "eslint": "10.9.1",
+    "eslint-plugin-better-tailwindcss": "4.10.0",
+    "eslint-plugin-import-x": "4.18.1",
+    "eslint-plugin-n": "18.5.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "knip": "6.44.2",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.2",
+    "vitest": "4.1.12"
+  }
+}

@@ -8,3 +8,11 @@ zig-out/
 zig-pkg/
 __pycache__/
 repostate/.runtime/
+*.tsbuildinfo
+coverage/
+*.local
+.vite/
+.env.*
+!.env.example
+test-results/
+playwright-report/
