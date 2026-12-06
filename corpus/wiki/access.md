@@ -1,6 +1,6 @@
 ---
-summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1 or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401). POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
-updated: 2026-12-06
+summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401). POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
+updated: 2026-12-07
 ---
 
 # Access
@@ -18,8 +18,8 @@ bare `server.on("upgrade")` handler would skip every hook, so Oriel must not add
 | --- | --- | --- |
 | Target | The request target starts with `/` (no `http://host/...` absolute form) and its path, cut at `?` or `#`, decodes. | 400 |
 | Host | The header is `oriel.localhost:<public port>`. | 421, error body. Stops DNS rebinding. |
-| Loopback names | A GET or HEAD of a page path on `127.0.0.1:<port>` or `localhost:<port>` is sent to the same path on `oriel.localhost` (the browser keeps the fragment). | 308 |
-| Health | `GET /api/health` also answers on those two names, so scripts can probe `127.0.0.1`. | |
+| Loopback names | A GET or HEAD of a page path on `127.0.0.1:<port>`, `[::1]:<port>` or `localhost:<port>` is sent to the same path on `oriel.localhost` (the browser keeps the fragment). | 308 |
+| Health | `GET /api/health` also answers on those three names, so scripts can probe `127.0.0.1`. | |
 | Origin | Any method but GET and HEAD, and any WebSocket upgrade, carries exactly `http://oriel.localhost:<public port>`. | 403 |
 | Cookie and key | Every `/api/*` path needs the cookie and the key, except `POST` and `GET /api/session` and `GET /api/health`. | 401 |
 

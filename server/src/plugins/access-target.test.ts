@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { TEST_HOST, TEST_ORIGIN } from "../testing/buildTestApp.js";
+import { TEST_HOST, TEST_ORIGIN, TEST_PORT } from "../testing/buildTestApp.js";
 import { listenTestApp, type ListeningApp } from "../testing/listenTestApp.js";
 import { rawRequest } from "../testing/rawRequest.js";
 
@@ -106,6 +106,19 @@ describe("the request target, over a real socket", () => {
     expect((await send("UPGRADE", escaped("/api/private"), cookie)).status).toBe(200);
     expect((await send("DELETE", escaped("/api/session"), cookie)).status).toBe(204);
   });
+
+  it.each(["127.0.0.1", "localhost", "[::1]"])(
+    "sends a page load on %s to oriel.localhost and answers health there",
+    async (name) => {
+      const host = `${name}:${TEST_PORT}`;
+      const page = await rawRequest(oriel.port, "GET /some/page?x=1 HTTP/1.1", { host });
+      expect(page.status).toBe(308);
+      expect(page.headers.location).toBe(`${TEST_ORIGIN}/some/page?x=1`);
+      const health = await rawRequest(oriel.port, "GET /api/health HTTP/1.1", { host });
+      expect(health.status).toBe(200);
+      expect((await rawRequest(oriel.port, "GET /api/private HTTP/1.1", { host })).status).toBe(421);
+    },
+  );
 
   it("keeps the open routes open under any spelling of their path", async () => {
     const session = await send("GET", escaped("/api/session"));

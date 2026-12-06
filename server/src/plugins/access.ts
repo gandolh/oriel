@@ -8,7 +8,7 @@ export interface AccessOptions {
 }
 
 const PAGE_HOST = "oriel.localhost";
-const LOOPBACK_NAMES = ["127.0.0.1", "localhost"];
+const LOOPBACK_NAMES = ["127.0.0.1", "localhost", "[::1]"];
 const HEALTH_PATH = "/api/health";
 const SESSION_PATH = "/api/session";
 
