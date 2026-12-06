@@ -44,3 +44,10 @@ After the research on local web terminals, the owner chose a token link swapped 
 keys, so its missing Kitty keyboard protocol doesn't matter. The Rex client is split into briefs 03
 and 04, and Access moves ahead of anything that puts Rex behind a browser route. See
 wiki/decisions.md and wiki/status.md.
+
+## [2026-12-06] done | Brief 03 — Rex client: the control connection
+`server/src/domain/rex/` holds `RexClient` (one WebSocket over Rex's unix socket: calls, events combined with
+state results by `seq`, ping, reconnect with the token, `rex-down` and `incompatible` states) and `SessionModel`
+(session list and attached views, kept current and re-read on every reset). `/api/health` reports `rex`. Tests
+run against a fake Rex; `npm run test:rex` ran against the real Rex with one `oriel-test-` session and left the
+session list as it found it. See wiki/rex-client.md.

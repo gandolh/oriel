@@ -1,0 +1,66 @@
+---
+summary: Oriel's Rex control client as built by brief 03 on 2026-12-06. A RexClient in server/src/domain/rex/ holds one WebSocket to Rex's unix socket and reports connecting, ready, rex-down (with the last error) or incompatible; calls fail with RexError (Rex's code, message, status), RexDisconnected (the connection dropped, never retried), or a local request_too_large; events are unwrapped and combined with state results by seq; every welcome emits a reset so the SessionModel reads its state again; client_call and client_perform requests are refused and prompts are left alone. The fake Rex in tests, and how to run npm run test:rex against the owner's Rex.
+updated: 2026-12-06
+---
+
+# The Rex client
+
+Code: `server/src/domain/rex/` (`client.ts`, `sessions.ts`, `types.ts`, `errors.ts`), pure helpers in
+`server/src/lib/` (`backoff.ts`, `ids.ts`, `message-size.ts`), the test stand-in in
+`server/src/testing/fake-rex.ts`. Rex's side of every detail is in [rex-api.md](rex-api.md).
+
+## What `RexClient` guarantees
+
+- **State.** `getStatus()` is `connecting`, `ready`, `rex-down` (with `lastError`, such as `ENOENT` or
+  `ECONNREFUSED`) or `incompatible` (with Rex's close reason). `onState` fires on each change.
+  `GET /api/health` reports `rex: { state, apiRevision? }`; the error text stays off the wire.
+- **Starting is separate from building.** `start()` begins connecting; Rex not being up is not an error, the
+  client retries with a capped backoff (0.5 s doubling to 10 s, jittered down by up to half) and reaches `ready`
+  when the socket appears, with no restart. `close()` sends a close frame and ends the client at once.
+- **Calls.** `call(method, payload, { timeoutMs })` returns the payload; `request` returns `{ payload, seq }`;
+  `callBlock(sessionId, blockId, method, args)` calls `com.superlogical.terminal.<method>`. Failures:
+  `RexError` (Rex's `code`, `message`, `status`; also local `timeout` 504 and `request_too_large` 413, the latter
+  without sending, since Rex closes the connection with 1009 on an oversized request) and `RexDisconnected`
+  (not connected, or the connection dropped while the call was in flight).
+- **Never retried.** Rex may have run a call whose response was lost, so a dropped call fails and the caller
+  decides after reading state.
+- **Events.** `onEvent` gets `{ seq, sessionId, type, payload }`; a `session_event` is unwrapped into its session
+  id and inner event. Unknown message types are skipped; unknown event types are passed on and ignored by the
+  model. A call made with the `state` option (`covers`, `apply`) holds events while it is in flight, applies the
+  payload first, then drops held events it covers with `seq` at or below the response's and delivers the rest.
+- **Reset.** After every welcome, the first included, `onReset({ resumed })` fires, because events in the gap
+  are lost (`seq` starts again at 1). Both `resumed: true` and `false` reset.
+- **Drops.** A close without a frame, a missing socket, a hello with no welcome in 5 s, and three unanswered
+  pings (sent every 120 s, Rex's schedule) all reconnect with the newest token. The token is never logged: the
+  client logs method names and state changes only, and a test checks the log lines.
+- **Close codes.** 1008 `no common API revision` stops retrying (`incompatible`). 1008 `event backlog exceeded`
+  and 1001 reconnect. 1002, 1003, 1007 and 1009 are logged as bugs in Oriel and reconnect.
+
+## Requests aimed at Oriel, and prompts
+
+`client_call_requested` and `client_perform_requested` are answered at once with `client.reply` and
+`error.code: "not_supported"`. `client_prompt_requested` and `client_prompt_ended` are ignored on purpose: the
+first answer from any app ends the prompt on every app, so a refusal from Oriel would close the owner's prompt
+in Rex.app. Rex's own text says an app that cannot show a prompt replies `not_supported`, and that takes only
+that app out of the prompt; the brief chose silence over that reply, and a later brief that shows prompts
+answers them properly.
+
+## `SessionModel`
+
+Built on the client, it keeps the session list (id, label) and the views of attached sessions. On a reset
+without resume it calls `session.bootstrap` (`event_scope: "all"`, `attach_session_ids` of the sessions it had
+attached, none at first); on a resume the client is still attached, so it reads `session.list` and each
+attached session's `session.view` and never attaches twice. A session that is gone after the gap is dropped.
+`session_view_changed` with a revision above the kept one reads `session.view`, one read at a time per session
+so a burst costs one or two. `attach(id)` calls `session.attach`. Subscribe with `onSessionsChanged` and
+`onViewChanged` (`view` is null when the session went away).
+
+## Tests
+
+- `npm run check` runs the fake-Rex tests: the fake speaks hello and welcome (with `resumed`), answers scripted
+  methods, pushes events, drops connections without a close frame, and closes with a chosen code.
+- `npm run test:rex` runs `server/src/domain/rex/live.rex.test.ts` against the real Rex at `REX_SOCKET` (default
+  the `server.sock` in Rex's runtime folder); it is not part of `check`. It creates one session labelled
+  `oriel-test-<random>` with a shell window, attaches, adds a window and sees the view change, cuts the socket
+  and sees a resumed reconnect and reset, relabels, destroys it, and destroys it in `afterAll` if an assertion
+  failed. It touches no other session. Compare `rex session list` before and after.

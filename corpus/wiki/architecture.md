@@ -1,5 +1,5 @@
 ---
-summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, Base UI and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the three settings the server reads (ORIEL_PORT, ORIEL_HOST, REX_SOCKET). No Rex code yet.
+summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, Base UI and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the three settings the server reads (ORIEL_PORT, ORIEL_HOST, REX_SOCKET). Brief 03 added the Rex control client (see rex-client.md).
 updated: 2026-12-06
 ---
 
@@ -17,7 +17,7 @@ follows the estate's code-structure and base-ui skills.
 | Workspace | Holds |
 | --- | --- |
 | `shared/` (`@oriel/shared`) | The API contract as zod schemas: the health answer and the error body. Built to `dist/` by `tsc -b`. |
-| `server/` (`@oriel/server`) | Fastify 5. `server.ts` listens, `app.ts` builds, `config.ts` reads the environment. `plugins/` holds the error handler and the page (static files plus the fallback to `index.html`); the health feature folder is the one route, `GET /api/health` answering `{ ok: true, version }`. |
+| `server/` (`@oriel/server`) | Fastify 5. `server.ts` listens, `app.ts` builds, `config.ts` reads the environment. `plugins/` holds the error handler and the page (static files plus the fallback to `index.html`); the health feature folder is the one route, `GET /api/health` answering `{ ok: true, version, rex: { state, apiRevision? } }`. `server/src/domain/rex/` holds the Rex client and session model; `server.ts` creates and starts it, `app.ts` closes it with the app. |
 | `web/` (`@oriel/web`) | Vite, React 19, Base UI, Tailwind 4. One stylesheet with light-dark tokens, a folder of Base UI wrappers, a theme feature folder (the Light / Dark / System switch) and the health feature folder. The theme store and boot script are vendored under `web/vendor/theme/`. |
 
 `vendor/house-style/` is the estate's lint, format and type configs, copied in by
@@ -51,8 +51,8 @@ script; after removing that Node version, run `service:update` again to point it
 | --- | --- | --- |
 | `ORIEL_PORT` | 7690 | The port the server listens on. |
 | `ORIEL_HOST` | `127.0.0.1` | The address. `0.0.0.0` only inside the test container, where compose publishes it on loopback. |
-| `REX_SOCKET` | `$XDG_RUNTIME_DIR/rex/server.sock` | Rex's unix socket. Nothing reads it yet. |
+| `REX_SOCKET` | `$XDG_RUNTIME_DIR/rex/server.sock` | Rex's unix socket; the control client connects to it at start. |
 
 ## Not yet
 
-No Rex client, no streams, and no Host or Origin check (brief 05 adds it).
+The control client is built ([rex-client.md](rex-client.md)); no data streams yet, and no Host or Origin check (brief 05 adds it).

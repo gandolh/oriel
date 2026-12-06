@@ -27,6 +27,9 @@ One WebSocket at `GET /api/control`, subprotocol `rex.control.v1`, one JSON obje
 - Within 5 s send `hello` with `api_revision: 31` and a `client` (`kind`, `name`, `version`); the server
   answers `welcome` with the agreed revision and a `reconnect_token` (never log it). Send the newest token
   in a later hello to continue the same client after a drop.
+- The welcome's `client` object holds `id`, `reconnect_token` and `resumed`; `limits.max_message_bytes` (at least
+  65,536, 1 MiB here) is the largest message either way. A request over it closes the connection with 1009, so
+  check the size first. Keep the hello under 512 bytes and uncompressed.
 - Requests: `{"type":"request","id":"<unique>","method":"…","payload":{…}}`; responses carry the id and a
   `payload` or an `error`. Events arrive unasked. Skip unknown message types.
 - A connection must attach before using a session. `session.bootstrap` (watch everything and attach to
@@ -35,6 +38,21 @@ One WebSocket at `GET /api/control`, subprotocol `rex.control.v1`, one JSON obje
   does not.
 - Block methods are called as the block's creator name plus the method, such as
   `com.superlogical.terminal.format`, with `session_id`, `block_id` and the method's arguments under `args`.
+
+- Events carry a `seq` (1, 2, ... per connection, reset to 1 after a reconnect); a response's `seq` is the last
+  event queued when the request started. Events with a `seq` at or below it are already in the result. A
+  session's own events arrive wrapped in `session_event`; `session_created`, `session_destroyed` and
+  `session_moved` are top-level.
+- `session.attach` is safe to call again (same `client_id`, fresh view), and `session.bootstrap` with
+  `attach_session_ids: []` attaches nothing and returns `attach_all.sessions` and `attached_sessions: []`.
+- A client that drops without a close frame is kept for 60 s, still attached; a close frame ends it at once.
+  With a good token the welcome has `resumed: true`; events in the gap are lost.
+- `client_prompt_requested` goes to every app and the first answer ends it everywhere. An app that cannot show
+  one may reply `client.reply` with `not_supported`, which removes only that app; Oriel stays silent instead
+  ([rex-client.md](rex-client.md)).
+- Ping the server every 120 s; three unanswered pings is a drop.
+- Close codes: 1008 `no common API revision: ...` (stop), 1008 `event backlog exceeded` (reconnect and read
+  state again), 1001 `keepalive timeout`, 1002/1003/1007 protocol errors, 1009 oversize.
 
 ## Data connections and the terminal stream
 

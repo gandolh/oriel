@@ -95,3 +95,32 @@ Where the code goes follows the code-structure skill and `corpus/wiki/architectu
 - With `REX_SOCKET` pointing at a missing file, `npm run dev` starts and `/api/health` reports
   `rex.state: "rex-down"`; pointed back, it reports `ready` without a restart.
 - `bash corpus/lint.sh` passes.
+
+## Outcome (2026-12-06)
+
+Built in the commits "server: Rex control client and session model, with a fake Rex for tests" and "server:
+connect to Rex at start, report it in /api/health, add test:rex". `npm run check` passes with fake-Rex tests for
+every line of the first acceptance item. `npm run test:rex` passed against Rex in WSL and `rex session list`
+was identical before and after. With `REX_SOCKET` pointing at a missing link, a built-from-source server
+(`node --import tsx src/server.ts` on a spare port) reported `rex-down`, and after the link pointed at Rex it
+reported `ready` without a restart. The page and `web/` are untouched.
+
+Deviations and findings:
+
+- Rex's document puts `reconnect_token` and `resumed` inside the welcome's `client` object, not at the top
+  level as the brief reads; the code follows the document.
+- A session's `session_event` wrapper holds label and view changes; `session_destroyed` is read from the wrapper
+  or from its own `session_id`, whichever carries it.
+- `session.attach` is safe to repeat, so a resumed client could also have re-attached; the model instead reads
+  `session.list` and `session.view`, as the brief says.
+- Events are held per state call and dropped by a `covers` predicate (the session's events for a view, the
+  list events for a list), not globally, so a view read never drops another session's events.
+- `client_prompt_requested` is ignored as the brief says, although Rex's text says `not_supported` removes only
+  this app from a prompt. Recorded in wiki/rex-client.md.
+- `RexClient.dropConnection()` exists so the live test can cut the socket without a close frame.
+- `ws` 8.23.1 and `@types/ws` 8.18.2 were added to the server.
+- The test:rex test needs `tsc -b shared` first, which the script does.
+
+Not covered by a test: three unanswered pings (the fake's socket answers every ping). The controller still has
+to check: the `npm run dev` leg of the third acceptance line (the builder ran the server alone on a spare port,
+not through Vite), and `npm run service:update` later, which puts the Rex connection into the stable service.
