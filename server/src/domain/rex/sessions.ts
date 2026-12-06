@@ -1,4 +1,5 @@
 import { backoffDelayMs } from "../../lib/backoff.js";
+import { errorMessage } from "../../lib/errors.js";
 import type { RexClient } from "./client.js";
 import { RexDisconnected, RexError } from "./errors.js";
 import {
@@ -103,7 +104,7 @@ export class SessionModel {
           this.log.debug("the connection dropped while reading state; the next reset reads it again");
           return;
         }
-        this.log.error(`reading Rex's state failed, trying again: ${err instanceof Error ? err.message : String(err)}`);
+        this.log.error(`reading Rex's state failed, trying again: ${errorMessage(err)}`);
       }
       await new Promise((resolve) => setTimeout(resolve, this.backoff(attempt)).unref());
       if (generation !== this.generation) return;
@@ -245,7 +246,7 @@ export class SessionModel {
 
   private logRefreshFailure(what: string, err: unknown): void {
     if (err instanceof RexDisconnected) return;
-    this.log.error(`reading ${what} failed: ${err instanceof Error ? err.message : String(err)}`);
+    this.log.error(`reading ${what} failed: ${errorMessage(err)}`);
   }
 
   private upsert(summary: SessionSummary): void {

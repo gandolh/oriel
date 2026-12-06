@@ -1,5 +1,6 @@
 import addonSerialize from "@xterm/addon-serialize";
 import xtermHeadless, { type Terminal as HeadlessTerminal } from "@xterm/headless";
+import { errorMessage } from "../../lib/errors.js";
 import { sameScreen } from "../../lib/screen-text.js";
 import type { ResizeMessage, ThemeMessage } from "../../lib/rex1.js";
 import { silentLogger, type RexLogger } from "../rex/types.js";
@@ -268,7 +269,7 @@ export class BlockMirror {
       redraw = await this.options.format.vt();
     } catch (err) {
       if (stale()) return;
-      this.log.warn(`reading the screen failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.log.warn(`reading the screen failed: ${errorMessage(err)}`);
       this.seedFailed();
       return;
     }
@@ -280,7 +281,7 @@ export class BlockMirror {
     } catch (err) {
       this.retire(fresh);
       if (stale()) return;
-      this.log.error(`writing Rex's redraw failed: ${describeError(err)}`);
+      this.log.error(`writing Rex's redraw failed: ${errorMessage(err)}`);
       this.seedFailed();
       return;
     }
@@ -347,7 +348,7 @@ export class BlockMirror {
       return true;
     } catch (err) {
       if (!this.redrawWhenQuiet) {
-        this.log.warn(`the mirror fell behind the output and drops it until it is redrawn: ${describeError(err)}`);
+        this.log.warn(`the mirror fell behind the output and drops it until it is redrawn: ${errorMessage(err)}`);
       }
       this.redrawWhenQuiet = true;
       this.droppedBytes += data.length;
@@ -361,7 +362,7 @@ export class BlockMirror {
       callback();
     } catch (err) {
       if (this.disposed) return;
-      this.log.error(`the mirror's terminal refused an update, so it is redrawn: ${describeError(err)}`);
+      this.log.error(`the mirror's terminal refused an update, so it is redrawn: ${errorMessage(err)}`);
       this.redrawWhenQuiet = true;
       this.armQuiet();
     }
@@ -395,7 +396,7 @@ export class BlockMirror {
     try {
       emulator.term.dispose();
     } catch (err) {
-      this.log.debug(`disposing a terminal failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.log.debug(`disposing a terminal failed: ${errorMessage(err)}`);
     }
   }
 
@@ -411,7 +412,7 @@ export class BlockMirror {
       this.quietTimer = null;
       this.onQuiet().catch((err: unknown) => {
         this.checking = false;
-        this.log.error(`comparing the screen with Rex's failed: ${describeError(err)}`);
+        this.log.error(`comparing the screen with Rex's failed: ${errorMessage(err)}`);
       });
     }, this.quietMs);
   }
@@ -450,7 +451,7 @@ export class BlockMirror {
     } catch (err) {
       this.checking = false;
       if (armCount === this.armCount) this.armed = null;
-      this.log.warn(`checking the screen failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.log.warn(`checking the screen failed: ${errorMessage(err)}`);
       return;
     }
     this.checking = false;
@@ -479,13 +480,9 @@ export class BlockMirror {
     try {
       run();
     } catch (err) {
-      this.log.error(`a mirror listener threw: ${err instanceof Error ? err.message : String(err)}`);
+      this.log.error(`a mirror listener threw: ${errorMessage(err)}`);
     }
   }
-}
-
-function describeError(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
 }
 
 function write(term: HeadlessTerminal, data: string | Uint8Array): Promise<void> {

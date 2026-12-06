@@ -5,6 +5,7 @@ import { RexClient, SessionModel, type RexLogger } from "./domain/rex/index.js";
 import { ConfigError, loadConfig, webDistPath, type Config } from "./config.js";
 import type { AddressInfo } from "node:net";
 import { bindExtras, describeAddress, ListenError, type Bind } from "./listen.js";
+import { errorMessage } from "./lib/errors.js";
 import { loadSecret, SecretError } from "./lib/secret.js";
 
 let config: Config;
@@ -68,8 +69,7 @@ try {
   try {
     await app.listen({ host: first, port: config.port });
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
-    throw new ListenError(`Oriel cannot listen on ${describeAddress(first, config.port)}: ${reason}`);
+    throw new ListenError(`Oriel cannot listen on ${describeAddress(first, config.port)}: ${errorMessage(err)}`);
   }
   await bindExtras(app, others, (app.server.address() as AddressInfo).port, bind);
 } catch (err) {

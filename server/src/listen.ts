@@ -1,5 +1,6 @@
 import { createServer, type Server } from "node:net";
 import type { FastifyInstance } from "fastify";
+import { errorMessage } from "./lib/errors.js";
 
 export class ListenError extends Error {
   constructor(message: string) {
@@ -28,8 +29,7 @@ export async function bindExtras(
       try {
         await bind(extra, host, port);
       } catch (err) {
-        const reason = err instanceof Error ? err.message : String(err);
-        throw new ListenError(`Oriel cannot listen on ${describeAddress(host, port)}: ${reason}`);
+        throw new ListenError(`Oriel cannot listen on ${describeAddress(host, port)}: ${errorMessage(err)}`);
       }
       const bound = extra.address();
       if (bound === null || typeof bound === "string" || bound.address !== host) {

@@ -1,5 +1,6 @@
 import WebSocket from "ws";
 import { backoffDelayMs } from "../../lib/backoff.js";
+import { errorMessage } from "../../lib/errors.js";
 import { createIdMaker } from "../../lib/ids.js";
 import { messageBytes } from "../../lib/message-size.js";
 import { RexCallNotSent, RexCallOutcomeUnknown, RexError } from "./errors.js";
@@ -214,7 +215,7 @@ export class RexClient {
   }
 
   private logListenerError(err: unknown): void {
-    this.log.error(`a Rex client listener threw: ${err instanceof Error ? err.message : String(err)}`);
+    this.log.error(`a Rex client listener threw: ${errorMessage(err)}`);
   }
 
   private connect(): void {
@@ -370,7 +371,7 @@ export class RexClient {
       call_id: callId,
       error: { code: "not_supported", message },
     }).catch((err: unknown) => {
-      this.log.debug(`refusing ${event.type} failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.log.debug(`refusing ${event.type} failed: ${errorMessage(err)}`);
     });
   }
 

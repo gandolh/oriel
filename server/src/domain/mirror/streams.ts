@@ -1,3 +1,4 @@
+import { errorMessage } from "../../lib/errors.js";
 import { DataStream, readFormat, type RexClient, type SessionModel, type StreamStatus } from "../rex/index.js";
 import { silentLogger, type RexLogger } from "../rex/types.js";
 import { BlockMirror, type BlockMirrorOptions } from "./block-mirror.js";
@@ -137,7 +138,7 @@ export class StreamsManager {
       try {
         listener(next);
       } catch (err) {
-        this.log.error(`a stream listener threw: ${err instanceof Error ? err.message : String(err)}`);
+        this.log.error(`a stream listener threw: ${errorMessage(err)}`);
       }
     }
   }

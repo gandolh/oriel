@@ -18,3 +18,7 @@ export class ApiError extends Error {
     this.code = code;
   }
 }
+
+export function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}

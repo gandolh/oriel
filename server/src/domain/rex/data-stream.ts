@@ -1,6 +1,7 @@
 import WebSocket from "ws";
 import { z } from "zod";
 import { backoffDelayMs } from "../../lib/backoff.js";
+import { errorMessage } from "../../lib/errors.js";
 import { decodeHandshakeReply, encodeHello, encodeResume } from "../../lib/handshake.js";
 import { Rex1Splitter, type ResizeMessage, type ThemeMessage } from "../../lib/rex1.js";
 import type { RexClient } from "./client.js";
@@ -247,7 +248,7 @@ export class DataStream {
         maxPayload: MAX_PAYLOAD_BYTES,
       });
     } catch (err) {
-      this.endWithError(`the data connection could not be opened: ${err instanceof Error ? err.message : String(err)}`);
+      this.endWithError(`the data connection could not be opened: ${errorMessage(err)}`);
       return;
     }
     this.socket = socket;
@@ -388,7 +389,7 @@ export class DataStream {
     try {
       run();
     } catch (err) {
-      this.log.error(`a stream handler threw: ${err instanceof Error ? err.message : String(err)}`);
+      this.log.error(`a stream handler threw: ${errorMessage(err)}`);
     }
   }
 }

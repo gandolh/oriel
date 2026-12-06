@@ -1,7 +1,9 @@
+import { errorMessage } from "../lib/errors.js";
+
 export async function escapedErrors(run: () => Promise<void>, settleMs = 20): Promise<string[]> {
   const caught: string[] = [];
   const keep = (err: unknown): void => {
-    caught.push(err instanceof Error ? err.message : String(err));
+    caught.push(errorMessage(err));
   };
   process.on("unhandledRejection", keep);
   process.on("uncaughtException", keep);
