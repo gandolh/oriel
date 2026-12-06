@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 const DEFAULT_PORT = 7690;
@@ -44,8 +45,8 @@ const envSchema = z.object({
   XDG_RUNTIME_DIR: blankAsMissing(z.string().trim()),
 });
 
-export function webDistPath(): string {
-  return new URL("../../web/dist", import.meta.url).pathname;
+export function webDistPath(moduleUrl: string = import.meta.url): string {
+  return fileURLToPath(new URL("../../web/dist", moduleUrl));
 }
 
 function readVersion(): string {

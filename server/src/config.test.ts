@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, loadConfig } from "./config.js";
+import { ConfigError, loadConfig, webDistPath } from "./config.js";
 
 describe("loadConfig", () => {
   it("defaults to loopback on 7690 and the socket under the runtime folder", () => {
@@ -35,5 +35,11 @@ describe("loadConfig, access settings", () => {
 
   it("names a bad public port", () => {
     expect(() => loadConfig({ ORIEL_PUBLIC_PORT: "0" })).toThrow(/ORIEL_PUBLIC_PORT/);
+  });
+});
+
+describe("webDistPath", () => {
+  it("returns a file path, not a percent-encoded one, for a checkout with a space in its path", () => {
+    expect(webDistPath("file:///opt/my%20checkout/server/src/config.ts")).toBe("/opt/my checkout/web/dist");
   });
 });
