@@ -19,9 +19,14 @@ export const errorBodySchema = z.object({
 export type ErrorBody = z.infer<typeof errorBodySchema>;
 
 export const sessionRequestSchema = z.object({
-  token: z.string().min(1).max(256),
+  code: z.string().min(1).max(256),
 });
 export type SessionRequest = z.infer<typeof sessionRequestSchema>;
+
+export const sessionKeySchema = z.object({
+  key: z.string().min(1),
+});
+export type SessionKey = z.infer<typeof sessionKeySchema>;
 
 export const sessionResponseSchema = z.object({
   signedIn: z.boolean(),

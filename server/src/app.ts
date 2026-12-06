@@ -1,5 +1,6 @@
 import { serializerCompiler, validatorCompiler } from "@fastify/type-provider-zod";
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
+import type { ErrorBody } from "@oriel/shared";
 import type { Config } from "./config.js";
 import type { StreamsManager } from "./domain/mirror/index.js";
 import type { RexClient } from "./domain/rex/index.js";
@@ -9,7 +10,7 @@ import { createCredentials } from "./lib/credentials.js";
 import { accessPlugin } from "./plugins/access.js";
 import { errorsPlugin } from "./plugins/errors.js";
 import { pagePlugin } from "./plugins/page.js";
-import { securityHeadersPlugin } from "./plugins/security-headers.js";
+import { securityHeadersFor, securityHeadersPlugin } from "./plugins/security-headers.js";
 
 export interface AppOptions {
   config: Pick<Config, "version" | "publicPort">;
@@ -22,7 +23,21 @@ export interface AppOptions {
 }
 
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ ...options.server, logger: options.logger ?? false });
+  const securityHeaders = securityHeadersFor(options.webDist);
+  const app = Fastify({
+    ...options.server,
+    logger: options.logger ?? false,
+    frameworkErrors: (error, _request, reply) => {
+      const body: ErrorBody = { code: "bad_request", message: error.message };
+      const text = JSON.stringify(body);
+      reply.raw.writeHead(400, {
+        ...securityHeaders,
+        "content-type": "application/json; charset=utf-8",
+        "content-length": Buffer.byteLength(text),
+      });
+      reply.raw.end(text);
+    },
+  });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
@@ -39,7 +54,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   await app.register(sessionRoutes, { credentials });
-  await app.register(healthRoutes, { version: options.config.version, rexStatus: () => options.rex.getStatus() });
+  await app.register(healthRoutes, {
+    version: options.config.version,
+    rexStatus: () => options.rex.getStatus(),
+    credentials,
+  });
 
   return app;
 }

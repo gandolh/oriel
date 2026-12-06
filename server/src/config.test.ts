@@ -4,7 +4,7 @@ import { ConfigError, loadConfig, webDistPath } from "./config.js";
 describe("loadConfig", () => {
   it("defaults to loopback on 7690 and the socket under the runtime folder", () => {
     const config = loadConfig({ XDG_RUNTIME_DIR: "/run/user/1000" });
-    expect(config.host).toBe("127.0.0.1");
+    expect(config.hosts).toEqual(["127.0.0.1", "::1"]);
     expect(config.port).toBe(7690);
     expect(config.rexSocket).toBe("/run/user/1000/rex/server.sock");
     expect(config.version).toMatch(/^\d+\.\d+\.\d+/);
@@ -12,8 +12,15 @@ describe("loadConfig", () => {
 
   it("takes the three settings from the environment", () => {
     const config = loadConfig({ ORIEL_HOST: "0.0.0.0", ORIEL_PORT: "7691", REX_SOCKET: "/rex/server.sock" });
-    expect(config).toMatchObject({ host: "0.0.0.0", port: 7691, rexSocket: "/rex/server.sock" });
+    expect(config).toMatchObject({ hosts: ["0.0.0.0"], port: 7691, rexSocket: "/rex/server.sock" });
   });
+
+  it.each(["/run/my rex/server.sock", "/run/rex#1/server.sock", "/run/rex?/s.sock", "/run/a:b/s.sock"])(
+    "refuses a Rex socket path that cannot ride in the socket URL: %s",
+    (REX_SOCKET) => {
+      expect(() => loadConfig({ REX_SOCKET })).toThrow(/REX_SOCKET/);
+    },
+  );
 
   it("names a bad port", () => {
     expect(() => loadConfig({ ORIEL_PORT: "99999" })).toThrow(ConfigError);

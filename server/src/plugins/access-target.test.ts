@@ -71,8 +71,34 @@ describe("the request target, over a real socket", () => {
     expect((await send("GET", "/page%zz")).status).toBe(400);
   });
 
+  it("answers an undecodable target with the error body and the security headers", async () => {
+    for (const target of ["/api/private%zz", "/page%zz"]) {
+      const res = await send("GET", target);
+      expect(res.status).toBe(400);
+      expect(JSON.parse(res.body)).toMatchObject({ code: "bad_request" });
+      expect(res.headers["referrer-policy"]).toBe("no-referrer");
+      expect(res.headers["x-content-type-options"]).toBe("nosniff");
+      expect(res.headers["content-security-policy"]).toContain("default-src 'self'");
+    }
+  });
+
+  it("still serves the page for a client route and for a path that only starts like the API", async () => {
+    const signedIn = { cookie: oriel.cookie, "x-oriel-key": oriel.key };
+    expect((await send("GET", "/some/route", signedIn)).status).toBe(200);
+    expect((await send("GET", "/apple", signedIn)).status).toBe(200);
+  });
+
+  it("answers an unknown API path spelled with escapes with a 404 body for a signed-in browser", async () => {
+    const signedIn = { cookie: oriel.cookie, "x-oriel-key": oriel.key };
+    for (const target of ["/%61pi/nothing", "/api/nothing", "/%41PI/nothing"]) {
+      const res = await send("GET", target, signedIn);
+      expect({ target, status: res.status }).toEqual({ target, status: 404 });
+      expect(JSON.parse(res.body)).toMatchObject({ code: "not_found" });
+    }
+  });
+
   it("serves the same targets with the cookie, so the refusals above are the gate's", async () => {
-    const cookie = { cookie: oriel.cookie };
+    const cookie = { cookie: oriel.cookie, "x-oriel-key": oriel.key };
     const plain = await send("GET", "/api/private", cookie);
     expect(plain.status).toBe(200);
     expect(JSON.parse(plain.body)).toEqual({ secret: "data" });

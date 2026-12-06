@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ownerHeaders, pageHeaders } from "../testing/access.js";
+import { OWNER_KEY, ownerHeaders, pageHeaders } from "../testing/access.js";
 import { buildTestApp, TEST_ORIGIN, TEST_PORT } from "../testing/buildTestApp.js";
 
 let app: FastifyInstance;
@@ -95,6 +95,26 @@ describe("the Origin check", () => {
     expect((await get("/api/private", ownerHeaders(upgrade))).statusCode).toBe(200);
   });
 
+  it("takes the key from a protocol entry on an upgrade, with the cookie", async () => {
+    const upgrade = { connection: "Upgrade", upgrade: "websocket" };
+    const headers = ownerHeaders(upgrade);
+    delete headers["x-oriel-key"];
+    const entry = `oriel.key.${OWNER_KEY}`;
+    const withEntry: Record<string, string> = { ...headers, "sec-websocket-protocol": `other, ${entry}` };
+    expect((await get("/api/private", withEntry)).statusCode).toBe(200);
+    expect((await get("/api/private", headers)).statusCode).toBe(401);
+    const wrong = { ...headers, "sec-websocket-protocol": "oriel.key.wrong" };
+    expect((await get("/api/private", wrong)).statusCode).toBe(401);
+    const { cookie: _cookie, ...noCookie } = withEntry;
+    expect((await get("/api/private", noCookie)).statusCode).toBe(401);
+  });
+
+  it("ignores the protocol entry on a request that is not an upgrade", async () => {
+    const headers = ownerHeaders({ "sec-websocket-protocol": `oriel.key.${OWNER_KEY}` });
+    delete headers["x-oriel-key"];
+    expect((await get("/api/private", headers)).statusCode).toBe(401);
+  });
+
   it("lets a state-changing request with the right Origin and cookie through", async () => {
     const res = await app.inject({ method: "POST", url: "/api/private", headers: ownerHeaders() });
     expect(res.statusCode).toBe(200);
@@ -114,6 +134,23 @@ describe("the gate", () => {
     const withCookie = await get("/api/private", ownerHeaders());
     expect(withCookie.statusCode).toBe(200);
     expect(withCookie.json()).toEqual({ secret: "data" });
+  });
+
+  it("needs the key as well as the cookie", async () => {
+    const cookieOnly = ownerHeaders();
+    delete cookieOnly["x-oriel-key"];
+    expect((await get("/api/private", cookieOnly)).statusCode).toBe(401);
+    const keyOnly = ownerHeaders();
+    delete keyOnly.cookie;
+    expect((await get("/api/private", keyOnly)).statusCode).toBe(401);
+    expect((await get("/api/private", ownerHeaders({ "x-oriel-key": "wrong" }))).statusCode).toBe(401);
+    expect((await get("/api/private", ownerHeaders())).statusCode).toBe(200);
+  });
+
+  it("refuses a state-changing request with the cookie only", async () => {
+    const headers = ownerHeaders();
+    delete headers["x-oriel-key"];
+    expect((await app.inject({ method: "POST", url: "/api/private", headers })).statusCode).toBe(401);
   });
 
   it("refuses a wrong, partial and other-port cookie", async () => {

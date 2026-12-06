@@ -29,15 +29,21 @@ export function contentSecurityPolicy(scriptHashes: readonly string[]): string {
   ].join("; ");
 }
 
+export function securityHeadersFor(webDist: string): Record<string, string> {
+  const indexPath = join(webDist, "index.html");
+  const hashes = existsSync(indexPath) ? inlineScriptHashes(readFileSync(indexPath, "utf8")) : [];
+  return {
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": contentSecurityPolicy(hashes),
+  };
+}
+
 export const securityHeadersPlugin = fp<SecurityHeadersOptions>(
   async (app, { webDist }) => {
-    const indexPath = join(webDist, "index.html");
-    const hashes = existsSync(indexPath) ? inlineScriptHashes(readFileSync(indexPath, "utf8")) : [];
-    const policy = contentSecurityPolicy(hashes);
+    const headers = securityHeadersFor(webDist);
     app.addHook("onSend", async (_request, reply) => {
-      reply.header("Referrer-Policy", "no-referrer");
-      reply.header("X-Content-Type-Options", "nosniff");
-      reply.header("Content-Security-Policy", policy);
+      reply.headers(headers);
     });
   },
   { name: "security-headers" },

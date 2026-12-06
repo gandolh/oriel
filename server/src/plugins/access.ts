@@ -1,6 +1,6 @@
 import fp from "fastify-plugin";
 import { ApiError } from "../lib/errors.js";
-import type { Credentials } from "../lib/credentials.js";
+import { headerValue, KEY_HEADER, type Credentials } from "../lib/credentials.js";
 
 export interface AccessOptions {
   publicPort: number;
@@ -12,7 +12,7 @@ const LOOPBACK_NAMES = ["127.0.0.1", "localhost"];
 const HEALTH_PATH = "/api/health";
 const SESSION_PATH = "/api/session";
 
-function decodedPath(target: string): string {
+export function decodedPath(target: string): string {
   if (!target.startsWith("/")) throw new ApiError("bad_request", "The request target must be a path");
   const raw = target.split(/[?#]/, 1)[0] ?? "";
   try {
@@ -22,8 +22,9 @@ function decodedPath(target: string): string {
   }
 }
 
-function isApiPath(path: string | undefined): boolean {
-  return path?.toLowerCase().startsWith("/api") ?? false;
+export function isApiPath(path: string | undefined): boolean {
+  const lower = path?.toLowerCase();
+  return lower === "/api" || (lower?.startsWith("/api/") ?? false);
 }
 
 function readsOnly(method: string): boolean {
@@ -58,7 +59,11 @@ export const accessPlugin = fp<AccessOptions>(
       const open =
         (route === SESSION_PATH && (readsOnly(method) || method === "POST")) ||
         (route === HEALTH_PATH && readsOnly(method));
-      if (open || credentials.cookieMatches(headers.cookie)) return;
+      if (open) return;
+      const key = upgrading
+        ? (headerValue(headers[KEY_HEADER]) ?? credentials.keyFromProtocols(headers["sec-websocket-protocol"]))
+        : headerValue(headers[KEY_HEADER]);
+      if (credentials.cookieMatches(headers.cookie) && credentials.keyMatches(key)) return;
       throw new ApiError("unauthorized", "Sign in with the link that npm run link prints");
     });
   },

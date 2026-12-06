@@ -3,6 +3,8 @@ import { buildApp } from "./app.js";
 import { StreamsManager } from "./domain/mirror/index.js";
 import { RexClient, SessionModel, type RexLogger } from "./domain/rex/index.js";
 import { ConfigError, loadConfig, webDistPath, type Config } from "./config.js";
+import type { AddressInfo } from "node:net";
+import { bindExtras, describeAddress, ListenError, type Bind } from "./listen.js";
 import { loadSecret, SecretError } from "./lib/secret.js";
 
 let config: Config;
@@ -53,10 +55,26 @@ closeWithGrace({ delay: 10_000, logger: app.log }, async ({ signal, err }) => {
   await app.close();
 });
 
+const bind: Bind = (server, host, port) =>
+  new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen({ host, port, exclusive: true }, () => {
+      resolve();
+    });
+  });
+
 try {
-  await app.listen({ host: config.host, port: config.port });
+  const [first = "127.0.0.1", ...others] = config.hosts;
+  try {
+    await app.listen({ host: first, port: config.port });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new ListenError(`Oriel cannot listen on ${describeAddress(first, config.port)}: ${reason}`);
+  }
+  await bindExtras(app, others, (app.server.address() as AddressInfo).port, bind);
 } catch (err) {
-  app.log.error({ err }, `Oriel cannot listen on ${config.host}:${config.port}`);
+  if (!(err instanceof ListenError)) throw err;
+  console.error(err.message);
   process.exit(1);
 }
 rex.start();

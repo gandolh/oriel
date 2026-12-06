@@ -3,6 +3,7 @@ services:
     build: .
     ports:
       - "127.0.0.1:7691:7691"
+      - "[::1]:7691:7691"
     environment:
       ORIEL_PORT: "7691"
       ORIEL_HOST: "0.0.0.0"

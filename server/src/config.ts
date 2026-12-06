@@ -5,10 +5,11 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 const DEFAULT_PORT = 7690;
-const DEFAULT_HOST = "127.0.0.1";
+const LOOPBACK_HOSTS = ["127.0.0.1", "::1"];
+const UNUSABLE_IN_SOCKET_URL = /[\s#?:]/;
 
 export interface Config {
-  host: string;
+  hosts: string[];
   port: number;
   publicPort: number;
   secretFile: string;
@@ -65,12 +66,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const runtimeDir = values.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid?.() ?? 1000}`;
   const configDir = values.XDG_CONFIG_HOME ?? join(homedir(), ".config");
   const port = values.ORIEL_PORT ?? DEFAULT_PORT;
+  const rexSocket = values.REX_SOCKET ?? join(runtimeDir, "rex", "server.sock");
+  if (UNUSABLE_IN_SOCKET_URL.test(rexSocket)) {
+    throw new ConfigError("REX_SOCKET must not contain a space, #, ? or : (Rex's socket URL cannot carry them).");
+  }
   return {
-    host: values.ORIEL_HOST ?? DEFAULT_HOST,
+    hosts: values.ORIEL_HOST === undefined ? LOOPBACK_HOSTS : [values.ORIEL_HOST],
     port,
     publicPort: values.ORIEL_PUBLIC_PORT ?? port,
     secretFile: values.ORIEL_SECRET_FILE ?? join(configDir, "oriel", "secret"),
-    rexSocket: values.REX_SOCKET ?? join(runtimeDir, "rex", "server.sock"),
+    rexSocket,
     version: readVersion(),
   };
 }
