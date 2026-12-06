@@ -171,9 +171,14 @@ export class DataStream {
       return;
     }
     this.pendingFresh = false;
-    let ticket: string;
     try {
       await this.options.ensureAttached();
+    } catch (err) {
+      this.freshStepFailed(id, err, "session.attach", "the session could not be attached");
+      return;
+    }
+    let ticket: string;
+    try {
       const result = await this.options.client.call("data.connect", {
         session_id: this.options.sessionId,
         block_id: this.options.blockId,
@@ -182,12 +187,7 @@ export class DataStream {
       });
       ticket = ticketSchema.parse(result).ticket;
     } catch (err) {
-      if (id !== this.attempt) return;
-      if (err instanceof RexDisconnected) {
-        this.pendingFresh = true;
-        return;
-      }
-      this.endWithError(err instanceof RexError ? `data.connect failed (${err.code})` : "data.connect gave no ticket");
+      this.freshStepFailed(id, err, "data.connect", "data.connect gave no ticket");
       return;
     }
     if (id !== this.attempt) return;
@@ -198,6 +198,15 @@ export class DataStream {
     }
     this.freshTried = true;
     this.openSocket(id, hello, "hello");
+  }
+
+  private freshStepFailed(id: number, err: unknown, method: string, otherwise: string): void {
+    if (id !== this.attempt) return;
+    if (err instanceof RexDisconnected) {
+      this.pendingFresh = true;
+      return;
+    }
+    this.endWithError(err instanceof RexError ? `${method} failed (${err.code})` : otherwise);
   }
 
   private resume(): void {

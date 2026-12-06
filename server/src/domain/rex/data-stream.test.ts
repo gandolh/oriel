@@ -2,12 +2,13 @@ import WebSocket from "ws";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { decodeHandshakeReply, encodeHello, encodeResume } from "../../lib/handshake.js";
 import type { ResizeMessage } from "../../lib/rex1.js";
-import { FakeRex } from "../../testing/fake-rex.js";
+import { FakeError, FakeRex } from "../../testing/fake-rex.js";
 import type { FakeStream } from "../../testing/fake-rex-data.js";
 import { escapedErrors } from "../../testing/escapedErrors.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { RexClient } from "./client.js";
 import { DataStream, TERMINAL_DATA_PROTOCOL, type StreamStatus } from "./data-stream.js";
+import { RexError } from "./errors.js";
 import type { RexLogger } from "./types.js";
 
 const SESSION = "session:1";
@@ -320,13 +321,17 @@ describe("errors at the boundaries", () => {
     await waitFor(() => client.getStatus().state === "ready", "ready");
   }
 
-  function streamWith(socketPath: string, failOn: StreamStatus["phase"] | null): DataStream {
+  function streamWith(
+    socketPath: string,
+    failOn: StreamStatus["phase"] | null,
+    ensureAttached: () => Promise<unknown> = async () => undefined,
+  ): DataStream {
     stream = new DataStream({
       client,
       socketPath,
       sessionId: SESSION,
       blockId: BLOCK,
-      ensureAttached: async () => undefined,
+      ensureAttached,
       logger,
       backoff: () => 10,
       handlers: {
@@ -360,6 +365,24 @@ describe("errors at the boundaries", () => {
       expect(logs.filter((line) => line.includes(`the status handler failed on ${phase}`))).toHaveLength(1);
     });
   }
+
+  it("names session.attach, not data.connect, when attaching the session fails", async () => {
+    await ready();
+    streamWith(fake.socketPath, null, async () => {
+      throw new RexError("session_not_found", "no such session", 404);
+    }).start();
+    await waitFor(() => stream?.status().phase === "ended", "the stream to end");
+    expect(stream?.status().end).toEqual({ kind: "error", reason: "session.attach failed (session_not_found)" });
+    expect(fake.data.ticketsIssued).toBe(0);
+  });
+
+  it("names data.connect when the ticket request fails", async () => {
+    await ready();
+    fake.on("data.connect", () => new FakeError("block_not_found", "no such block", 404));
+    streamWith(fake.socketPath, null).start();
+    await waitFor(() => stream?.status().phase === "ended", "the stream to end");
+    expect(stream?.status().end).toEqual({ kind: "error", reason: "data.connect failed (block_not_found)" });
+  });
 
   it("ends the stream with an error when its data socket cannot be opened, with nothing escaping", async () => {
     await ready();
