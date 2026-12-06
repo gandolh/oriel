@@ -16,3 +16,6 @@ Fold these into brief 07 (viewers) when it is written:
 - A 1013 restart storm has no rate limit (streams-and-mirror.md lists it as not built).
 - Parse cost: sequences that multiply work (DECALN, REP) at sizes up to 5000x5000, and the re-seed path,
   were not measured; measure before fan-out.
+- The browser's xterm.js 6 trusts CSI counts the same way the server's mirror did (a program's
+  `ESC[2147483647S` freezes the tab); the viewer or terminal brief bounds them as `server/src/domain/mirror/
+  bounded-counts.ts` does, and the page must not hand raw program bytes to an unguarded terminal.
