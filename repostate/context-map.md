@@ -1,6 +1,6 @@
 # Agent context map
 
-Last updated: 2026-12-05 (0.5.0 released and packaged; upstream check done; preview stopped).
+Last updated: 2026-12-05 (0.5.0 released and packaged; upstream check done; preview and its Serve port removed).
 Read first; load linked
 context lazily. Keep this file short: current
 state, decisions, blockers and next actions. Put durable evidence in `docs/`.
@@ -40,9 +40,9 @@ only that table and can be declined): only esbuild newer, kept. Nothing to take 
 
 **Done: linux-box's 0.5.0 preview stopped** (owner, 2026-12-05: "remove the test <preview port> listeners"): the
 candidate bridge and its scratch Rex are stopped and `/tmp/rweb-preview-rex` removed; the owner's own Rex
-session was not touched. **Waits on the owner:** the Tailscale Serve mapping for port <preview port> (to
-`<preview dir>/bridge.sock`, now missing) needs root to remove: `sudo tailscale serve
---https=<preview port> off` on linux-box. If `setup-repo` records that preview port, remove it there too.
+session was not touched. The Tailscale Serve mapping for port <preview port> was removed by the owner
+(`sudo tailscale serve --https=<preview port> off`, typed into a Rex pane); nothing listens on <preview port> now. If
+`setup-repo` records that preview port, remove it there too.
 
 **Next:** deploy 0.5.0 through `setup-repo` (owner's approval; 0.4.1 was skipped). winget waits on the 0.4.0
 pull request (#496491).
