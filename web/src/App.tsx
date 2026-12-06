@@ -5,7 +5,7 @@ import { ThemeSwitch } from "./features/theme";
 export function App() {
   const access = useAccess();
   if (access === "checking") return null;
-  if (access === "signed-out") return <SignIn />;
+  if (access === "signed-out" || access === "link-refused") return <SignIn refused={access === "link-refused"} />;
   return <Shell />;
 }
 

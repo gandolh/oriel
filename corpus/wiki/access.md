@@ -44,15 +44,18 @@ a new route that changes state on a GET breaks the model.
 
 `npm run link` prints `http://oriel.localhost:<port>/#token=<secret>`. The token is in the fragment because
 a browser never sends a fragment to a server, so it cannot reach a request log, the journal or a Referer.
-The page reads it, drops it from the address with `history.replaceState` whatever the answer, and sends it
+The page reads it at load, and again on `hashchange`, since a link pasted into an open Oriel tab changes
+only the fragment and doesn't reload the page. It drops the token from the address with
+`history.replaceState` whatever the answer, and sends it
 in the body of `POST /api/session` (`{ "token": "..." }`, at most 1 KiB). A match answers 204 with
 
 ```
 oriel_<public port>=<HMAC-SHA256(secret, "oriel-cookie"), base64url>; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000
 ```
 
-with no `Domain`, so the cookie is host-only. A mismatch answers 401. `GET /api/session` answers
-`{ signedIn }`; `DELETE /api/session` clears the cookie. Tokens and cookies are compared in constant time
+with no `Domain`, so the cookie is host-only. A mismatch answers 401, and the sign-in screen then says the
+link didn't work and to run `npm run link` for a new one, unless the browser still holds a good cookie.
+`GET /api/session` answers `{ signedIn }`; `DELETE /api/session` clears the cookie. Tokens and cookies are compared in constant time
 (`timingSafeEqual` over SHA-256 digests of both sides). Nothing logs a request body, and a test checks that
 the token is in no log line.
 
