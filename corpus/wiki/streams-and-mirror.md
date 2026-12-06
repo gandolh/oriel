@@ -6,7 +6,7 @@ updated: 2026-12-06
 # Streams and the mirror
 
 Code: `server/src/domain/rex/data-stream.ts` (the data connection), `server/src/domain/mirror/` (`block-mirror.ts`,
-`streams.ts`), pure helpers in `server/src/lib/` (`handshake.ts`, `rex1.ts`, `screen-text.ts`), and the fake
+`bounded-counts.ts`, `streams.ts`), pure helpers in `server/src/lib/` (`handshake.ts`, `rex1.ts`, `screen-text.ts`), and the fake
 Rex's data side in `server/src/testing/fake-rex-data.ts`, which encodes Rex's side of the handshake and the rex1
 messages with `server/src/testing/rex-wire.ts`. Rex's side of each detail is in
 [rex-api.md](rex-api.md); the control client they build on is in [rex-client.md](rex-client.md). Nothing in a
@@ -46,8 +46,8 @@ Errors are caught where they start, since one that reaches the process stops the
 handler that throws is logged and the stream goes on; a data socket that can't be opened ends the stream with an
 error; a redraw the mirror can't write is logged and handled as a failed `format`; a screen text it can't compare is
 logged and that check dropped; an update xterm refuses (a resize, a serialise) is logged and the mirror redraws at
-the next quiet moment. Not caught: a throw inside xterm's own parser, which runs on xterm's timer (fuzzing found
-none).
+the next quiet moment. Not caught: a throw inside xterm's own parser, which runs on xterm's timer; the one input
+known to cause it, a huge repeat, is refused (see "Counts a program sends" below), and fuzzing found no other.
 
 ## The mirror's guarantees
 
@@ -75,6 +75,16 @@ none).
   asked for meanwhile is answered from the redraw.
 - The headless terminal's answers to queries (device attributes and status reports, DA and DSR) go nowhere: nothing subscribes to its `onData`.
 - Theme and `child_exited` are kept (`theme()`, `exitCode()`).
+- **Counts a program sends.** xterm 6.0.0 accepts a CSI count up to 2,147,483,647, and a few sequences loop or
+  copy that many times inside its parser, on its own timer, out of reach of the mirror's error handling. At that
+  count, scroll up and down (`S`, `T`), insert and delete lines (`L`, `M`) and tab forward and back (`I`, `Z`)
+  block the event loop for minutes to hours. A repeat (`REP`, `b`) after a cell with a million combining marks
+  throws a RangeError that stops the server. Each mirror terminal (`bounded-counts.ts`) lowers the `S`, `T`, `L`
+  and `M` counts to the screen's rows and the `I` and `Z` counts to its columns before xterm runs them, which
+  leaves the same screen. It refuses a repeat whose copy (the count times the length of the cell before the
+  cursor) exceeds the screen's cell count or 65,536, and then compares its screen with Rex's at the next quiet
+  moment. Every other count costs xterm the same at any size (measured 2026-12-06). The bytes that viewers get
+  from `since()` and `onOutput` are the program's own, so a browser's xterm.js needs the same bounds.
 
 ## The quiet re-sync
 
@@ -96,12 +106,17 @@ next trigger. Output that never goes quiet is checked when it stops.
 | Output waiting for xterm to parse | 50 MB (xterm's own); past it, dropped until a redraw |
 | Quiet period | 300 ms |
 | HELLO and its reply | 5 s |
+| A count for `S`, `T`, `L`, `M` | the screen's rows |
+| A count for `I`, `Z` | the screen's columns |
+| A repeat (`REP`) | its count times the cell's length, up to the screen's cells or 65,536; past that, refused and checked |
 
 ## Tests
 
 `npm run check` runs the fake-Rex tests: every handshake message, the splitter at every chunk boundary, every
 close in the table, the exact resume count (the fake refuses a wrong one with 0x03 or 0x05), one stream for two
-holders, restarts after a reset, the seed and the re-sync. `npm run test:rex` also runs a block of
+holders, restarts after a reset, the seed and the re-sync, and the counts: each oversized `S`, `T`, `L`, `M`,
+`I` and `Z` is done in under a second with the screen xterm gives any count past the screen, and the
+million-mark repeat is refused with nothing escaping and a check against Rex. `npm run test:rex` also runs a block of
 `live.rex.test.ts` against the real Rex: a test session, `seq 1 300`, a mirror equal to Rex's text once quiet, a
 dropped data socket resumed with the same epoch, more output, and the stream ending as `block closed` when the
 session is destroyed.

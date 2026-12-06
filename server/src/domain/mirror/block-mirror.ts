@@ -3,6 +3,7 @@ import xtermHeadless, { type Terminal as HeadlessTerminal } from "@xterm/headles
 import { sameScreen } from "../../lib/screen-text.js";
 import type { ResizeMessage, ThemeMessage } from "../../lib/rex1.js";
 import { silentLogger, type RexLogger } from "../rex/types.js";
+import { boundCounts } from "./bounded-counts.js";
 
 const { Terminal } = xtermHeadless;
 const { SerializeAddon } = addonSerialize;
@@ -373,9 +374,20 @@ export class BlockMirror {
       scrollback: this.options.scrollbackLines ?? SCROLLBACK_LINES,
       allowProposedApi: true,
     });
+    boundCounts(term, () => this.repeatRefused(term));
     const serializer = new SerializeAddon();
     term.loadAddon(serializer);
     return { term, serializer };
+  }
+
+  private repeatRefused(term: HeadlessTerminal): void {
+    if (this.disposed || this.state !== "live" || this.emulator?.term !== term) return;
+    if (this.armed !== "check") {
+      this.log.warn(
+        "the mirror refused a repeat too large to copy; it checks its screen with Rex's when output goes quiet",
+      );
+    }
+    this.arm("check");
   }
 
   private retire(emulator: Emulator | null): void {

@@ -86,13 +86,15 @@ function lines(term: HeadlessTerminal): string[] {
   return out;
 }
 
-async function restore(...parts: Array<string | Buffer>): Promise<string[]> {
-  const term = new Terminal({ cols: 20, rows: 5, scrollback: 5000, allowProposedApi: true });
+async function screenAt(cols: number, rows: number, ...parts: Array<string | Buffer>): Promise<string[]> {
+  const term = new Terminal({ cols, rows, scrollback: 5000, allowProposedApi: true });
   for (const part of parts) await new Promise<void>((resolve) => term.write(part, resolve));
   const result = lines(term);
   term.dispose();
   return result;
 }
+
+const restore = (...parts: Array<string | Buffer>): Promise<string[]> => screenAt(20, 5, ...parts);
 
 describe("seeding", () => {
   it("starts opening, seeds from the vt redraw at the snapshot's end, then takes every program byte", async () => {
@@ -407,6 +409,76 @@ describe("past xterm's write limit", () => {
     expect(await snapshot).toMatchObject({ cols: 30, rows: 6, epoch: mirror.currentEpoch(), position: 0 });
     expect(logs.filter((line) => line.startsWith("error"))).toEqual([]);
   }, 20_000);
+});
+
+describe("counts a program sends", () => {
+  const COLS = 80;
+  const ROWS = 24;
+  const SCREEN = Array.from({ length: ROWS }, (_, i) => `line ${i + 1}`);
+  const SLOW_MS = 1000;
+
+  async function liveScreen(): Promise<{ mirror: BlockMirror; script: Script }> {
+    const made = setup({ vt: SCREEN.join("\r\n"), text: SCREEN.join("\n") });
+    made.mirror.open(resize(COLS, ROWS));
+    await waitFor(() => made.mirror.getState() === "live", "the mirror to be live");
+    await waitFor(() => made.script.textCalls === 1, "the first check");
+    await made.mirror.snapshot();
+    return made;
+  }
+
+  async function timed(mirror: BlockMirror, data: string): Promise<{ ms: number; shown: string[] }> {
+    const started = performance.now();
+    mirror.bytes(buf(data));
+    const snap = await mirror.snapshot();
+    const ms = performance.now() - started;
+    return { ms, shown: await screenAt(COLS, ROWS, snap?.data ?? "") };
+  }
+
+  for (const final of ["S", "T", "L", "M"]) {
+    it(`takes CSI ${final} with a count past the screen at once, with xterm's screen for any such count`, async () => {
+      const { mirror } = await liveScreen();
+      const { ms, shown } = await timed(mirror, `\x1b[5;20r\x1b[12H\x1b[3000000${final}x`);
+      expect(ms).toBeLessThan(SLOW_MS);
+      expect(shown).toEqual(await screenAt(COLS, ROWS, SCREEN.join("\r\n"), `\x1b[5;20r\x1b[12H\x1b[1000${final}x`));
+    }, 30_000);
+  }
+
+  for (const [final, count] of [
+    ["I", 2_147_483_647],
+    ["Z", 100_000_000],
+  ] as const) {
+    it(`takes CSI ${final} with a count past the width at once, with xterm's screen for any such count`, async () => {
+      const { mirror } = await liveScreen();
+      const { ms, shown } = await timed(mirror, `\x1b[12;40H\x1b[${count}${final}#`);
+      expect(ms).toBeLessThan(SLOW_MS);
+      expect(shown).toEqual(await screenAt(COLS, ROWS, SCREEN.join("\r\n"), `\x1b[12;40H\x1b[1000${final}#`));
+    }, 30_000);
+  }
+
+  it("refuses a repeat of a cell with a million combining marks, with nothing escaping, and checks with Rex", async () => {
+    const { mirror, script } = await liveScreen();
+    const data = buf(`\x1b[12He${"́".repeat(1_048_576)}\x1b[2147483647b`);
+    let outcome = "not run";
+    const caught = await escapedErrors(async () => {
+      for (let at = 0; at < data.length; at += 65_536) mirror.bytes(data.subarray(at, at + 65_536));
+      outcome = await Promise.race([
+        mirror.snapshot().then((snap) => (snap ? "answered" : "no snapshot")),
+        tick(5000).then(() => "stuck"),
+      ]);
+    }, 300);
+    expect(caught).toEqual([]);
+    expect(outcome).toBe("answered");
+    await waitFor(() => script.textCalls >= 2, "a check against Rex's screen");
+    await waitFor(() => script.vtCalls === 2, "a redraw, since the screens differ");
+  }, 30_000);
+
+  it("takes a repeat that fits the screen", async () => {
+    const { mirror, script } = await liveScreen();
+    const { shown } = await timed(mirror, "\x1b[12Hab\x1b[70b");
+    expect(shown[11]).toBe(`ab${"b".repeat(70)}`);
+    await tick(80);
+    expect(script.textCalls).toBe(1);
+  });
 });
 
 describe("errors at the boundaries", () => {
