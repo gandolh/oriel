@@ -70,6 +70,24 @@ describe("useHealth", () => {
     expect(calls).toBe(2);
   });
 
+  it("gives up on an answer that hasn't come after 30 seconds and asks again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        if (calls === 1) await new Promise(() => undefined);
+        return Response.json({ ok: true, version: "1.0.0", rex: { state: rex } });
+      }),
+    );
+    const { result } = renderHook(() => useHealth());
+    await advance(29_999);
+    expect(calls).toBe(1);
+    expect(result.current).toEqual({ status: "loading" });
+    await advance(1);
+    expect(calls).toBe(2);
+    expect(result.current).toEqual({ status: "ok", version: "1.0.0", rex: "connecting" });
+  });
+
   it("asks at once when the tab is shown with an answer still pending, and follows the new answer", async () => {
     const delays = [15_000, 1_000];
     vi.stubGlobal(

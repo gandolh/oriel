@@ -9,6 +9,7 @@ export type HealthState =
 
 const UNREACHABLE = "Oriel isn't answering. Check that it is running, then reload the page.";
 const POLL_MS = 10_000;
+const GIVE_UP_MS = 30_000;
 
 export function useHealth(): HealthState {
   const [state, setState] = useState<HealthState>({ status: "loading" });
@@ -20,9 +21,11 @@ export function useHealth(): HealthState {
       pending?.abort();
       const current = new AbortController();
       pending = current;
+      timer = setTimeout(check, GIVE_UP_MS);
       const settle = (next: HealthState) => {
         if (current.signal.aborted) return;
         pending = undefined;
+        clearTimeout(timer);
         setState(next);
         if (document.visibilityState !== "hidden") timer = setTimeout(check, POLL_MS);
       };
