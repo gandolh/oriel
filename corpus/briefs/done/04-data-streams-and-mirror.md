@@ -124,3 +124,37 @@ http://localhost/llms.txt`), sections "Data Connections", "Handshake Messages", 
   away a check that output interrupted.
 - `npm run test:rex` passes against Rex in WSL and leaves the session list as it was.
 - `bash corpus/lint.sh` passes.
+
+## Outcome (2026-12-06)
+
+Built as written, in code commits per layer: handshake codec and rex1 splitter (`server/src/lib/`), the data
+connection and the fake Rex's `/api/data`, the block mirror, the streams manager wired into `server.ts` and
+`app.ts` (`buildApp` takes an optional `streams` and closes it before the Rex client), and the live check. The
+design is in `corpus/wiki/streams-and-mirror.md`; new Rex facts are in `rex-api.md`.
+
+Deviations and findings:
+
+- Rex's document has a close the brief omits: after a REJECT the connection closes with 1002, 1008, 1011 or
+  1013 and the reason `data handshake rejected`. The stream branches on the reason and ignores that close once
+  the REJECT is handled; otherwise a 1013 would cause a second fresh HELLO.
+- Other REJECT reasons: on a HELLO, any reason but `0x02` (with a token held) ends the stream with an error; on a
+  RESUME, any reason counts as a refused RESUME and gets the one fresh HELLO.
+- The fresh-HELLO limit counts a fresh HELLO whose connection closes before its reply too, unless the control
+  client is down, in which case the stream waits for the next control reset.
+- The mirror re-seeds once per trigger, then arms one more read that only logs if the screens still differ
+  (the brief says such a screen is "logged and left").
+- The screen comparison aligns by the last non-empty rows of both sides (`server/src/lib/screen-text.ts`), not by padding
+  the top as the spike did, so an idle shell does not re-seed for nothing.
+- While opening, a failed seed retries on a control `reset` that resumed, or at a quiet moment after output
+  arrives; no timer runs on its own, so a dead Rex costs no retries.
+- `DataStream.dropConnection()` and `StreamsManager.dropConnection()` exist for the live test.
+- The earlier brief's files were not Prettier-formatted, so `npm run check` failed `format:check`; a separate
+  commit formats them (no other change).
+- `@xterm/headless` 6.0.0 and `@xterm/addon-serialize` 0.14.0 are pinned in `server/package.json`; both are
+  default-imported (CommonJS).
+
+Not built: a rate limit on a stream that is welcomed and then closed with 1013 at once.
+
+The controller still has to check: `npm run service:update` later (it puts the stream code into the stable
+service; nothing opens a stream there yet, as no route acquires one), and `rex session list` before and after
+`npm run test:rex`.

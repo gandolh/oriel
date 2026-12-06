@@ -65,6 +65,14 @@ One WebSocket at `GET /api/control`, subprotocol `rex.control.v1`, one JSON obje
 **One data connection per client per block** (REJECT `0x02`). Oriel's server is one client, so it opens one
 stream per block and fans it out to every viewer.
 
+After a REJECT the server closes the connection with 1002, 1008, 1011 or 1013 and the reason `data handshake
+rejected`, so a client branches on the reason, not the code, and ignores that close once it has handled the
+REJECT. Reasons: `0x01` unknown, expired or used ticket or token; `0x02` already connected; `0x03` stream
+unavailable or a RESUME counted too few bytes; `0x05` malformed, or a RESUME counted too many; `0x06` failed;
+`0x07` wrong subprotocol. A HELLO uses up its ticket even when refused, and a refused RESUME ends the stream.
+Closing a data connection with 1000 ends its stream; any other close leaves it waiting for a RESUME. Checked
+live on 2026-12-06: `session.destroy` closes a block's stream with 4000 `block closed`.
+
 A dropped connection can RESUME within 60 s with the latest token and the exact count of stream bytes used.
 
 The stream is:
@@ -88,7 +96,10 @@ and 200+ ms under a flood with a large scrollback.
 
 Limits found there: a control response over 1 MiB fails with `too_large` (status 413), so read `format`
 with `max_bytes` (at most 983,040) and then `com.superlogical.terminal.blob_read` (`id`, `offset` in
-bytes, `eof`) until the end; and `format` always returns the whole scrollback, with no line limit.
+bytes, `eof`) until the end; and `format` always returns the whole scrollback, with no line limit. A `format` reply holds `content`, and
+`id` only when more remains; `blob_read` takes `id`, `offset` (bytes) and `max_bytes` and returns `data`, `total`
+and `eof`, never ending inside a character. Results are kept about five minutes. Text form trims trailing empty
+rows, so compare a screen by its last non-empty rows.
 
 ## Typing
 

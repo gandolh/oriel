@@ -1,5 +1,5 @@
 ---
-summary: Where Oriel stands, as of 2026-12-06. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, and the Rex control client). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, viewers, page shell, terminal, splits, management, status, themes, removing upstream's Zig), and which are written; nothing waits on the owner.
+summary: Where Oriel stands, as of 2026-12-06. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, viewers, page shell, terminal, splits, management, status, themes, removing upstream's Zig), and which are written; nothing waits on the owner.
 updated: 2026-12-06
 ---
 
@@ -19,6 +19,9 @@ updated: 2026-12-06
 
 - 2026-12-06: Rex control client built (brief 03): calls, events, reconnect with the token, the session
   model, `rex` in `/api/health`, a fake Rex for tests and `npm run test:rex` ([rex-client.md](rex-client.md)).
+- 2026-12-06: data streams and the mirror built (brief 04): a data connection per block with resume and start-over,
+  a headless xterm mirror seeded from the paged vt redraw with epochs, `snapshot()` and `since()`, a quiet re-sync,
+  and a streams manager; nothing in a browser route uses it yet ([streams-and-mirror.md](streams-and-mirror.md)).
 
 ## Roadmap
 
@@ -29,7 +32,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 01 | Spike: reach Rex from a container, measure the format redraw against the stream | done |
 | 02 | Scaffold: workspaces, house style, Fastify, Vite + React + Base UI + Tailwind, systemd service, test container | done |
 | 03 | Rex client: the control connection (calls, events, reconnect, the session model) | done |
-| 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | yes |
+| 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | done |
 | 05 | Access: the token link and cookie, Host and Origin checks | later |
 | 06 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | later |
 | 07 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |

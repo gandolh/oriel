@@ -58,3 +58,11 @@ container and the updated stable service both report `rex.state: "ready"` on rev
 token in the service's journal. One change on review: Oriel now answers `client_prompt_requested` with
 `not_supported`, as Rex's document says an app that can't show a prompt should; that takes only Oriel out
 of the prompt. Brief 03's outcome note describes the earlier silence. See wiki/rex-client.md.
+
+## [2026-12-06] done | Brief 04 — Data streams and the mirror
+`server/src/domain/rex/data-stream.ts` opens a block's terminal stream (ticket, HELLO, RESUME with the exact raw
+count, start over with a new ticket at most once per trigger, the close table); `server/src/domain/mirror/`
+holds the `@xterm/headless` block mirror (seeded from the paged vt redraw, epochs and positions, `snapshot()`
+and `since()`, one re-seed per trigger from a quiet text check) and the streams manager. The fake Rex serves
+`/api/data`. `npm run test:rex` ran a test session through a mirror, a dropped data socket and a destroy, and
+left Rex's session list as it was. See wiki/streams-and-mirror.md.

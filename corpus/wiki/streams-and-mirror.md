@@ -1,0 +1,93 @@
+---
+summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger), and splits the stream into program bytes and rex1 messages after the Ghostty snapshot. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw, keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. Limits - 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, 64 KiB for an unterminated rex1 message.
+updated: 2026-12-06
+---
+
+# Streams and the mirror
+
+Code: `server/src/domain/rex/data-stream.ts` (the data connection), `server/src/domain/mirror/` (`block-mirror.ts`,
+`streams.ts`), pure helpers in `server/src/lib/` (`handshake.ts`, `rex1.ts`, `screen-text.ts`), and the fake
+Rex's data side in `server/src/testing/fake-rex-data.ts`. Rex's side of each detail is in
+[rex-api.md](rex-api.md); the control client they build on is in [rex-client.md](rex-client.md). Nothing in a
+browser route uses any of this yet.
+
+## The stream's life
+
+1. `StreamsManager.acquire(sessionId, blockId)` opens one stream per block, whatever the number of holders. It
+   attaches the session through the `SessionModel` (safe to repeat), calls `data.connect` for a ticket, opens
+   `/api/data` and sends HELLO within 5 s.
+2. After WELCOME every binary message is stream bytes. The **snapshot** (Ghostty's binary format) is counted and
+   never parsed; it ends at the first nonce-marked `resize`. From then on the `Rex1Splitter` hands out program
+   bytes, `resize`, `theme` and `child_exited` messages.
+3. **Two counters, never merged.** The stream's raw count is every byte received after a WELCOME on every
+   connection of the stream (snapshot, rex1 messages, bytes the splitter still holds); a RESUME carries it. The
+   mirror's `position` counts program bytes only.
+4. **A drop** (no close frame, or 1001 `keepalive timeout`, or any close not listed below) resumes with the
+   latest token and the exact raw count, retrying with a backoff until the resume window the WELCOME gave has
+   passed.
+5. **Start over** with a new ticket and a HELLO (a fresh snapshot follows, so the mirror is seeded again) on 1013,
+   on 1001 `data provider canceled` (without a resume, once the control client is ready), after a refused RESUME,
+   and after a control `reset` with `resumed: false` (which supersedes whatever was in flight, so a cancel and a
+   reset together cost one ticket).
+6. **At most one fresh HELLO per trigger.** If it is refused, or its connection closes before the reply, the stream
+   ends with an error and stays ended until something new happens: a control `reset` or a new `acquire`. A fresh
+   HELLO refused with `0x02` resumes if a token is held; any other refusal of a HELLO ends the stream.
+7. **Ends:** 1000 (the stream ended), 4000 `block closed` (for good; `session.destroy` produces it, checked live),
+   1008 `data provider unavailable` and 1011 `data provider failed` (an error). A close with the reason `data
+   handshake rejected` follows a REJECT that was already handled and is ignored. `release()` on the last holder
+   closes with 1000, which ends the stream on Rex's side.
+
+A handle's state is `opening`, `live` or `closed` with a reason; a stream that ended with an error is started
+again by the next `acquire`.
+
+## The mirror's guarantees
+
+- One `@xterm/headless` terminal per block, at the size of the latest `resize`. When the snapshot ends it reads
+  `format` in vt form (every `extra_*`, paged with `max_bytes` 983,040 and `blob_read` by byte offset), writes it
+  into a fresh terminal, then writes every program byte that arrived during the call (a duplicated line at
+  worst, never a lost escape sequence). Program bytes are written as bytes, so UTF-8 split across chunks works.
+- **Epochs and positions.** Each seed starts a new epoch; `fresh()` (a new stream) also moves it. A position is the
+  number of program bytes since the seed. `onOutput` delivers `{ epoch, position (where the data starts), data }`.
+- **Joining without a race.** `snapshot()` captures the epoch and position, then serialises inside a write
+  callback (waiting for the write queue to empty never ends under a flood), and resolves to `{ cols, rows, data,
+  epoch, position }` (the whole bounded scrollback, modes and alternate screen; null while opening).
+  `since(epoch, position)` returns the bytes after it, or null for another epoch, a position ahead of the
+  output, or one older than the recent-output buffer. A viewer restores `data`, then applies `since`.
+- A re-seed emits `onRedraw(epoch)`; a viewer asks for a new snapshot.
+- If `format` fails or the control connection is down, the mirror stays `opening`, holds at most 4 MiB of program
+  bytes (past that it drops them) and seeds again on the next control `reset` that resumed, or at the next
+  quiet moment after output arrives (no timer runs while nothing happens, so a dead Rex costs no retries).
+- The headless terminal's answers to queries (DA, DSR) go nowhere: nothing subscribes to its `onData`.
+- Theme and `child_exited` are kept (`theme()`, `exitCode()`).
+
+## The quiet re-sync
+
+A trigger is a stream's first seed or a `resize`. After a trigger, once output has been quiet for 300 ms, the
+mirror reads `format` as text and compares the last rows of both (trailing empty rows and trailing spaces dropped
+on each side, so a screen that is not full compares equal; `server/src/lib/screen-text.ts`). A check during which any output
+arrived, or another trigger, is thrown away and waits for the next quiet moment. If the screens differ it
+re-seeds from the vt redraw, once: the re-seed arms one more read that only logs a difference. A screen that
+still differs is left until the next trigger. Output that never goes quiet is checked when it stops.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Scrollback in the mirror | 5,000 lines |
+| Recent-output buffer for `since` | 4 MiB |
+| Program bytes held while opening | 4 MiB |
+| An opened `ESC _ rex1;` with no `ESC \` | released as program bytes after 64 KiB |
+| Quiet period | 300 ms |
+| HELLO and its reply | 5 s |
+
+## Tests
+
+`npm run check` runs the fake-Rex tests: every handshake message, the splitter at every chunk boundary, every
+close in the table, the exact resume count (the fake refuses a wrong one with 0x03 or 0x05), one stream for two
+holders, restarts after a reset, the seed and the re-sync. `npm run test:rex` also runs a block of
+`live.rex.test.ts` against the real Rex: a test session, `seq 1 300`, a mirror equal to Rex's text once quiet, a
+dropped data socket resumed with the same epoch, more output, and the stream ending as `block closed` when the
+session is destroyed.
+
+Not built: a limit on how often a stream that is welcomed and then closed with 1013 right away starts over; each
+cycle needs a successful WELCOME, so Rex sets the pace.
