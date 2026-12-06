@@ -1,21 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { advance, resetAfterTest, setVisibility } from "../../testing/helpers";
 import { useHealth } from "./useHealth";
 
 let rex: string;
 let calls: number;
-
-function setVisibility(state: DocumentVisibilityState) {
-  Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
-  document.dispatchEvent(new Event("visibilitychange"));
-}
-
-async function advance(ms: number) {
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(ms);
-  });
-}
 
 describe("useHealth", () => {
   beforeEach(() => {
@@ -31,11 +21,7 @@ describe("useHealth", () => {
       }),
     );
   });
-  afterEach(() => {
-    cleanup();
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(resetAfterTest);
 
   it("asks again every 10 seconds, so a page opened while Rex starts sees it become ready", async () => {
     const { result } = renderHook(() => useHealth());

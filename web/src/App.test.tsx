@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { advance, resetAfterTest } from "./testing/helpers";
 
 describe("App", () => {
-  afterEach(() => {
-    cleanup();
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(resetAfterTest);
 
   it("leaves the shell for sign-in once Oriel answers after being unreachable", async () => {
     vi.useFakeTimers();
@@ -25,14 +22,10 @@ describe("App", () => {
     vi.resetModules();
     const { App } = await import("./App");
     render(<App />);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0);
-    });
+    await advance(0);
     expect(screen.getByText(/Oriel isn't answering/)).toBeDefined();
     down = false;
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(5_000);
-    });
+    await advance(5_000);
     expect(screen.getByText("npm run link").tagName).toBe("CODE");
   });
 

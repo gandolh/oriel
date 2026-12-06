@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { KEY_HEADER } from "@oriel/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { advance, resetAfterTest, setVisibility } from "../../testing/helpers";
 
 const GOOD = "good.code";
 let signedIn: boolean;
@@ -30,11 +31,6 @@ function fakeServer() {
   });
 }
 
-function setVisibility(state: DocumentVisibilityState) {
-  Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
-  document.dispatchEvent(new Event("visibilitychange"));
-}
-
 async function load(hash = "") {
   window.history.replaceState(null, "", `/${hash}`);
   vi.resetModules();
@@ -53,17 +49,7 @@ describe("useAccess", () => {
     window.localStorage.clear();
     vi.stubGlobal("fetch", fakeServer());
   });
-  afterEach(() => {
-    cleanup();
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
-  async function advance(ms: number) {
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(ms);
-    });
-  }
+  afterEach(resetAfterTest);
 
   it("checks the session again while Oriel is unreachable, and asks for sign-in once it answers", async () => {
     vi.useFakeTimers();
