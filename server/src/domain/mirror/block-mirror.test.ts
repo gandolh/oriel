@@ -123,14 +123,14 @@ describe("seeding", () => {
     const { mirror } = setup({ vt: "", vtDelayMs: 20 }, { openingBufferBytes: 256 * 1024 * 1024, quietMs: 60_000 });
     let sent = 0;
     let liveAt: number | null = null;
-    const started = Date.now();
+    const started = performance.now();
     mirror.open(resize());
     const done = new Promise<void>((resolve) => {
       const feed = (): void => {
         mirror.bytes(buf(`L${sent}\r\n`));
         sent += 1;
         if (liveAt === null && mirror.getState() === "live") liveAt = sent;
-        const stop = liveAt !== null ? sent >= liveAt + 200 : Date.now() - started > 1500;
+        const stop = liveAt !== null ? sent >= liveAt + 200 : performance.now() - started > 1500;
         if (stop) resolve();
         else setImmediate(feed);
       };

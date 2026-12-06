@@ -143,9 +143,9 @@ describe("a block's stream and mirror against the real Rex", () => {
   }
 
   async function settles(handle: BlockHandle, id: string, blockId: string): Promise<void> {
-    const deadline = Date.now() + 15_000;
+    const deadline = performance.now() + 15_000;
     while (!(await screenMatchesRex(handle, id, blockId))) {
-      if (Date.now() > deadline) throw new Error("the mirror's screen never matched Rex's text");
+      if (performance.now() > deadline) throw new Error("the mirror's screen never matched Rex's text");
       await new Promise((resolve) => setTimeout(resolve, 400));
     }
   }
