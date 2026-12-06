@@ -1,5 +1,5 @@
 import WebSocket from "ws";
-import { backoffDelayMs } from "../../lib/backoff.js";
+import { backoffDelayMs, type Backoff } from "../../lib/backoff.js";
 import { errorMessage } from "../../lib/errors.js";
 import { createIdMaker } from "../../lib/ids.js";
 import { messageBytes } from "../../lib/message-size.js";
@@ -32,7 +32,7 @@ export interface RexClientOptions {
   pingIntervalMs?: number;
   helloTimeoutMs?: number;
   random?: () => number;
-  backoff?: (attempt: number) => number;
+  backoff?: Backoff;
 }
 
 export interface CallOptions {

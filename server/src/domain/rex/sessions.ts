@@ -1,4 +1,4 @@
-import { backoffDelayMs } from "../../lib/backoff.js";
+import { backoffDelayMs, type Backoff } from "../../lib/backoff.js";
 import { errorMessage } from "../../lib/errors.js";
 import type { RexClient } from "./client.js";
 import { RexDisconnected, RexError } from "./errors.js";
@@ -31,18 +31,14 @@ export class SessionModel {
   private readonly viewListeners = new Set<Listener<{ sessionId: string; view: SessionView | null }>>();
   private generation = 0;
   private readonly log: RexLogger;
-  private readonly backoff: (attempt: number) => number;
+  private readonly backoff: Backoff;
 
   private readonly client: RexClient;
 
-  constructor(
-    client: RexClient,
-    logger: RexLogger = silentLogger,
-    options: { backoff?: (attempt: number) => number } = {},
-  ) {
+  constructor(client: RexClient, logger: RexLogger = silentLogger, options: { backoff?: Backoff } = {}) {
     this.client = client;
     this.log = logger;
-    this.backoff = options.backoff ?? ((attempt) => backoffDelayMs(attempt));
+    this.backoff = options.backoff ?? backoffDelayMs;
     client.onEvent((event) => this.onEvent(event));
     client.onReset(({ resumed }) => {
       void this.reload(resumed);

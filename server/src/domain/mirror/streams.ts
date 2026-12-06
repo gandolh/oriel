@@ -1,3 +1,4 @@
+import type { Backoff } from "../../lib/backoff.js";
 import { errorMessage } from "../../lib/errors.js";
 import { DataStream, readFormat, type RexClient, type SessionModel, type StreamStatus } from "../rex/index.js";
 import { silentLogger, type RexLogger } from "../rex/types.js";
@@ -13,7 +14,7 @@ export interface StreamsManagerOptions {
   socketPath: string;
   logger?: RexLogger;
   helloTimeoutMs?: number;
-  backoff?: (attempt: number) => number;
+  backoff?: Backoff;
   mirror?: Pick<BlockMirrorOptions, "quietMs" | "scrollbackLines" | "recentOutputBytes" | "openingBufferBytes">;
 }
 

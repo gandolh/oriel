@@ -1,6 +1,6 @@
 import WebSocket from "ws";
 import { z } from "zod";
-import { backoffDelayMs } from "../../lib/backoff.js";
+import { backoffDelayMs, type Backoff } from "../../lib/backoff.js";
 import { errorMessage } from "../../lib/errors.js";
 import { decodeHandshakeReply, encodeHello, encodeResume } from "../../lib/handshake.js";
 import { Rex1Splitter, type ResizeMessage, type ThemeMessage } from "../../lib/rex1.js";
@@ -49,7 +49,7 @@ export interface DataStreamOptions {
   handlers: StreamHandlers;
   logger?: RexLogger;
   helloTimeoutMs?: number;
-  backoff?: (attempt: number) => number;
+  backoff?: Backoff;
   now?: () => number;
 }
 
