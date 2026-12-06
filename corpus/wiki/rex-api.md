@@ -1,0 +1,73 @@
+---
+summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), and terminal.format's vt redraw as the way around decoding the snapshot.
+updated: 2026-12-06
+---
+
+# Rex's API, as Oriel uses it
+
+The source of truth is the server's own document: `curl --unix-socket <socket> http://localhost/llms.txt`
+(about 6,200 lines). Over a unix socket any host name works. `GET /api/help` returns every method's JSON
+Schema. This page holds only what Oriel's design depends on; check the document before relying on a detail.
+
+## Where it listens, who it lets in
+
+- Rex 1.0.1 (the `rex` .deb) in WSL listens on `$XDG_RUNTIME_DIR/rex/server.sock`, in a `0700` folder, and
+  admits clients by peer credentials: the connecting process must run as the same uid. `rex server status`
+  prints the endpoint. systemd's user unit `rex.socket` holds the socket, so it survives server restarts.
+- Rex Server for Windows listens on `\\.\pipe\rex-<user SID>` and admits only clients that open it with
+  `SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION`. Node's pipe client can't, and gets HTTP 403
+  `{"error":"connection was not classified by its listener"}` (tried 2026-12-06). This is why Rex runs in
+  WSL for Oriel ([decisions.md](decisions.md)).
+- The only other listener is Rex's own Tailscale one. Oriel never opens a listener on Rex.
+
+## The control connection
+
+One WebSocket at `GET /api/control`, subprotocol `rex.control.v1`, one JSON object per text message.
+
+- Within 5 s send `hello` with `api_revision: 31` and a `client` (`kind`, `name`, `version`); the server
+  answers `welcome` with the agreed revision and a `reconnect_token` (never log it). Send the newest token
+  in a later hello to continue the same client after a drop.
+- Requests: `{"type":"request","id":"<unique>","method":"…","payload":{…}}`; responses carry the id and a
+  `payload` or an `error`. Events arrive unasked. Skip unknown message types.
+- A connection must attach before using a session. `session.bootstrap` (watch everything and attach to
+  named sessions, returning server status) is what an app sends first. Only `session.attach` or
+  `session.bootstrap` lets a connection open data connections or claim blocks; `session.attach_all` alone
+  does not.
+- Block methods are called as the block's creator name plus the method, such as
+  `com.superlogical.terminal.format`, with `session_id`, `block_id` and the method's arguments under `args`.
+
+## Data connections and the terminal stream
+
+1. `data.connect` with `session_id`, `block_id`, `data_ref_id: "terminal"`, `subprotocol:
+   "rex.data.terminal.v1"` returns a 16-byte ticket (base64url), single use, 60 s, same user only.
+2. Open `GET /api/data` with that subprotocol and send HELLO (17 bytes: `0x01` + ticket) within 5 s.
+3. WELCOME (32 bytes: `0x81`, reconnect token, 3 zero bytes, resume window in ms, 64-bit channel nonce) or
+   REJECT (`0x82` + reason). After WELCOME every binary message is stream bytes, 1 to 65,536 at a time.
+
+**One data connection per client per block** (REJECT `0x02`). Oriel's server is one client, so it opens one
+stream per block and fans it out to every viewer.
+
+A dropped connection can RESUME within 60 s with the latest token and the exact count of stream bytes used.
+
+The stream is:
+
+- a **snapshot** in Ghostty's binary format (`GHOSTSNP` v1, "meant for terminal emulators built on
+  Ghostty"; decoding it takes libghostty-vt, about 19,000 lines of Zig), then
+- a nonce-marked **resize** (`cols`, `rows`, cell size, `owner`), then a **theme** unless every colour is
+  built in, then
+- the program's output, with **rex1 messages** `ESC _ rex1;<nonce>;<json> ESC \` placed where safe: `resize`,
+  `theme` (foreground, background, cursor, palette changes, `scheme`), `child_exited`. Skip a rex1 message
+  whose nonce doesn't match (a program printed it) and any unknown type.
+
+## Drawing a terminal without decoding the snapshot
+
+`com.superlogical.terminal.format` with `format: "vt"` and the `extra_*` options returns escape sequences that
+redraw the screen and scrollback with colours, modes and cursor (over 960 KiB, read the rest with
+`blob_read`). Upstream's plan named this as the fallback to its libghostty mirror: skip the snapshot by its
+framing, paint from `format`, then pass the live output on. The open part is the race between the stream's
+start and the format reply; [open-questions.md](open-questions.md) tracks it until the spike measures it.
+
+## Typing
+
+Bytes flow only from Rex in a data connection. Typing goes over the control connection:
+`com.superlogical.terminal.write` for text and `client.key` for keys.
