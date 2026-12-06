@@ -3,8 +3,8 @@
 **/*.tsbuildinfo
 **/coverage
 
-.env
-.env.*
+**/.env
+**/.env.*
 
 .git
 corpus
