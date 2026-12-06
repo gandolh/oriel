@@ -143,8 +143,12 @@ containers, web pages and other users, not the owner's own programs. Also:
   memory).
 - A copied cookie and key together work until the secret is rotated, but the key never leaves Oriel's origin
   unless script runs in Oriel's page (the CSP allows only Oriel's own scripts).
-- While Oriel is down its port is free. Something that binds it after the link's check and before the browser
-  opens the link gets one 5-minute code.
+- While Oriel is down its port is free, and whatever binds it is served the signed-in browser's requests. When
+  a signed-in tab reloads or a new one opens, that process's page runs on Oriel's origin: it receives the cookie
+  and reads the key from `localStorage`, and the two keep working against Oriel after it is back, until the
+  secret is rotated. (Something that binds the port after the link's check and before the browser opens a link
+  also gets its 5-minute code.) Rotating the secret is the remedy;
+  [socket activation](../todos/socket-activation.md) would keep the port held across restarts and crashes.
 - Whether a Windows process can take the port on Windows' own loopback ahead of WSL's relay is untested (the
   owner's check).
 - `npm run dev`: Vite binds `127.0.0.1` only, so `::1` on 5190 is not covered there.
