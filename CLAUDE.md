@@ -21,7 +21,8 @@ browser on the same machine. A fork of lexlapax/rweb, being rewritten in TypeScr
 - `npm run check`: typecheck, lint, format, conventions, tests; run once after the last change.
   `npm run check:fast` is the typecheck and a lint of the changed files.
 - `npm run build`, then `npm start`: the built page served by the server on `ORIEL_PORT` (default 7690),
-  at `http://oriel.localhost:<port>/`.
+  at `http://oriel.localhost:<port>/`. `npm run clean` empties the three `dist/` folders; the service
+  scripts run it before they build, so a release never carries output whose source is gone.
 - `npm run link` (`--dev`, `--test`, `--port N`): prints the one-time sign-in link (it works once, for 5 minutes) after checking who answers; the only command that prints one.
   Set `ORIEL_SECRET_FILE` to a temp file for any server or test you run yourself, never the owner's secret.
 - `npm run service:install`, `service:update`, `service:remove`: the stable systemd user service.

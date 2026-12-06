@@ -15,6 +15,7 @@
   "scripts": {
     "dev": "tsc -b shared && concurrently --names server,web --kill-others-on-fail \"npm run dev -w @oriel/server\" \"npm run dev -w @oriel/web\"",
     "build": "tsc -b && npm run build -w @oriel/web",
+    "clean": "node scripts/clean.mjs",
     "start": "node server/dist/server.js",
     "pretest": "tsc -b shared",
     "test": "vitest run",

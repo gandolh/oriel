@@ -39,7 +39,9 @@ Upstream's Zig bridge was removed on 2026-12-06; the tag `upstream-reference` ke
 
 The stable service never runs the checkout's `dist/` folders: `npm run typecheck` (so every
 `check:fast`) rewrites `server/dist` with `tsc -b`, and `vite build` empties `web/dist`, so a crash or a
-reboot would start whatever was built last. Instead `service:install` and `service:update` build, copy
+reboot would start whatever was built last. Instead `service:install` and `service:update` empty the three
+`dist/` folders (`npm run clean`; `tsc -b` never deletes an output whose source is gone, and its build info lives
+in them), build, copy
 the manifests, the lockfile, `.npmrc` and the three `dist/` folders (the Docker runtime stage's list)
 to `$XDG_DATA_HOME/oriel/app.next`, install production dependencies there with `npm ci`, and only then
 rename it to `app`, keeping the one before as `app.prev`. The unit names the Node binary that ran the

@@ -37,7 +37,8 @@ function systemctl(...args) {
 }
 
 function build() {
-  step("Building the page and the server in the checkout");
+  step("Building the page and the server in the checkout, from empty dist folders");
+  run("npm", ["run", "clean"]);
   run("npm", ["run", "build"]);
 }
 
