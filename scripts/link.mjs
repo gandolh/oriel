@@ -55,9 +55,14 @@ function makeCode(secret) {
   return `${payload}.${mac(secret, "oriel-link:", payload)}`;
 }
 
+function proofsFor(challenge, port, address, secret) {
+  const named = [address, ...(values.test ? ["*"] : [])];
+  return named.map((where) => mac(secret, "oriel-identity:", `${challenge}:${Number(port)}:${where}`));
+}
+
 function probe(address, port, secret) {
   const challenge = randomBytes(16).toString("base64url");
-  const expected = mac(secret, "oriel-identity:", challenge);
+  const expected = proofsFor(challenge, port, address, secret);
   const where = address.includes(":") ? `[${address}]:${port}` : `${address}:${port}`;
   return new Promise((resolve) => {
     const req = request(
@@ -71,7 +76,7 @@ function probe(address, port, secret) {
       (res) => {
         res.resume();
         const proof = res.headers["x-oriel-proof"];
-        if (proof === expected) resolve({ where, state: "oriel" });
+        if (typeof proof === "string" && expected.includes(proof)) resolve({ where, state: "oriel" });
         else resolve({ where, state: "other", detail: `answered HTTP ${res.statusCode} without Oriel's proof` });
       },
     );

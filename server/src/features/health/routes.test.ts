@@ -6,7 +6,7 @@ import { createHmac } from "node:crypto";
 import { ownerHeaders, pageHeaders } from "../../testing/access.js";
 import { FakeRex } from "../../testing/fake-rex.js";
 import { waitFor } from "../../testing/waitFor.js";
-import { buildTestApp, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
+import { buildTestApp, TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
 
 let app: FastifyInstance;
 afterEach(async () => {
@@ -25,7 +25,7 @@ describe("GET /api/health", () => {
     });
   });
 
-  it("proves its identity for a valid challenge", async () => {
+  it("proves its identity for a valid challenge, bound to its public port and to * for a connection with no loopback address", async () => {
     app = await buildTestApp();
     const challenge = "A".repeat(16);
     const res = await app.inject({
@@ -33,7 +33,9 @@ describe("GET /api/health", () => {
       url: "/api/health",
       headers: pageHeaders({ "x-oriel-challenge": challenge }),
     });
-    const expected = createHmac("sha256", TEST_SECRET).update(`oriel-identity:${challenge}`).digest("base64url");
+    const expected = createHmac("sha256", TEST_SECRET)
+      .update(`oriel-identity:${challenge}:${TEST_PORT}:*`)
+      .digest("base64url");
     expect(res.headers["x-oriel-proof"]).toBe(expected);
     expect(res.body).not.toContain(TEST_SECRET);
   });

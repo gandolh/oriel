@@ -1,5 +1,5 @@
 ---
-summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401). POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
+summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401). POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
 updated: 2026-12-07
 ---
 
@@ -89,11 +89,16 @@ compose publishes the container on `127.0.0.1:7691` and `[::1]:7691`.
 
 Before it prints, `npm run link` sends `GET /api/health` with a random `X-Oriel-Challenge` to `127.0.0.1:<port>`
 and `[::1]:<port>` (Host `localhost:<port>`, which the Host check lets through for health). Oriel answers
-`X-Oriel-Proof` = base64url(HMAC-SHA256(secret, "oriel-identity:" + challenge)) when the challenge is 16 to 128
-base64url characters. The link is printed only if every address that accepts a connection proves it, and at
-least one does. Otherwise one line says what answered (or that Oriel isn't running) and no link is printed. A
-wrong `--port` for the secret read (`--port 5190` without `--dev`) fails the same way. `--dev` checks through
-Vite's port; `--test` reads the container's secret and checks 7691.
+`X-Oriel-Proof` = base64url(HMAC-SHA256(secret, "oriel-identity:" + challenge + ":" + public port + ":" +
+address)) when the challenge is 16 to 128 base64url characters. The address is the one the connection arrived
+on: `127.0.0.1` (an IPv4-mapped `::ffff:127.0.0.1` counts as it), `::1`, or `*` for any other (the test
+container sees its own address). The port is `ORIEL_PUBLIC_PORT`, not the socket's, since the dev server sits
+behind Vite's proxy. The link is printed only if every address that accepts a connection proves it for the
+address and port the script dialled, and at least one does. So a process on the other address, or on another
+port, that relays the challenge to Oriel gets back a proof naming Oriel's own address or port, and no link is
+printed. Otherwise one line says what answered (or that Oriel isn't running). A wrong `--port` for the secret
+read (`--port 5190` without `--dev`) fails the same way. `--dev` checks through Vite's port; `--test` reads the
+container's secret, checks 7691 and is the only mode that accepts `*`.
 
 ## The secret
 
@@ -143,3 +148,5 @@ containers, web pages and other users, not the owner's own programs. Also:
 - Whether a Windows process can take the port on Windows' own loopback ahead of WSL's relay is untested (the
   owner's check).
 - `npm run dev`: Vite binds `127.0.0.1` only, so `::1` on 5190 is not covered there.
+- `npm run link -- --test` accepts a proof for `*`, so a process on the other loopback address of 7691 that
+  relays the challenge to the container would pass its check.

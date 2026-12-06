@@ -11,7 +11,7 @@ export interface HealthOptions {
 
 export const healthRoutes: FastifyPluginAsyncZod<HealthOptions> = async (app, { version, rexStatus, credentials }) => {
   app.get("/api/health", { schema: { response: { 200: healthResponseSchema } } }, async (request, reply) => {
-    const proof = credentials.proofFor(headerValue(request.headers[CHALLENGE_HEADER]));
+    const proof = credentials.proofFor(headerValue(request.headers[CHALLENGE_HEADER]), request.socket.localAddress);
     if (proof !== undefined) reply.header(PROOF_HEADER, proof);
     const { state, apiRevision } = rexStatus();
     return { ok: true as const, version, rex: { state, apiRevision } };

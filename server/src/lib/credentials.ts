@@ -30,13 +30,19 @@ function mac(secret: string, label: string, value: string): string {
   return createHmac("sha256", secret).update(`${label}${value}`).digest("base64url");
 }
 
+export function proofAddress(localAddress: string | undefined): string {
+  if (localAddress === "127.0.0.1" || localAddress === "::ffff:127.0.0.1") return "127.0.0.1";
+  if (localAddress === "::1") return "::1";
+  return "*";
+}
+
 export interface Credentials {
   readonly cookieName: string;
   redeemCode(code: string, nowSeconds?: number): boolean;
   cookieMatches(cookieHeader: string | undefined): boolean;
   keyMatches(keyHeader: string | undefined): boolean;
   keyFromProtocols(protocolHeader: string | undefined): string | undefined;
-  proofFor(challenge: string | undefined): string | undefined;
+  proofFor(challenge: string | undefined, localAddress: string | undefined): string | undefined;
   readonly key: string;
   signInCookie(): string;
   signOutCookie(): string;
@@ -91,8 +97,10 @@ export function createCredentials(secret: string, publicPort: number): Credentia
       }
       return undefined;
     },
-    proofFor: (challenge) =>
-      challenge !== undefined && CHALLENGE_PATTERN.test(challenge) ? mac(secret, IDENTITY_LABEL, challenge) : undefined,
+    proofFor: (challenge, localAddress) =>
+      challenge !== undefined && CHALLENGE_PATTERN.test(challenge)
+        ? mac(secret, IDENTITY_LABEL, `${challenge}:${publicPort}:${proofAddress(localAddress)}`)
+        : undefined,
     signInCookie: () => `${cookieName}=${cookieValue}; ${attributes}; Max-Age=${COOKIE_MAX_AGE_SECONDS}`,
     signOutCookie: () => `${cookieName}=; ${attributes}; Max-Age=0`,
   };
