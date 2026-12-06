@@ -203,6 +203,19 @@ describe("the stream's life", () => {
     expect(stream?.status().end).toEqual({ kind: "error", reason: "data provider failed" });
   });
 
+  for (const code of [1008, 1013]) {
+    it(`ends with an error, with no retry, when a welcomed stream closes with ${code} data handshake rejected`, async () => {
+      const { block } = await open();
+      block.closeWith(code, "data handshake rejected");
+      await waitFor(() => stream?.status().phase === "ended", "the stream to end");
+      expect(stream?.status().end?.kind).toBe("error");
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(fake.data.ticketsIssued).toBe(1);
+      expect(block.resumes).toEqual([]);
+      expect(stream?.status().phase).toBe("ended");
+    });
+  }
+
   it("resumes when a fresh HELLO is refused with 0x02 and a token is held", async () => {
     const { block } = await open();
     await waitFor(() => stream?.resumeOffset() === block.sent, "every byte received");

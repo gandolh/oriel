@@ -329,9 +329,10 @@ export class DataStream {
   }
 
   private onStreamClosed(code: number, reason: string): void {
-    if (reason === HANDSHAKE_REJECTED) return;
     this.log.debug(`data connection closed (${code})`);
-    if (reason === CANCELED) {
+    if (reason === HANDSHAKE_REJECTED) {
+      this.endWithError("Rex closed a stream it had welcomed as a rejected handshake");
+    } else if (reason === CANCELED) {
       this.requestFresh("Rex canceled the stream");
     } else if (code === 1013) {
       this.requestFresh("Rex asked for a new stream");

@@ -35,8 +35,9 @@ browser route uses any of this yet.
    ends with an error and stays ended until something new happens: a control `reset` or a new `acquire`. A fresh
    HELLO refused with `0x02` resumes if a token is held; any other refusal of a HELLO ends the stream.
 7. **Ends:** 1000 (the stream ended), 4000 `block closed` (for good; `session.destroy` produces it, checked live),
-   1008 `data provider unavailable` and 1011 `data provider failed` (an error). A close with the reason `data
-   handshake rejected` follows a REJECT that was already handled and is ignored. `release()` on the last holder
+   1008 `data provider unavailable` and 1011 `data provider failed` (an error). A REJECT is handled when it
+   arrives and the close after it is not listened to; a close with the reason `data handshake rejected` on a
+   stream that had a WELCOME ends it with an error, whatever its code. `release()` on the last holder
    closes with 1000, which ends the stream on Rex's side.
 
 A handle's state is `opening`, `live` or `closed` with a reason; a stream that ended with an error is started
