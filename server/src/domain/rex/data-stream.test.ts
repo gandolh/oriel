@@ -1,5 +1,5 @@
 import WebSocket from "ws";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeHandshakeReply, encodeHello, encodeResume } from "../../lib/handshake.js";
 import type { ResizeMessage } from "../../lib/rex1.js";
 import { FakeError, FakeRex } from "../../testing/fake-rex.js";
@@ -48,8 +48,9 @@ afterEach(async () => {
   await fake.stop();
 });
 
-function makeStream(): DataStream {
+function makeStream(now?: () => number): DataStream {
   stream = new DataStream({
+    now,
     client,
     socketPath: fake.socketPath,
     sessionId: SESSION,
@@ -74,12 +75,12 @@ function makeStream(): DataStream {
   return stream;
 }
 
-async function open(): Promise<{ stream: DataStream; block: FakeStream }> {
+async function open(now?: () => number): Promise<{ stream: DataStream; block: FakeStream }> {
   await fake.listen();
   client = new RexClient({ socketPath: fake.socketPath, version: "0.0.0", logger, backoff: () => 20 });
   client.start();
   await waitFor(() => client.getStatus().state === "ready", "ready");
-  const s = makeStream();
+  const s = makeStream(now);
   const block = fake.data.stream(BLOCK);
   s.start();
   await waitFor(() => s.status().phase === "live" && resizes.length === 1, "the stream to be live");
@@ -141,6 +142,32 @@ describe("the stream's life", () => {
     expect(fake.data.ticketsIssued).toBe(1);
     expect(startOvers).toBe(1);
     expect(s.resumeOffset()).toBe(block.sent);
+  });
+
+  it("judges the resume window on the monotonic clock, so a wall-clock jump past it still resumes", async () => {
+    const { stream: s, block } = await open();
+    block.send("one\r\n");
+    await waitFor(() => s.resumeOffset() === block.sent, "every byte received");
+    const wall = Date.now();
+    let reads = 0;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => wall + (reads += 1) * 61_000);
+    try {
+      block.drop();
+      await waitFor(() => block.resumes.length === 1 && block.connected, "a resume");
+    } finally {
+      clock.mockRestore();
+    }
+    expect(fake.data.ticketsIssued).toBe(1);
+    expect(startOvers).toBe(1);
+  });
+
+  it("starts over when the resume window has passed", async () => {
+    let elapsed = 0;
+    const { block } = await open(() => (elapsed += 61_000));
+    block.drop();
+    await waitFor(() => startOvers === 2 && stream?.status().phase === "live", "a fresh stream");
+    expect(block.resumes).toEqual([]);
+    expect(fake.data.ticketsIssued).toBe(2);
   });
 
   it("resumes after close 1001 keepalive timeout", async () => {

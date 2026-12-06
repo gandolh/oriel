@@ -106,6 +106,10 @@ export class DataStream {
     if (this.phase !== "ended") this.finish({ kind: "released", reason: "released" });
   }
 
+  private now(): number {
+    return this.options.now ? this.options.now() : performance.now();
+  }
+
   private setPhase(phase: StreamPhase): void {
     this.phase = phase;
     if (phase !== "ended") this.end = undefined;
@@ -215,8 +219,7 @@ export class DataStream {
       this.requestFresh("no token to resume with");
       return;
     }
-    const now = this.options.now ?? Date.now;
-    if (now() - this.droppedAt > this.resumeWindowMs) {
+    if (this.now() - this.droppedAt > this.resumeWindowMs) {
       this.requestFresh("the resume window passed");
       return;
     }
@@ -317,7 +320,7 @@ export class DataStream {
       return;
     }
     if (reason === REJECT_ALREADY_CONNECTED && this.token) {
-      this.droppedAt = (this.options.now ?? Date.now)();
+      this.droppedAt = this.now();
       this.resume();
       return;
     }
@@ -352,7 +355,7 @@ export class DataStream {
     } else if (code === 1008 || code === 1011) {
       this.endWithError(reason || `the data provider failed (${code})`);
     } else {
-      this.droppedAt = (this.options.now ?? Date.now)();
+      this.droppedAt = this.now();
       this.resume();
     }
   }

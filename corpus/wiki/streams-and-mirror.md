@@ -1,6 +1,6 @@
 ---
 summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, and starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger). After the Ghostty snapshot it splits the stream into program bytes and rex1 messages. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw. It keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and it re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. The limits are 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, and 64 KiB for a rex1 message's body.
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Streams and the mirror
@@ -26,7 +26,8 @@ browser route uses any of this yet.
    mirror's `position` counts program bytes only.
 4. **A drop** (no close frame, or 1001 `keepalive timeout`, or any close not listed below) resumes with the
    latest token and the exact resume offset, retrying with a backoff until the resume window the WELCOME gave has
-   passed.
+   passed. The window is measured on the monotonic clock (`performance.now()`), since WSL's wall clock jumps
+   seconds at a time.
 5. **Start over** with a new ticket and a HELLO (a fresh snapshot follows, so the mirror is seeded again) on 1013,
    on 1001 `data provider canceled` (without a resume, once the control client is ready), after a refused RESUME,
    and after a control `reset` with `resumed: false` (which supersedes whatever was in flight, so a cancel and a
