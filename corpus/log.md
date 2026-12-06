@@ -30,3 +30,17 @@ Three npm workspaces (shared, server, web) on house-style 1.3.0, a Fastify 5 ser
 that serves the built page, a Vite + React + Base UI + Tailwind 4 page with the logo and a Light / Dark /
 System switch, `scripts/service.mjs` with the systemd unit template, and a Dockerfile and compose file for
 the 7691 test container. See wiki/architecture.md.
+
+## [2026-12-06] maintenance | Brief 02 verified by the controller
+`npm run check` passes. `npm run test:up` served health, the page and the logo on 7691, reached from
+WSL and from Windows, and `test:down` stopped it. `npm run service:install` left `oriel` active on 7690,
+reached from Windows (Invoke-WebRequest) and rendered in headless Chrome in WSL. One fix: the stable
+service now runs a release copied out of the checkout, because `tsc -b` rewrites `server/dist` on every
+`check:fast`. See wiki/architecture.md.
+
+## [2026-12-06] decision | A token link for the page; xterm.js; roadmap reordered
+After the research on local web terminals, the owner chose a token link swapped for a cookie, even on
+127.0.0.1, since other containers reach the port. xterm.js draws terminals; Rex's `client.key` encodes
+keys, so its missing Kitty keyboard protocol doesn't matter. The Rex client is split into briefs 03
+and 04, and Access moves ahead of anything that puts Rex behind a browser route. See
+wiki/decisions.md and wiki/status.md.
