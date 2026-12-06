@@ -120,6 +120,18 @@ describe("the streams manager", () => {
     expect(fake.data.ticketsIssued).toBe(2);
   });
 
+  it("keeps two blocks apart when their ids hold a slash", async () => {
+    const one = manager.acquire("a/b", "c");
+    const two = manager.acquire("a", "b/c");
+    expect(two.mirror).not.toBe(one.mirror);
+    await waitFor(() => fake.data.ticketsIssued === 2, "a ticket for each block");
+    await waitFor(() => one.state().state === "live" && two.state().state === "live", "both blocks live");
+    two.release();
+    await waitFor(() => fake.data.stream("b/c").clientClosedWith === 1000, "the second block closed");
+    expect(fake.data.stream("c").clientClosedWith).toBeNull();
+    expect(one.state()).toEqual({ state: "live" });
+  });
+
   it("releases every stream when it is closed", async () => {
     await liveHandle();
     manager.close();

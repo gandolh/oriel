@@ -40,6 +40,10 @@ function describe(status: StreamStatus, mirrorLive: boolean): BlockStreamState {
   return mirrorLive ? { state: "live" } : { state: "opening" };
 }
 
+function keyOf(sessionId: string, blockId: string): string {
+  return JSON.stringify([sessionId, blockId]);
+}
+
 function same(a: BlockStreamState, b: BlockStreamState): boolean {
   return a.state === b.state && (a.state !== "closed" || (b.state === "closed" && a.reason === b.reason));
 }
@@ -64,7 +68,7 @@ export class StreamsManager {
   /** Opens the block's stream if no one holds it yet. A stream that ended with an error is started again. */
   acquire(sessionId: string, blockId: string): BlockHandle {
     if (this.closed) throw new Error("The streams manager is closed.");
-    const key = `${sessionId}/${blockId}`;
+    const key = keyOf(sessionId, blockId);
     let entry = this.entries.get(key);
     if (entry) {
       entry.holders += 1;
@@ -78,7 +82,7 @@ export class StreamsManager {
 
   /** Cuts a block's data connection with no close frame, as a network loss would. A resume follows. */
   dropConnection(sessionId: string, blockId: string): void {
-    this.entries.get(`${sessionId}/${blockId}`)?.stream.dropConnection();
+    this.entries.get(keyOf(sessionId, blockId))?.stream.dropConnection();
   }
 
   /** Releases every stream with close 1000. */
