@@ -27,8 +27,8 @@ Code: `server/src/domain/rex/` (`client.ts`, `sessions.ts`, `types.ts`, `errors.
   decides after reading state.
 - **Events.** `onEvent` gets `{ seq, sessionId, type, payload }`; a `session_event` is unwrapped into its session
   id and inner event. Unknown message types are skipped; unknown event types are passed on and ignored by the
-  model. A call made with the `state` option (`covers`, `apply`) holds events while it is in flight, applies the
-  payload first, then drops held events it covers with `seq` at or below the response's and delivers the rest.
+  model. A call made with the `stateRead` option (`covers`, `apply`) holds events while it is in flight, applies
+  the payload first, then drops held events it covers with `seq` at or below the response's and delivers the rest.
 - **Reset.** After every welcome, the first included, `onReset({ resumed })` fires, because events in the gap
   are lost (`seq` starts again at 1). Both `resumed: true` and `false` reset.
 - **Drops.** A close without a frame, a missing socket, a hello with no welcome in 5 s, and three unanswered

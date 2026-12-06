@@ -36,7 +36,7 @@ export interface RexClientOptions {
 
 export interface CallOptions {
   timeoutMs?: number;
-  state?: { covers: (event: RexEvent) => boolean; apply: (payload: unknown) => void };
+  stateRead?: { covers: (event: RexEvent) => boolean; apply: (payload: unknown) => void };
 }
 
 export interface RexResponse {
@@ -52,7 +52,7 @@ interface Pending {
   resolve(response: RexResponse): void;
   reject(error: Error): void;
   timer: NodeJS.Timeout;
-  state: CallOptions["state"];
+  stateRead: CallOptions["stateRead"];
 }
 
 type Listener<T> = (value: T) => void;
@@ -97,7 +97,7 @@ export class RexClient {
   private nextId = createIdMaker();
   private pending = new Map<string, Pending>();
   private held: RexEvent[] = [];
-  private statePending = 0;
+  private stateReadsPending = 0;
   private attempt = 0;
   private started = false;
   private closed = false;
@@ -178,8 +178,8 @@ export class RexClient {
       const timer = setTimeout(() => {
         this.settle(id)?.reject(new RexError("timeout", `${method} got no answer in ${timeoutMs} ms.`, 504));
       }, timeoutMs);
-      this.pending.set(id, { resolve, reject, timer, state: options.state });
-      if (options.state) this.statePending += 1;
+      this.pending.set(id, { resolve, reject, timer, stateRead: options.stateRead });
+      if (options.stateRead) this.stateReadsPending += 1;
       this.log.debug(`call ${method} (${id})`);
       socket.send(text, (err) => {
         if (err) this.settle(id)?.reject(new RexCallOutcomeUnknown(err.message));
@@ -192,16 +192,16 @@ export class RexClient {
     if (!entry) return undefined;
     this.pending.delete(id);
     clearTimeout(entry.timer);
-    if (entry.state) {
-      this.statePending -= 1;
-      if (this.statePending === 0) queueMicrotask(() => this.flushHeld());
+    if (entry.stateRead) {
+      this.stateReadsPending -= 1;
+      if (this.stateReadsPending === 0) queueMicrotask(() => this.flushHeld());
     }
     return entry;
   }
 
   private failPending(error: Error): void {
     for (const id of [...this.pending.keys()]) this.settle(id)?.reject(error);
-    this.statePending = 0;
+    this.stateReadsPending = 0;
   }
 
   private setStatus(status: RexStatus): void {
@@ -321,14 +321,14 @@ export class RexClient {
       entry.reject(new RexError(code, message, status));
       return;
     }
-    if (entry.state) {
+    if (entry.stateRead) {
       try {
-        entry.state.apply(response.payload);
+        entry.stateRead.apply(response.payload);
       } catch (err) {
         entry.reject(err instanceof Error ? err : new Error(String(err)));
         return;
       }
-      const { covers } = entry.state;
+      const { covers } = entry.stateRead;
       this.held = this.held.filter((event) => !(event.seq <= response.seq && covers(event)));
     }
     entry.resolve({ payload: response.payload, seq: response.seq });
@@ -345,7 +345,7 @@ export class RexClient {
       return;
     }
     if (event.type === "client_prompt_ended") return;
-    if (this.statePending > 0) {
+    if (this.stateReadsPending > 0) {
       this.held.push(event);
       return;
     }
@@ -353,7 +353,7 @@ export class RexClient {
   }
 
   private flushHeld(): void {
-    if (this.statePending > 0) return;
+    if (this.stateReadsPending > 0) return;
     const events = this.held;
     this.held = [];
     for (const event of events) this.eventListeners.emit(event, (err) => this.logListenerError(err));

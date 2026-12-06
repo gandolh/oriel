@@ -181,7 +181,7 @@ describe("events", () => {
       "session.attach",
       { session_id: "session:1" },
       {
-        state: {
+        stateRead: {
           covers: (e) => e.sessionId === "session:1",
           apply: () => order.push("apply"),
         },

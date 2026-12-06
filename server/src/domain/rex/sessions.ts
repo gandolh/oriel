@@ -68,7 +68,7 @@ export class SessionModel {
       "session.attach",
       { session_id: sessionId },
       {
-        state: {
+        stateRead: {
           covers: forSession(sessionId),
           apply: (payload) => {
             this.attached.add(sessionId);
@@ -103,7 +103,7 @@ export class SessionModel {
       "session.bootstrap",
       { event_scope: "all", attach_session_ids: ids },
       {
-        state: {
+        stateRead: {
           covers: everything,
           apply: (payload) => {
             if (generation !== this.generation) return;
@@ -123,7 +123,7 @@ export class SessionModel {
 
   private async reread(generation: number): Promise<void> {
     await this.client.call("session.list", undefined, {
-      state: {
+      stateRead: {
         covers: everything,
         apply: (payload) => {
           if (generation === this.generation) this.setList(listResultSchema.parse(payload).sessions ?? []);
@@ -146,7 +146,7 @@ export class SessionModel {
         "session.view",
         { session_id: sessionId },
         {
-          state: {
+          stateRead: {
             covers: forSession(sessionId),
             apply: (payload) => {
               if (generation === this.generation) this.setView(sessionId, sessionViewSchema.parse(payload), force);
@@ -180,7 +180,7 @@ export class SessionModel {
       case "session_moved":
         void this.client
           .call("session.list", undefined, {
-            state: { covers: listEvents, apply: (p) => this.setList(listResultSchema.parse(p).sessions ?? []) },
+            stateRead: { covers: listEvents, apply: (p) => this.setList(listResultSchema.parse(p).sessions ?? []) },
           })
           .catch((err: unknown) => this.logRefreshFailure("the session list", err));
         break;
