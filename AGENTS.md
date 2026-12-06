@@ -21,7 +21,12 @@ socket.
 - This repository is public (owner, 2026-11-26). Nothing about the owner's machines, tailnet or
   deployment goes into it: no host names, tailnet names, Serve ports of other services or private repo
   names (use generic names such as `linux-box`, `desktop-mac`, `example.ts.net`). The owner's email
-  appears only as the maintainer in the README; commits use the GitHub no-reply address.
+  appears only as the maintainer in the README and as the security contact in SECURITY.md; commits use the
+  GitHub no-reply address. Operational detail (machines, ports, deployment, where signing and upload keys
+  are kept, sandbox and notes tooling) belongs in the owner's private `setup-repo`, not here, and the
+  handoff holds only what may be public (owner, 2026-12-05). `tools/private-terms-check.sh` (pre-commit and
+  commit-msg hooks) refuses commits that match the owner's private-term list, kept outside the repository
+  at `~/.config/rweb/private-terms`; never copy that list into the repository.
 - Follow the plan's phases in order. Phase 0 is a gate: if a browser terminal cannot render a
   live Rex terminal correctly, stop and report; the rest of the plan does not hold. Do not start
   a phase before the previous one's exit condition is met and recorded.

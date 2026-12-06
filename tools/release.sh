@@ -119,7 +119,7 @@ cp "$build/zig-out/dist/SHA256SUMS" "$out/"
 {
   echo "version $version"
   echo "commit $commit"
-  echo "zig $("$zig" version) ($(command -v "$zig"))"
+  echo "zig $("$zig" version)"
   echo "host $(uname -s) $(uname -m)"
   echo "built $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$out/BUILDINFO"

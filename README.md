@@ -68,7 +68,7 @@ back at a real keyboard you use Rex itself.
 - Runs only for you: your own Tailscale login (every device you signed in to Tailscale as you), or a
   token. One rweb per machine: each machine with Rex runs its own rweb, at its own address.
 - Easy to keep right: `rweb doctor` checks a setup and says what to fix, and rweb tells you (in its log
-  and on the page) when a newer release is out. Install from Homebrew, the AUR, winget, or a signed archive.
+  and on the page) when a newer release is out. Install from Homebrew, the AUR, or a signed archive (winget once its package is accepted).
 
 ## How it works
 
@@ -99,7 +99,7 @@ It never listens on the network itself. You reach it in one of two ways:
 You need Rex running, [Tailscale](https://tailscale.com/download) on the Rex machine and on your phone
 (same account, with MagicDNS and HTTPS certificates turned on for the tailnet), and rweb: from Homebrew
 (`brew tap lexlapax/rweb && brew trust lexlapax/rweb && brew install rweb`), the AUR (`rweb-bin`, with any
-AUR helper), winget on Windows (`winget install lexlapax.rweb`), or a release archive:
+AUR helper), winget on Windows once its package is accepted (`winget install lexlapax.rweb`), or a release archive:
 
 ```sh
 echo 'rweb-release namespaces="file" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0wc9eAtN/xCGWv2pru3OpgCrJd6mUNNxhHU7ht0RdW' > rweb-release-signers
@@ -271,4 +271,4 @@ rweb is in daily use on Linux, macOS, and Windows. Rex is a preview: rweb pins t
 speaks (see `rweb --version`; 0.5.0 speaks 18 to 31, tested against Rex 0.1.0-preview.25–preview.27) and
 is tested against each Rex update. Release archives, signed: macOS on Apple silicon, Linux x86-64 (static,
 any distribution), and Windows x86-64 (`.zip`); packages ship through Homebrew (macOS/Linux), the AUR
-(Arch Linux), and winget (`lexlapax.rweb`, Windows).
+(Arch Linux), and winget (`lexlapax.rweb`, Windows; awaiting review in `microsoft/winget-pkgs`).

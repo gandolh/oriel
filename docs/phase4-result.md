@@ -54,10 +54,9 @@ program/terminal info in the header, and the Ovis-style layout work recorded in 
 
 ## Open
 
-- **linux-box, reboot check on the unix-socket setup:** the move was applied by the owner and verified through
-  Serve (200 from desktop-mac, own address 403, same-user forgery refused at accept); what is left is one reboot to
-  confirm systemd recreates `/run/user/1000/rweb` (0700) at boot and the bridge comes up, to be recorded in setup-repo.
-- **Phase 3 exit:** a week of daily use (owner).
+- **linux-box, reboot check on the unix-socket setup:** done 2026-11-25 (recorded in setup-repo).
+- **Phase 3 exit:** a week of daily use (owner): not recorded as a dated exit; the owner's daily-use notes are in
+  [feedback.md](feedback.md). Open items since then are in [PLAN.md](PLAN.md) "Open items".
 - **Skipped by the owner:** a link between the two hosts' pages. **Paused:** an optional folder allow-list for
   downloads (downloads can read anything the terminal's user can read).
 - Not done and not planned: gateway-box; Serve under load; an upstream audit of wterm, xterm.js and the wasm core.

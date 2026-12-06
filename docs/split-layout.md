@@ -415,7 +415,7 @@ frame bounded at 512 panes per session, `view.max_panes_per_view`; the page's th
 caches pruned on every tree frame) and the rest checked or accepted with reasons. The user guide (section
 9), the README and the CHANGELOG ("Unreleased (0.5.0)") describe the three views and the split. Not done
 from this session: the live run against Rex revision 31 on Linux (this session cannot reach the Linux
-machine) and Android. New README screenshots (desktop, tablet, three phone screens) were taken later
+machine) and Android; both were done later the same day ("Linux live run and Android emulator"). New README screenshots (desktop, tablet, three phone screens) were taken later
 the same day against a scratch Rex with neutral prompts; how is in assets/screenshots/README.md.
 
 ### S6: splitting and moving borders from the browser (2026-12-05)

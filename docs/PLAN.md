@@ -421,9 +421,29 @@ and the layout as a tappable map; rweb draws Rex's layout and does not move Rex'
 | Rex ships its own web client | The project is small by design; stop if that happens. |
 | Licence terms forbid third-party clients | None found; ask the vendor before any public release. |
 
-## Open questions for the build
+## Open items (reviewed 2026-12-05)
 
-- Whether Serve's own-address identity, read from Tailscale's source, behaves as read (tested in
-  Phase 2).
-- How much scrollback a join sends by default (Phase 2).
-- How to stop xterm.js sending a DEL after Enter on Gboard (Phase 0, finding 12; Phase 3).
+The build's first open questions are answered: Serve's own-address identity behaves as read (Phase 2:
+403 for the node's own address through Serve), a terminal opens with its last 1,000 lines and the rest on
+request (Phase 2), and the DEL that Gboard sent after Enter in Phase 0 did not recur in Phase 2 or since
+wterm became the default terminal. GitHub has no open issues; these are the items still open:
+
+- **Watch strip** (split-layout S5): build it or not, the owner's call now that the switcher is in use.
+- **Not in 0.5.0:** moving blocks, floating layers, following focus moved in another Rex client.
+- **Load and upstream code:** no stress test of snapshot decoding, slow readers, connection churn or Serve
+  under load; no audit of wterm, xterm.js or the wasm core (the page's CSP keeps `unsafe-inline` and
+  `wasm-unsafe-eval`).
+- **File transfer:** two bridges uploading into one folder, slow links and many transfers at once are
+  untested.
+- **macOS update check:** a hung name lookup can outlast its 10 s deadline (a limit of Zig's standard
+  library; round 7).
+- **Zig audit** ([zig-idiom-audit-2026-11-26.md](zig-idiom-audit-2026-11-26.md)): Rex events still parsed a
+  third time (F5), hand-made deques (F23), sleeps in tests (F24), a long fuzz run of every target, and
+  `error_tracing` (measured, not enabled: the owner's choice).
+- **Zig 0.17.1's build-runner crash** on a first fetch: worked around in `tools/release.sh`, not reported
+  upstream.
+- **Rex:** the machines have newer `rex` binaries than their running servers; when a server restarts, run
+  the upstream check for it. `idempotency_key` matters only if rweb ever retries a create.
+- **winget:** the 0.4.0 package awaits review in `microsoft/winget-pkgs` (#496491); later versions follow.
+- **Phase 6 exit:** someone other than the owner installs rweb from a channel.
+- **Paused or skipped by the owner:** a download folder allow-list; a link between the hosts' pages.

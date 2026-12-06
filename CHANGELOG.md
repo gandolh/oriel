@@ -4,6 +4,17 @@ Versions follow [semantic versioning](https://semver.org). Newest first. `rweb -
 version, the commit it was built from, the build mode and target, the Ghostty (libghostty-vt) tag and
 the Rex API revisions it speaks.
 
+## Unreleased
+
+- The repository's history was rewritten to remove private details
+  ([docs/history-rewrite-2026-12-05.md](docs/history-rewrite-2026-12-05.md)): every commit ID changed and the
+  tags were moved; release archives are unchanged.
+- Commits are checked against the maintainer's private-term list, kept outside the repository
+  (`tools/private-terms-check.sh`, run by the pre-commit and commit-msg hooks).
+- `BUILDINFO` no longer records the path of the Zig used.
+- Docs: a split or border move made in the page resizes the panes it touched (the user guide said
+  otherwise); winget is marked as awaiting review; the plan's open items reviewed.
+
 ## 0.5.0 (2026-12-05)
 
 - Three views, chosen from the screen or by `View` in the ⋯ menu: phone, tablet and desktop.

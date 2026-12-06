@@ -21,8 +21,7 @@
       "com\\.1password",
       "agent\\.sock",
       "op://",
-      "~?/\\.config/herdr-web",
-      "\\bprivate-term-list-is-outside-the-repo\\b"
+      "~?/\\.config/herdr-web"
     ],
     "default_approval_scope": "release"
   }

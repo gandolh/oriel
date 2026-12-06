@@ -1,3 +1,4 @@
 #!/bin/sh
 set -eu
-exec python3 repostate/repostate.py guard pre-commit
+python3 repostate/repostate.py guard pre-commit
+sh tools/private-terms-check.sh staged

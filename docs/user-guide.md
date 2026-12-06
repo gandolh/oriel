@@ -406,8 +406,8 @@ each has its own token and its own sign-in, and each `/s/<id>/` address is as se
   a time, switched with the tabs. The focused pane (accent header) takes typing; click another to focus
   it, or **Ctrl+Alt+arrow**. **⤢** in a pane's header (or a double-click) enlarges it; **⊞** in the tab row
   returns. Drag a border to move it; **Split right** and **Split below** are in the tab's ⋯ menu.
-  `Layout` in the ⋯ menu can keep a split window to one pane at a time. The panes stay at the sizes Rex
-  gives them: moving a border does not resize the terminals until a Rex app shows the window.
+  `Layout` in the ⋯ menu can keep a split window to one pane at a time. A split or a border move made in
+  the page resizes the panes it touched to their new space; a pane another client controls keeps its size.
 - **Sessions and terminals.** On desktop, a full-height left sidebar lists your Rex sessions and their
   terminals (with hover-revealed `+`, rename, and close actions); on phones and narrow screens it collapses
   into the **☰** slide-over drawer. The top bar shows the session, running program, folder, and listening
