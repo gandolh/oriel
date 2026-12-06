@@ -12,6 +12,11 @@ services:
       - ${XDG_RUNTIME_DIR:?set XDG_RUNTIME_DIR to the folder that holds rex/server.sock}/rex:/rex
       - oriel-state:/state
     user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp
 
 volumes:
   oriel-state:
