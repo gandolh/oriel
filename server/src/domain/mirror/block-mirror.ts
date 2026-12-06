@@ -166,7 +166,7 @@ export class BlockMirror {
     this.exit = exitCode;
   }
 
-  retrySeed(): void {
+  resumePendingWork(): void {
     if (this.seeding) return;
     if (this.needSeed && this.state === "opening") void this.seed(true);
     else if (this.state === "live" && (this.armed || this.redrawWhenQuiet) && !this.checking) this.armQuiet();

@@ -152,7 +152,7 @@ describe("seeding", () => {
     mirror.bytes(buf("x".repeat(100)));
     expect(mirror.getState()).toBe("opening");
     script.vtFail = false;
-    mirror.retrySeed();
+    mirror.resumePendingWork();
     await waitFor(() => mirror.getState() === "live", "a seed after the retry");
     expect(await restore((await mirror.snapshot())?.data ?? "")).toEqual(["one", "two"]);
   });
@@ -327,7 +327,7 @@ describe("the quiet re-sync", () => {
     await tick(150);
     expect(script.vtCalls).toBe(3);
     script.vtFail = false;
-    mirror.retrySeed();
+    mirror.resumePendingWork();
     await waitFor(() => mirror.currentEpoch() > epoch, "a redraw after the control connection came back");
     expect(script.vtCalls).toBe(4);
   });

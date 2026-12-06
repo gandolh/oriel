@@ -58,7 +58,7 @@ export class StreamsManager {
     this.log = options.logger ?? silentLogger;
     this.unsubscribe = options.client.onReset(({ resumed }) => {
       if (!resumed) return;
-      for (const entry of this.entries.values()) entry.mirror.retrySeed();
+      for (const entry of this.entries.values()) entry.mirror.resumePendingWork();
     });
   }
 
