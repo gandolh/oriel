@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { exchangeCode, getSession, onUnauthorized } from "../../lib/api";
-import { linkFromHash } from "./link";
+import { linkFromHash, type LinkInAddress } from "./link";
 
 export type AccessState = "checking" | "signed-in" | "signed-out" | "link-refused" | "unreachable";
 
@@ -8,11 +8,7 @@ const RETRY_MS = 3_000;
 
 let opening: Promise<AccessState> | undefined;
 
-async function open(): Promise<AccessState> {
-  const link = linkFromHash(window.location.hash);
-  if (window.location.hash !== "") {
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
-  }
+async function sessionState(link: LinkInAddress = null): Promise<AccessState> {
   try {
     const refused = link !== null && (link.kind === "old" || !(await exchangeCode(link.code)));
     if ((await getSession()).signedIn) return "signed-in";
@@ -22,12 +18,12 @@ async function open(): Promise<AccessState> {
   }
 }
 
-async function recheck(): Promise<AccessState> {
-  try {
-    return (await getSession()).signedIn ? "signed-in" : "signed-out";
-  } catch {
-    return "unreachable";
+function open(): Promise<AccessState> {
+  const link = linkFromHash(window.location.hash);
+  if (window.location.hash !== "") {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }
+  return sessionState(link);
 }
 
 export function useAccess(): AccessState {
@@ -39,7 +35,7 @@ export function useAccess(): AccessState {
       void attempt.then((result) => {
         if (!live || attempt !== opening) return;
         setState(result);
-        if (result === "unreachable") retry = setTimeout(() => start(recheck()), RETRY_MS);
+        if (result === "unreachable") retry = setTimeout(() => start(sessionState()), RETRY_MS);
       });
     };
     const start = (attempt: Promise<AccessState>) => {
