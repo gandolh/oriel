@@ -12,6 +12,8 @@ import { errorsPlugin } from "./plugins/errors.js";
 import { pagePlugin } from "./plugins/page.js";
 import { securityHeadersFor, securityHeadersPlugin } from "./plugins/security-headers.js";
 
+const UNREADABLE_PATH = "The request path cannot be decoded";
+
 export interface AppOptions {
   config: Pick<Config, "version" | "publicPort">;
   secret: string;
@@ -27,8 +29,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     ...options.server,
     logger: options.logger ?? false,
-    frameworkErrors: (error, _request, reply) => {
-      const body: ErrorBody = { code: "bad_request", message: error.message };
+    frameworkErrors: (_error, _request, reply) => {
+      const body: ErrorBody = { code: "bad_request", message: UNREADABLE_PATH };
       const text = JSON.stringify(body);
       reply.raw.writeHead(400, {
         ...securityHeaders,

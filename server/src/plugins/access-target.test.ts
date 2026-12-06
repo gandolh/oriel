@@ -82,6 +82,14 @@ describe("the request target, over a real socket", () => {
     }
   });
 
+  it("answers an undecodable target with a fixed message that does not repeat the path", async () => {
+    const target = "/<script>alert(1)</script>%zz";
+    const res = await rawRequest(oriel.port, `GET ${target} HTTP/1.1`, { host: "evil.example" });
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.body)).toEqual({ code: "bad_request", message: "The request path cannot be decoded" });
+    expect(res.body).not.toContain("script");
+  });
+
   it("still serves the page for a client route and for a path that only starts like the API", async () => {
     const signedIn = { cookie: oriel.cookie, "x-oriel-key": oriel.key };
     expect((await send("GET", "/some/route", signedIn)).status).toBe(200);
