@@ -73,3 +73,10 @@ container and the updated stable service both report Rex ready. Found on review:
 listed upstream's `src/` unanchored, which matches every folder named `src`, so `format:check` had
 checked none of `server/src`, `web/src` or `shared/src` since brief 02. The paths are now anchored to
 the root (commit 8663076); ESLint and knip were not affected.
+
+## [2026-12-06] decision | Oriel's own name, and the token in the fragment
+Before brief 05 was built: Oriel is served at `http://oriel.localhost:<port>/` so its cookie goes to no
+other local server (cookies ignore ports; a container's web UI on `127.0.0.1` would receive it), and the
+link carries the token after `#`, which browsers never send, so it can't reach a log. Headless Chrome in
+WSL and Edge on Windows both load `oriel.localhost` from the WSL service. Only `npm run link` prints a
+link. See wiki/decisions.md.

@@ -33,7 +33,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 02 | Scaffold: workspaces, house style, Fastify, Vite + React + Base UI + Tailwind, systemd service, test container | done |
 | 03 | Rex client: the control connection (calls, events, reconnect, the session model) | done |
 | 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | done |
-| 05 | Access: the token link and cookie, Host and Origin checks | later |
+| 05 | Access: the token link and cookie, Host and Origin checks | yes |
 | 06 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | later |
 | 07 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
 | 08 | Terminal view: xterm.js, redraw, live output, keys and paste | later |

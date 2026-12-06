@@ -1,5 +1,5 @@
 ---
-summary: Locked calls for Oriel, settled on 2026-12-06, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust (Rex for Windows needs a pipe flag Node cannot set); the page follows Rex for Mac's layout with Rexia's theme picker and tab position; the stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690 and test builds as Docker containers on 7691 (revisited after the spike); no Ghostty on the server - a headless xterm mirror seeded from Rex's vt redraw; the name Oriel and a sprite-gen pixel-draw logo; a token link then a cookie even on 127.0.0.1 (other containers reach the port); xterm.js in the browser, with keys encoded by Rex's client.key. Read before proposing to change any of these.
+summary: Locked calls for Oriel, settled on 2026-12-06, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust (Rex for Windows needs a pipe flag Node cannot set); the page follows Rex for Mac's layout with Rexia's theme picker and tab position; the stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690 and test builds as Docker containers on 7691 (revisited after the spike); no Ghostty on the server - a headless xterm mirror seeded from Rex's vt redraw; the name Oriel and a sprite-gen pixel-draw logo; a token link then a cookie, served as oriel.localhost so no other local server gets the cookie (other containers reach the port); xterm.js in the browser, with keys encoded by Rex's client.key. Read before proposing to change any of these.
 updated: 2026-12-06
 ---
 
@@ -55,17 +55,22 @@ amber `>_` pane, drawn by sprite-gen's `pixel-draw` (candidate c2 of three, the 
 grid is in `design/logo/`. Rejected: keeping upstream's name and logo, and waiting for a Codex or
 Grok login so sprite-gen's image modes could draw a full-resolution mark.
 
-## A token link, then a cookie, even on 127.0.0.1
-_2026-12-06, the owner's call after research_. Oriel makes a random secret once and keeps it in a file
-only the owner can read, outside the release. Installing prints a `http://127.0.0.1:<port>/?token=…`
-link; the first visit swaps the token for a long-lived HttpOnly, SameSite=Strict cookie and drops it
-from the address. Every request and WebSocket upgrade checks the cookie, and the Host and Origin
-checks stay. The reason: other Docker containers on the machine reach a 127.0.0.1 port through
-`host.docker.internal` and can send any header (brief 01), and only a secret tells them from the
-owner's browser. VS Code's `serve-web`, Jupyter, code-server and Zellij's web client all do the same
-on localhost. Rejected: no sign-in (Host and Origin only stop web pages; ttyd's 2017 bypass and the
-MCP Inspector CVE were both a web page or a peer reaching an unguarded local terminal), a password
-form (more to type for the same protection) and a new token on every start (more sign-ins, no gain).
+## A token link, then a cookie, under Oriel's own name
+_2026-12-06, the owner's call after research; the address and the fragment refined the same day before
+any of it was built_. Oriel makes a random secret once and keeps it in a file only the owner can read,
+outside the release. `npm run link` prints `http://oriel.localhost:<port>/#token=…`; the page trades the
+token for a long-lived host-only HttpOnly, SameSite=Strict cookie and drops it from the address. Every
+API request and WebSocket upgrade checks the cookie, and the Host and Origin checks stay. The reason:
+other Docker containers on the machine reach a 127.0.0.1 port through `host.docker.internal` and can
+send any header (brief 01), and only a secret tells them from the owner's browser. VS Code's
+`serve-web`, Jupyter, code-server and Zellij's web client all do the same on localhost.
+The name `oriel.localhost` keeps the cookie from every other local server: cookies are not separated by
+port, so on `127.0.0.1` a container's web UI opened in the same browser would receive it. The token
+rides in the fragment because a browser never sends one to a server, so it can't reach a log or a
+Referer. Rejected: no sign-in (Host and Origin only stop web pages; ttyd's 2017 bypass and the MCP
+Inspector CVE were both a web page or a peer reaching an unguarded local terminal), a password form
+(more to type for the same protection), a new token on every start (more sign-ins, no gain), the
+token in the query (it lands in logs), and a cookie on `127.0.0.1` (shared with every local server).
 
 ## xterm.js in the browser
 _2026-12-06, from the research_. The page draws terminals with xterm.js 6 (WebGL, falling back to the
