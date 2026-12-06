@@ -426,6 +426,24 @@ describe("errors at the boundaries", () => {
     expect(script.vtCalls).toBe(2);
   });
 
+  it("logs a resize xterm refuses and redraws from Rex at the next quiet moment, with nothing escaping", async () => {
+    const logs: string[] = [];
+    const { mirror, script } = setup({}, { logger: recording(logs) });
+    await live(mirror);
+    await waitFor(() => script.textCalls === 1, "the first check");
+    const epoch = mirror.currentEpoch();
+    const caught = await escapedErrors(async () => {
+      mirror.resize({ type: "resize", cols: 2.5, rows: 5 }, false);
+      await tick(5);
+    });
+    expect(caught).toEqual([]);
+    expect(logs.filter((line) => line.startsWith("error"))).toHaveLength(1);
+    mirror.resize(resize(30, 6), false);
+    await waitFor(() => mirror.currentEpoch() > epoch, "a redraw at the next quiet moment");
+    expect(script.vtCalls).toBe(2);
+    expect(await mirror.snapshot()).toMatchObject({ cols: 30, rows: 6 });
+  });
+
   it("logs a screen text that cannot be compared and checks again at the next trigger", async () => {
     const logs: string[] = [];
     const { mirror, script } = setup({ text: undefined as unknown as string }, { logger: recording(logs) });
