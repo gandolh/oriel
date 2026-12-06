@@ -13,20 +13,10 @@ export class RexError extends Error {
 export class RexDisconnected extends Error {
   constructor(message = "The Rex connection is not up.") {
     super(message);
-    this.name = "RexDisconnected";
+    this.name = new.target.name;
   }
 }
 
-export class RexCallNotSent extends RexDisconnected {
-  constructor(message?: string) {
-    super(message);
-    this.name = "RexCallNotSent";
-  }
-}
+export class RexCallNotSent extends RexDisconnected {}
 
-export class RexCallOutcomeUnknown extends RexDisconnected {
-  constructor(message?: string) {
-    super(message);
-    this.name = "RexCallOutcomeUnknown";
-  }
-}
+export class RexCallOutcomeUnknown extends RexDisconnected {}

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-const TERMINATOR = Buffer.from("\x1b\\", "latin1");
 const ESC = 0x1b;
+const UNDERSCORE = 0x5f;
 const BACKSLASH = 0x5c;
 export const MAX_OPEN_SEQUENCE_BYTES = 64 * 1024;
 
@@ -61,6 +61,10 @@ export class Rex1Splitter {
     while (at < buf.length) {
       const esc = buf.indexOf(ESC, at);
       if (esc === -1) break;
+      if (esc + 1 < buf.length && buf[esc + 1] !== UNDERSCORE) {
+        at = esc + 1;
+        continue;
+      }
       const available = Math.min(this.prefix.length, buf.length - esc);
       if (buf.compare(this.prefix, 0, available, esc, esc + available) !== 0) {
         at = esc + 1;
@@ -80,7 +84,7 @@ export class Rex1Splitter {
         continue;
       }
       flushPlain(esc);
-      plainFrom = bodyEnd + TERMINATOR.length;
+      plainFrom = bodyEnd + 2;
       at = plainFrom;
       const message = parseMessage(buf.subarray(bodyStart, bodyEnd).toString("utf8"));
       if (message) items.push({ kind: "message", message });
