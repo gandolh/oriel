@@ -1,0 +1,18 @@
+---
+paths:
+  - "server/src/**"
+  - "shared/src/**"
+---
+
+# The server (`server/src`, `shared/src`)
+
+- Read the `code-structure` skill and [architecture](../../corpus/wiki/architecture.md) before you add or
+  move a route or a module.
+- `server.ts` listens and `app.ts` builds; `config.ts` is the only reader of `process.env`. A feature is
+  `server/src/features/<name>/`, used through its `index.ts`; its routes are a `FastifyPluginAsyncZod`
+  taking its dependencies as options.
+- Every route declares its schemas, from `shared/` when the page imports them. No handler parses request
+  input. Errors are `{ code, message }`, thrown as `ApiError` and sent by `plugins/errors.ts`.
+- Tests build the app with `buildTestApp` (`server/src/testing/buildTestApp.ts`) and use `inject()`.
+- Oriel listens on loopback only and never opens a Rex listener of its own.
+- `npm run check:conventions` runs `check-structure` and dependency-cruiser over these folders.

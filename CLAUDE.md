@@ -9,8 +9,22 @@ browser on the same machine. A fork of lexlapax/rweb, being rewritten in TypeScr
 
 - `src/`, `build.zig`, `tools/`, `docs/`: upstream's Zig bridge and its notes, kept only as reference
   until the rewrite replaces them. Never build or extend them.
+- `shared/`, `server/`, `web/`: the TypeScript rewrite (`@oriel/shared`, `@oriel/server`, `@oriel/web`).
 - `design/logo/`: the logo's source grid and renders (sprite-gen pixel-draw).
 - `corpus/`: the wiki and the briefs.
+
+## Commands
+
+- `npm run dev`: the server on 7692 and Vite on 5190 (it proxies `/api`), beside the stable service and the
+  test container.
+- `npm run check`: typecheck, lint, format, conventions, tests; run once after the last change.
+  `npm run check:fast` is the typecheck and a lint of the changed files.
+- `npm run build`, then `npm start`: the built page served by the server on `ORIEL_PORT` (default 7690).
+- `npm run service:install`, `service:update`, `service:remove`: the stable systemd user service.
+- `npm run test:up`, `test:down`: a test build as a Docker container on 127.0.0.1:7691.
+- `npm run house-style:sync`: refreshes `vendor/house-style/`; never edit that copy by hand.
+
+The workspaces, ports and settings are in [corpus/wiki/architecture.md](corpus/wiki/architecture.md).
 
 ## Hard rules
 
