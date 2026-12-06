@@ -31,9 +31,19 @@ format and knip configs skip it.
 
 | Way | Port | How |
 | --- | --- | --- |
-| Stable | 7690 | A systemd user service, `oriel.service`, started after `rex.socket`. `npm run service:install` builds, writes the unit from `scripts/oriel.service` with the checkout's path filled in (into the user's systemd folder, so the path is never in the repo), reloads and enables it. `service:update` rebuilds and restarts; `service:remove` undoes it. |
+| Stable | 7690 | A systemd user service, `oriel.service`, started after `rex.socket`, running a release copied out of the checkout (below). `npm run service:install` builds, stages the release, writes the unit from `scripts/oriel.service` into the user's systemd folder, reloads and enables it. `service:update` does the same and restarts; `service:remove` stops it and deletes the unit and the releases. |
 | Test build | 7691 | A Docker container from the `Dockerfile` (build stage, then `node:24-slim` as uid 1000). `compose.yaml` publishes `127.0.0.1:7691` only, mounts Rex's socket folder at `/rex` and sets no restart policy. `npm run test:up` and `test:down`. |
 | Development | 7692, 5190 | `npm run dev`: the server on 7692 and Vite on 5190, which proxies `/api` to the server. Runs beside the other two. |
+
+### The stable release lives outside the checkout
+
+The stable service never runs the checkout's `dist/` folders: `npm run typecheck` (so every
+`check:fast`) rewrites `server/dist` with `tsc -b`, and `vite build` empties `web/dist`, so a crash or a
+reboot would start whatever was built last. Instead `service:install` and `service:update` build, copy
+the manifests, the lockfile, `.npmrc` and the three `dist/` folders (the Docker runtime stage's list)
+to `$XDG_DATA_HOME/oriel/app.next`, install production dependencies there with `npm ci`, and only then
+rename it to `app`, keeping the one before as `app.prev`. The unit names the Node binary that ran the
+script; after removing that Node version, run `service:update` again to point it at the current one.
 
 ## Settings
 

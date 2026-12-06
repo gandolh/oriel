@@ -5,7 +5,7 @@ After=rex.socket
 
 [Service]
 Type=simple
-WorkingDirectory=@CHECKOUT@
+WorkingDirectory=@APP@
 ExecStart=@NODE@ server/dist/server.js
 Environment=ORIEL_PORT=7690
 Restart=on-failure
