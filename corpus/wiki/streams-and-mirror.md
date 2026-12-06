@@ -47,7 +47,8 @@ again by the next `acquire`.
 - One `@xterm/headless` terminal per block, at the size of the latest `resize`. When the snapshot ends it reads
   `format` in vt form (every `extra_*`, paged with `max_bytes` 983,040 and `blob_read` by byte offset), writes it
   into a fresh terminal, then writes every program byte that arrived during the call (a duplicated line at
-  worst, never a lost escape sequence). Program bytes are written as bytes, so UTF-8 split across chunks works.
+  worst, never a lost escape sequence) and swaps it in at once, without waiting for those bytes to parse: a block
+  opened under steady output goes live without waiting for a pause. Program bytes are written as bytes, so UTF-8 split across chunks works.
 - **Epochs and positions.** Each seed starts a new epoch; `fresh()` (a new stream) also moves it. A position is the
   number of program bytes since the seed. `onOutput` delivers `{ epoch, position (where the data starts), data }`.
 - **Joining without a race.** `snapshot()` captures the epoch and position, then serialises inside a write

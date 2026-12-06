@@ -106,6 +106,32 @@ describe("seeding", () => {
     expect(snap?.position).toBe(0);
   });
 
+  it("goes live while output keeps flowing through the seed, with no gap", async () => {
+    const { mirror } = setup({ vt: "", vtDelayMs: 20 }, { openingBufferBytes: 256 * 1024 * 1024, quietMs: 60_000 });
+    let sent = 0;
+    let liveAt: number | null = null;
+    const started = Date.now();
+    mirror.resize(resize(), true);
+    const done = new Promise<void>((resolve) => {
+      const feed = (): void => {
+        mirror.bytes(buf(`L${sent}\r\n`));
+        sent += 1;
+        if (liveAt === null && mirror.getState() === "live") liveAt = sent;
+        const stop = liveAt !== null ? sent >= liveAt + 200 : Date.now() - started > 1500;
+        if (stop) resolve();
+        else setImmediate(feed);
+      };
+      feed();
+    });
+    await done;
+    expect(liveAt).not.toBeNull();
+    const snap = await mirror.snapshot();
+    const shown = await restore(snap?.data ?? "");
+    expect(shown.at(-1)).toBe(`L${sent - 1}`);
+    const numbers = shown.map((line) => Number(line.slice(1)));
+    numbers.forEach((n, i) => expect(n).toBe(numbers[0] + i));
+  });
+
   it("keeps a failed seed opening, holds output within its cap, and seeds on the next retry", async () => {
     const { mirror, script } = setup({ vtFail: true }, { openingBufferBytes: 16 });
     mirror.resize(resize(), true);

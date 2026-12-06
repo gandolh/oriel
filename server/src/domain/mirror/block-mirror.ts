@@ -157,10 +157,7 @@ export class BlockMirror {
     if (this.seeding) {
       this.pending.push({ kind: "resize", cols: message.cols, rows: message.rows });
     } else if (this.emulator && this.state === "live") {
-      const { term } = this.emulator;
-      term.write("", () => {
-        if (this.emulator?.term === term) term.resize(message.cols, message.rows);
-      });
+      this.resizeInOrder(this.emulator.term, message.cols, message.rows);
       this.arm("check");
     }
   }
@@ -286,23 +283,16 @@ export class BlockMirror {
     if (stale()) return;
     const fresh = this.createEmulator();
     await write(fresh.term, redraw);
-    while (this.pending.length > 0) {
-      if (stale()) {
-        this.retire(fresh);
-        return;
-      }
-      const ops = this.pending;
-      this.pending = [];
-      this.pendingBytes = 0;
-      for (const op of ops) {
-        if (op.kind === "bytes") fresh.term.write(op.data);
-        else fresh.term.resize(op.cols, op.rows);
-      }
-      await write(fresh.term, "");
-    }
     if (stale()) {
       this.retire(fresh);
       return;
+    }
+    const ops = this.pending;
+    this.pending = [];
+    this.pendingBytes = 0;
+    for (const op of ops) {
+      if (op.kind === "bytes") fresh.term.write(op.data);
+      else this.resizeInOrder(fresh.term, op.cols, op.rows);
     }
     const old = this.emulator;
     this.emulator = fresh;
@@ -318,6 +308,12 @@ export class BlockMirror {
     for (const listener of [...this.redrawListeners]) this.notify(() => listener(this.epoch));
     if (armsCheck) this.arm("check");
     else if (verifyAfter) this.arm("verify");
+  }
+
+  private resizeInOrder(term: HeadlessTerminal, cols: number, rows: number): void {
+    term.write("", () => {
+      if (this.emulator?.term === term) term.resize(cols, rows);
+    });
   }
 
   private createEmulator(): Emulator {
