@@ -48,8 +48,13 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<Respon
 
 export async function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
   const res = await apiFetch("/api/health", { signal });
-  if (!res.ok) throw new Error(`The server answered ${res.status}`);
-  return healthResponseSchema.parse(await res.json());
+  if (!res.ok)
+    throw new Error(
+      `Oriel answered with an error (${res.status}). Reload the page; if it keeps failing, restart Oriel.`,
+    );
+  const parsed = healthResponseSchema.safeParse(await res.json());
+  if (!parsed.success) throw new Error("Oriel's answer doesn't match this page. Reload to get the current page.");
+  return parsed.data;
 }
 
 export async function exchangeCode(code: string): Promise<boolean> {
