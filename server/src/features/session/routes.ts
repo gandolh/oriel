@@ -24,9 +24,7 @@ export const sessionRoutes: FastifyPluginAsyncZod<SessionRoutesOptions> = async 
   );
 
   app.get("/api/session", { schema: { response: { 200: sessionResponseSchema } } }, async (request) => ({
-    signedIn:
-      credentials.cookieMatches(request.headers.cookie) &&
-      credentials.keyMatches(headerValue(request.headers[KEY_HEADER])),
+    signedIn: credentials.signedIn(request.headers.cookie, headerValue(request.headers[KEY_HEADER])),
   }));
 
   app.delete("/api/session", { schema: { response: { 204: z.undefined() } } }, async (_request, reply) => {

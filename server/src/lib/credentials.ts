@@ -33,8 +33,7 @@ export function proofAddress(localAddress: string | undefined): string {
 export interface Credentials {
   readonly cookieName: string;
   redeemCode(code: string, nowSeconds?: number): boolean;
-  cookieMatches(cookieHeader: string | undefined): boolean;
-  keyMatches(keyHeader: string | undefined): boolean;
+  signedIn(cookieHeader: string | undefined, key: string | undefined): boolean;
   keyFromProtocols(protocolHeader: string | undefined): string | undefined;
   proofFor(challenge: string | undefined, localAddress: string | undefined): string | undefined;
   readonly key: string;
@@ -48,6 +47,16 @@ export function createCredentials(secret: string, publicPort: number): Credentia
   const key = mac(secret, KEY_LABEL, "");
   const attributes = "Path=/; HttpOnly; SameSite=Strict";
   const seen = new Map<string, number>();
+  const cookieMatches = (header: string | undefined) => {
+    if (header === undefined) return false;
+    let found = false;
+    for (const part of header.split(";")) {
+      const eq = part.indexOf("=");
+      if (eq < 0 || part.slice(0, eq).trim() !== cookieName) continue;
+      if (sameValue(part.slice(eq + 1).trim(), cookieValue)) found = true;
+    }
+    return found;
+  };
   return {
     cookieName,
     key,
@@ -66,17 +75,7 @@ export function createCredentials(secret: string, publicPort: number): Credentia
       seen.set(nonce, expiry);
       return true;
     },
-    cookieMatches(header) {
-      if (header === undefined) return false;
-      let found = false;
-      for (const part of header.split(";")) {
-        const eq = part.indexOf("=");
-        if (eq < 0 || part.slice(0, eq).trim() !== cookieName) continue;
-        if (sameValue(part.slice(eq + 1).trim(), cookieValue)) found = true;
-      }
-      return found;
-    },
-    keyMatches: (given) => given !== undefined && sameValue(given, key),
+    signedIn: (cookieHeader, given) => cookieMatches(cookieHeader) && given !== undefined && sameValue(given, key),
     keyFromProtocols(header) {
       if (header === undefined) return undefined;
       for (const entry of header.split(",")) {

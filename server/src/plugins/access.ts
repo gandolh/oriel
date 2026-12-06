@@ -60,10 +60,10 @@ export const accessPlugin = fp<AccessOptions>(
         (route === SESSION_PATH && (readsOnly(method) || method === "POST")) ||
         (route === HEALTH_PATH && readsOnly(method));
       if (open) return;
-      const key = upgrading
-        ? (headerValue(headers[KEY_HEADER]) ?? credentials.keyFromProtocols(headers["sec-websocket-protocol"]))
-        : headerValue(headers[KEY_HEADER]);
-      if (credentials.cookieMatches(headers.cookie) && credentials.keyMatches(key)) return;
+      const key =
+        headerValue(headers[KEY_HEADER]) ??
+        (upgrading ? credentials.keyFromProtocols(headers["sec-websocket-protocol"]) : undefined);
+      if (credentials.signedIn(headers.cookie, key)) return;
       throw new ApiError("unauthorized", "Sign in with the link that npm run link prints");
     });
   },
