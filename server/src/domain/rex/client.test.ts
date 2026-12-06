@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeError, FakeRex, WithSeq } from "../../testing/fake-rex.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { RexClient, type ResetInfo } from "./client.js";
-import { RexDisconnected, RexError } from "./errors.js";
+import { RexCallNotSent, RexCallOutcomeUnknown, RexDisconnected, RexError } from "./errors.js";
 import type { RexEvent, RexLogger } from "./types.js";
 
 let fake: FakeRex;
@@ -121,15 +121,35 @@ describe("calls", () => {
     const pending = c.call("session.create", {}).catch((e: unknown) => e);
     await waitFor(() => fake.requests.length === 1, "the request");
     fake.drop();
-    expect(await pending).toBeInstanceOf(RexDisconnected);
+    const err = await pending;
+    expect(err).toBeInstanceOf(RexCallOutcomeUnknown);
+    expect(err).toBeInstanceOf(RexDisconnected);
     await waitFor(() => c.getStatus().state === "ready", "ready again");
     expect(fake.requests.filter((r) => r.method === "session.create")).toHaveLength(1);
+  });
+
+  it("fails a call in flight when the client is closed, as one Rex may have run", async () => {
+    const c = await ready();
+    fake.on("session.create", () => new Promise(() => undefined));
+    const pending = c.call("session.create", {}).catch((e: unknown) => e);
+    await waitFor(() => fake.requests.length === 1, "the request");
+    c.close();
+    expect(await pending).toBeInstanceOf(RexCallOutcomeUnknown);
   });
 
   it("fails a call made while the connection is down", async () => {
     await fake.reserve();
     const c = makeClient();
-    await expect(c.call("session.list")).rejects.toBeInstanceOf(RexDisconnected);
+    const err = await c.call("session.list").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RexCallNotSent);
+    expect(err).toBeInstanceOf(RexDisconnected);
+  });
+
+  it("fails a call made after the client is closed without sending it", async () => {
+    const c = await ready();
+    c.close();
+    await expect(c.call("session.list")).rejects.toBeInstanceOf(RexCallNotSent);
+    expect(fake.requests).toHaveLength(0);
   });
 });
 

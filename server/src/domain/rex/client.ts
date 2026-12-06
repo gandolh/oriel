@@ -2,7 +2,7 @@ import WebSocket from "ws";
 import { backoffDelayMs } from "../../lib/backoff.js";
 import { createIdMaker } from "../../lib/ids.js";
 import { messageBytes } from "../../lib/message-size.js";
-import { RexDisconnected, RexError } from "./errors.js";
+import { RexCallNotSent, RexCallOutcomeUnknown, RexError } from "./errors.js";
 import {
   CONTROL_PROTOCOL,
   eventMessageSchema,
@@ -139,7 +139,7 @@ export class RexClient {
     this.clearTimers();
     const socket = this.socket;
     this.socket = null;
-    this.failPending(new RexDisconnected("The Rex client was closed."));
+    this.failPending(new RexCallOutcomeUnknown("The Rex client was closed."));
     this.held = [];
     if (socket) {
       socket.removeAllListeners();
@@ -164,7 +164,7 @@ export class RexClient {
   request(method: string, payload: unknown = undefined, options: CallOptions = {}): Promise<RexResponse> {
     const socket = this.socket;
     if (this.status.state !== "ready" || !socket || socket.readyState !== WebSocket.OPEN) {
-      return Promise.reject(new RexDisconnected());
+      return Promise.reject(new RexCallNotSent());
     }
     const id = this.nextId();
     const text = JSON.stringify({ type: "request", id, method, payload });
@@ -182,7 +182,7 @@ export class RexClient {
       if (options.state) this.statePending += 1;
       this.log.debug(`call ${method} (${id})`);
       socket.send(text, (err) => {
-        if (err) this.settle(id)?.reject(new RexDisconnected(err.message));
+        if (err) this.settle(id)?.reject(new RexCallOutcomeUnknown(err.message));
       });
     });
   }
@@ -405,7 +405,7 @@ export class RexClient {
 
   private onSocketClosed(code: number, reason: string, welcomed: boolean, failed: string | null): void {
     this.clearTimers();
-    this.failPending(new RexDisconnected());
+    this.failPending(new RexCallOutcomeUnknown());
     this.held = [];
     if (isIncompatibleClose(code, reason)) {
       this.log.error(`Rex refused this client: ${reason}`);

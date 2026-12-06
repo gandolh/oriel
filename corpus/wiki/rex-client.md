@@ -20,7 +20,9 @@ Code: `server/src/domain/rex/` (`client.ts`, `sessions.ts`, `types.ts`, `errors.
   `callBlock(sessionId, blockId, method, args)` calls `com.superlogical.terminal.<method>`. Failures:
   `RexError` (Rex's `code`, `message`, `status`; also local `timeout` 504 and `request_too_large` 413, the latter
   without sending, since Rex closes the connection with 1009 on an oversized request) and `RexDisconnected`
-  (not connected, or the connection dropped while the call was in flight).
+  in one of two kinds: `RexCallNotSent` (the client was closed or not ready when the call was made, so Rex never
+  saw it) and `RexCallOutcomeUnknown` (the send failed, or the connection dropped or the client was closed with
+  the call in flight, so Rex may have run it).
 - **Never retried.** Rex may have run a call whose response was lost, so a dropped call fails and the caller
   decides after reading state.
 - **Events.** `onEvent` gets `{ seq, sessionId, type, payload }`; a `session_event` is unwrapped into its session

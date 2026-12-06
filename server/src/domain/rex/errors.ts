@@ -16,3 +16,17 @@ export class RexDisconnected extends Error {
     this.name = "RexDisconnected";
   }
 }
+
+export class RexCallNotSent extends RexDisconnected {
+  constructor(message?: string) {
+    super(message);
+    this.name = "RexCallNotSent";
+  }
+}
+
+export class RexCallOutcomeUnknown extends RexDisconnected {
+  constructor(message?: string) {
+    super(message);
+    this.name = "RexCallOutcomeUnknown";
+  }
+}
