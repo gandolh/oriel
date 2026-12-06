@@ -1,5 +1,5 @@
 ---
-summary: What Oriel took from upstream rweb (lexlapax/rweb 0.5.0, a Zig bridge, MIT) and how the fork was cleaned on 2026-12-06. The safety scan's findings (nothing shady; one daily call to GitHub's release API; vendored browser files identical to npm), what was removed (agent rules, repostate, hooks, packaging, release tooling, review records), what stays as reference until the rewrite replaces it (src/ Zig, docs/ technical notes), and which upstream file to read for which question.
+summary: What Oriel took from upstream rweb (lexlapax/rweb 0.5.0, a Zig bridge, MIT) and how the fork was cleaned on 2026-12-06. The safety scan's findings (nothing shady; one daily call to GitHub's release API; vendored browser files identical to npm), what was removed (agent rules, repostate, hooks, packaging, release tooling, review records), the Zig bridge, browser code and notes removed on 2026-12-06 and kept in the git tag upstream-reference, and which file in that tag answers which question.
 updated: 2026-12-06
 ---
 
@@ -26,19 +26,23 @@ skill), the `repostate` agent tool and the git hooks that called it, the private
 issue templates, packaging (Homebrew, AUR, winget), service files, release and upstream-check scripts,
 the changelog, and the review, audit and feedback records.
 
-## Kept as reference, until replaced
+## Kept in the `upstream-reference` tag
 
-| Question | Read |
+The Zig bridge (`src/`), its browser code (`upstream-reference:src/bridge/web/`), its notes (`docs/`), build files and
+tools were deleted on 2026-12-06, on the owner's word, before brief 13 would have done it. The annotated
+tag `upstream-reference` marks the last commit that has them. Read a file with
+`git show upstream-reference:<path>`, list them with `git ls-tree -r --name-only upstream-reference`.
+
+| Question | File in the tag |
 | --- | --- |
-| How did upstream connect to Rex, attach, open streams, reconnect? | `src/rex/control.zig`, `api.zig`, `data.zig`, `ws.zig` |
-| How are rex1 messages split out of a stream? | `src/rex/rex1.zig`, `wire.zig` |
-| How did the libghostty mirror decode and redraw? | `src/rex/mirror.zig`, `docs/phase0-result.md` |
-| What did upstream's fake Rex server do in tests? | `src/rex/fake.zig` |
-| What did the browser protocol look like? | `src/bridge/protocol.zig`, `src/bridge/hub.zig` |
-| How did the desktop view draw split windows? | `docs/split-layout.md`, `src/bridge/web/app.js` |
-| What were the request checks (Host, Origin, token)? | `docs/architecture.md`, `src/bridge/access.zig` |
-| What did upstream research about Rex and other clients? | `docs/rex-web-research.md`, `docs/design-research.md` |
+| How did upstream connect to Rex, attach, open streams, reconnect? | `upstream-reference:src/rex/control.zig`, `api.zig`, `data.zig`, `ws.zig` |
+| How are rex1 messages split out of a stream? | `upstream-reference:src/rex/rex1.zig`, `wire.zig` |
+| How did the libghostty mirror decode and redraw? | `upstream-reference:src/rex/mirror.zig`, `upstream-reference:docs/phase0-result.md` |
+| What did upstream's fake Rex server do in tests? | `upstream-reference:src/rex/fake.zig` |
+| What did the browser protocol look like? | `upstream-reference:src/bridge/protocol.zig`, `upstream-reference:src/bridge/hub.zig` |
+| How did the page map browser keys to Rex's `client.key`? | `upstream-reference:src/bridge/web/keys.js` |
+| How did the desktop view draw split windows? | `upstream-reference:docs/split-layout.md`, `upstream-reference:src/bridge/web/app.js` |
+| What were the request checks (Host, Origin, token)? | `upstream-reference:docs/architecture.md`, `upstream-reference:src/bridge/access.zig` |
+| What did upstream research about Rex and other clients? | `upstream-reference:docs/rex-web-research.md`, `upstream-reference:docs/design-research.md` |
 
-Upstream's choices that Oriel drops are listed in [overview.md](overview.md). The last brief of the
-rewrite deletes `src/`, `build.zig`, `tools/` and `docs/`, after folding anything still useful into
-this wiki.
+Upstream's choices that Oriel drops are listed in [overview.md](overview.md).

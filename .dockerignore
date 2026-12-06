@@ -7,14 +7,5 @@
 .env.*
 
 .git
-.zig-cache
-zig-out
 corpus
 design
-docs
-src
-tools
-tests
-assets
-build.zig
-build.zig.zon

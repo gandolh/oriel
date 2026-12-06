@@ -1,5 +1,5 @@
 ---
-summary: Where Oriel stands, as of 2026-12-06. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, viewers, page shell, terminal, splits, management, status, themes, removing upstream's Zig), and which are written; nothing waits on the owner.
+summary: Where Oriel stands, as of 2026-12-06. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, viewers, page shell, terminal, splits, management, status, themes, README), and which are written; nothing waits on the owner.
 updated: 2026-12-06
 ---
 
@@ -43,7 +43,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 10 | Managing sessions, tabs and panes; the session picker | later |
 | 11 | Status: working / waiting / done on sessions and tabs | later |
 | 12 | Themes: Rex's colours, theme picker, tab position | later |
-| 13 | Remove upstream's Zig and docs; README for Oriel | later |
+| 13 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
 
 Reordered on 2026-12-06: the Rex client is split in two; Access comes before anything that puts Rex
 behind a route the browser reaches, since every `service:update` puts the stable service on 7690 in

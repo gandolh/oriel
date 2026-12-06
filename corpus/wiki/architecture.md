@@ -24,8 +24,8 @@ follows the estate's code-structure and base-ui skills.
 `npm run house-style:sync`; never edit it. `npm run check` runs typecheck, lint, format, the convention
 checks (knip, dependency-cruiser, check-base-ui, check-structure) and the tests.
 
-Upstream's Zig bridge (`src/`, `tools/`, `docs/`, `tests/`) stays as reference until brief 13; the lint,
-format and knip configs skip it.
+Upstream's Zig bridge was removed on 2026-12-06; the tag `upstream-reference` keeps it
+([upstream.md](upstream.md)).
 
 ## Three ways to run it
 

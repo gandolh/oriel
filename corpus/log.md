@@ -87,3 +87,9 @@ Oriel is served at `oriel.localhost:<port>`: a Host check (421, a 308 for page l
 cookie traded for the token in the link's fragment, a gate on every `/api` route but the exchange and health,
 the security headers with a hashed inline script, `npm run link`, and a secret file (`0600`, made at first
 start). The test container keeps its own secret on a volume. See wiki/access.md.
+
+## [2026-12-06] maintenance | Upstream's Zig bridge removed
+On the owner's word, ahead of brief 13: `src/`, `docs/`, `tools/`, `tests/`, `assets/`, `build.zig`,
+`build.zig.zon` and the binary's `THIRD-PARTY-NOTICES.md` are deleted, and their entries leave the ignore
+lists and lint configs. The annotated tag `upstream-reference` marks the last commit that has them; read
+with `git show upstream-reference:<path>`. Brief 13 is now only the README. See wiki/upstream.md.

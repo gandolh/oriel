@@ -7,6 +7,6 @@ export default [
     tailwind: { css: "web/src/styles/index.css", order: true },
     server: "server/src",
     console: ["server/src/server.ts"],
-    ignores: ["src/**", "tools/**", "docs/**", "tests/**", "assets/**", "design/**", "corpus/**"],
+    ignores: ["design/**", "corpus/**"],
   }),
 ];

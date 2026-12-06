@@ -7,9 +7,10 @@ browser on the same machine. A fork of lexlapax/rweb, being rewritten in TypeScr
 
 ## Where things are
 
-- `src/`, `build.zig`, `tools/`, `docs/`: upstream's Zig bridge and its notes, kept only as reference
-  until the rewrite replaces them. Never build or extend them.
-- `shared/`, `server/`, `web/`: the TypeScript rewrite (`@oriel/shared`, `@oriel/server`, `@oriel/web`).
+- `shared/`, `server/`, `web/`: the TypeScript code (`@oriel/shared`, `@oriel/server`, `@oriel/web`).
+- Upstream's Zig bridge, its browser code and notes were removed on 2026-12-06; the git tag
+  `upstream-reference` keeps them (`git show upstream-reference:<path>`, see
+  [corpus/wiki/upstream.md](corpus/wiki/upstream.md)).
 - `design/logo/`: the logo's source grid and renders (sprite-gen pixel-draw).
 - `corpus/`: the wiki and the briefs.
 

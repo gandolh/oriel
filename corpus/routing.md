@@ -32,8 +32,8 @@ Read by the `orchestrate` skill at the start of a work request.
 | Always READ | Always SKIP | Load SKILL |
 |---|---|---|
 | [index.md](index.md) | `node_modules/`, `dist/` | `corpus-flow` for any capture or completion |
-| [wiki/status.md](wiki/status.md) | `src/`, `build.zig`, `tools/` (upstream Zig, reference only) | `plan-split-dispatch` for 3 or more independent chunks |
-| [wiki/decisions.md](wiki/decisions.md) | `docs/` unless a brief names a page | `base-ui` for any page component |
+| [wiki/status.md](wiki/status.md) | `vendor/`, `web/vendor/` (vendored, never edited) | `plan-split-dispatch` for 3 or more independent chunks |
+| [wiki/decisions.md](wiki/decisions.md) | the `upstream-reference` tag unless a brief names a file | `base-ui` for any page component |
 | [wiki/glossary.md](wiki/glossary.md) | `briefs/` and `todos/` wholesale | `code-structure` for any server route |
 | [wiki/rex-api.md](wiki/rex-api.md) before touching the Rex client | | `grill-me` before a new subsystem |
 
