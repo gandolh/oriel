@@ -26,15 +26,9 @@ function parse(text: string): { response: RawResponse; complete: boolean } | nul
   };
 }
 
-export function rawRequest(
-  port: number,
-  requestLine: string,
-  headers: Record<string, string>,
-  body = "",
-): Promise<RawResponse> {
+export function rawRequest(port: number, requestLine: string, headers: Record<string, string>): Promise<RawResponse> {
   const lines = [requestLine, ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`)];
-  if (body !== "") lines.push(`content-length: ${Buffer.byteLength(body)}`);
-  const bytes = `${lines.join("\r\n")}${HEAD_END}${body}`;
+  const bytes = `${lines.join("\r\n")}${HEAD_END}`;
   return new Promise((resolve, reject) => {
     const socket = connect({ host: "127.0.0.1", port });
     let text = "";

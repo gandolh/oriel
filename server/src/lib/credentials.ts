@@ -29,7 +29,7 @@ export function proofAddress(localAddress: string | undefined): string {
 
 export interface Credentials {
   readonly cookieName: string;
-  redeemCode(code: string, nowSeconds?: number): boolean;
+  redeemCode(code: string): boolean;
   signedIn(cookieHeader: string | undefined, key: string | undefined): boolean;
   keyFromProtocols(protocolHeader: string | undefined): string | undefined;
   proofFor(challenge: string | undefined, localAddress: string | undefined): string | undefined;
@@ -57,7 +57,8 @@ export function createCredentials(secret: string, publicPort: number): Credentia
   return {
     cookieName,
     key,
-    redeemCode(code, nowSeconds = Math.floor(Date.now() / 1000)) {
+    redeemCode(code) {
+      const nowSeconds = Math.floor(Date.now() / 1000);
       const parts = code.split(".");
       const [payload, given] = parts;
       if (parts.length !== 2 || payload === undefined || given === undefined) return false;

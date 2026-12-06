@@ -20,3 +20,13 @@ export function codeFor(nowSeconds?: number): string {
 export function ownerHeaders(extra: Record<string, string> = {}): Record<string, string> {
   return pageHeaders({ cookie: OWNER_COOKIE, [KEY_HEADER]: OWNER_KEY, origin: TEST_ORIGIN, ...extra });
 }
+
+export function cookieOnlyHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const { [KEY_HEADER]: _key, ...headers } = ownerHeaders(extra);
+  return headers;
+}
+
+export function keyOnlyHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const { cookie: _cookie, ...headers } = ownerHeaders(extra);
+  return headers;
+}

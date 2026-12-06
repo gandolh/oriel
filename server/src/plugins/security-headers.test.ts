@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { pageHeaders } from "../testing/access.js";
 import { buildTestApp } from "../testing/buildTestApp.js";
+import { expectSecurityHeaders } from "../testing/expectSecurityHeaders.js";
 import { contentSecurityPolicy, inlineScriptHashes } from "./security-headers.js";
 
 const folders: string[] = [];
@@ -37,11 +38,7 @@ describe("the security headers", () => {
         await app.inject({ method: "GET", url: "/x", headers: { host: "127.0.0.1:7690" } }),
       ];
       expect(replies.map((reply) => reply.statusCode)).toEqual([200, 200, 401, 421, 308]);
-      for (const reply of replies) {
-        expect(reply.headers["referrer-policy"]).toBe("no-referrer");
-        expect(reply.headers["x-content-type-options"]).toBe("nosniff");
-        expect(reply.headers["content-security-policy"]).toBe(policy);
-      }
+      for (const reply of replies) expectSecurityHeaders(reply.headers, policy);
       expect(policy).toBe(
         `default-src 'self'; script-src 'self' ${hash.join(" ")}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
       );

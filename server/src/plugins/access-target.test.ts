@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ownerHeaders } from "../testing/access.js";
 import { TEST_HOST, TEST_ORIGIN, TEST_PORT } from "../testing/buildTestApp.js";
+import { expectSecurityHeaders } from "../testing/expectSecurityHeaders.js";
 import { listenTestApp, type ListeningApp } from "../testing/listenTestApp.js";
 import { rawRequest } from "../testing/rawRequest.js";
 
@@ -76,9 +78,7 @@ describe("the request target, over a real socket", () => {
       const res = await send("GET", target);
       expect(res.status).toBe(400);
       expect(JSON.parse(res.body)).toMatchObject({ code: "bad_request" });
-      expect(res.headers["referrer-policy"]).toBe("no-referrer");
-      expect(res.headers["x-content-type-options"]).toBe("nosniff");
-      expect(res.headers["content-security-policy"]).toContain("default-src 'self'");
+      expectSecurityHeaders(res.headers);
     }
   });
 
@@ -94,37 +94,31 @@ describe("the request target, over a real socket", () => {
     const res = await rawRequest(oriel.port, "GET / HTTP/1.1", {});
     expect(res.status).toBe(421);
     expect(JSON.parse(res.body)).toMatchObject({ code: "misdirected" });
-    expect(res.headers["referrer-policy"]).toBe("no-referrer");
-    expect(res.headers["x-content-type-options"]).toBe("nosniff");
-    expect(res.headers["content-security-policy"]).toContain("default-src 'self'");
+    expectSecurityHeaders(res.headers);
   });
 
   it("answers a request the HTTP parser refuses with 400, the error body and the security headers", async () => {
     const res = await rawRequest(oriel.port, "GET \\x HTTP/1.1", { host: TEST_HOST });
     expect(res.status).toBe(400);
     expect(JSON.parse(res.body)).toEqual({ code: "bad_request", message: "Oriel could not read the request" });
-    expect(res.headers["referrer-policy"]).toBe("no-referrer");
-    expect(res.headers["x-content-type-options"]).toBe("nosniff");
-    expect(res.headers["content-security-policy"]).toContain("default-src 'self'");
+    expectSecurityHeaders(res.headers);
   });
 
   it("still serves the page for a client route and for a path that only starts like the API", async () => {
-    const signedIn = { cookie: oriel.cookie, "x-oriel-key": oriel.key };
-    expect((await send("GET", "/some/route", signedIn)).status).toBe(200);
-    expect((await send("GET", "/apple", signedIn)).status).toBe(200);
+    expect((await send("GET", "/some/route", ownerHeaders())).status).toBe(200);
+    expect((await send("GET", "/apple", ownerHeaders())).status).toBe(200);
   });
 
   it("answers an unknown API path spelled with escapes with a 404 body for a signed-in browser", async () => {
-    const signedIn = { cookie: oriel.cookie, "x-oriel-key": oriel.key };
     for (const target of ["/%61pi/nothing", "/api/nothing", "/%41PI/nothing"]) {
-      const res = await send("GET", target, signedIn);
+      const res = await send("GET", target, ownerHeaders());
       expect({ target, status: res.status }).toEqual({ target, status: 404 });
       expect(JSON.parse(res.body)).toMatchObject({ code: "not_found" });
     }
   });
 
   it("serves the same targets with the cookie, so the refusals above are the gate's", async () => {
-    const cookie = { cookie: oriel.cookie, "x-oriel-key": oriel.key };
+    const cookie = ownerHeaders();
     const plain = await send("GET", "/api/private", cookie);
     expect(plain.status).toBe(200);
     expect(JSON.parse(plain.body)).toEqual({ secret: "data" });

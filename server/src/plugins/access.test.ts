@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { KEY_HEADER, KEY_PROTOCOL_PREFIX } from "@oriel/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { OWNER_KEY, ownerHeaders, pageHeaders } from "../testing/access.js";
+import { cookieOnlyHeaders, keyOnlyHeaders, OWNER_KEY, ownerHeaders, pageHeaders } from "../testing/access.js";
 import { buildTestApp, TEST_ORIGIN, TEST_PORT } from "../testing/buildTestApp.js";
 
 let app: FastifyInstance;
@@ -98,8 +98,7 @@ describe("the Origin check", () => {
 
   it("takes the key from a protocol entry on an upgrade, with the cookie", async () => {
     const upgrade = { connection: "Upgrade", upgrade: "websocket" };
-    const headers = ownerHeaders(upgrade);
-    delete headers[KEY_HEADER];
+    const headers = cookieOnlyHeaders(upgrade);
     const entry = `${KEY_PROTOCOL_PREFIX}${OWNER_KEY}`;
     const withEntry: Record<string, string> = { ...headers, "sec-websocket-protocol": `other, ${entry}` };
     expect((await get("/api/private", withEntry)).statusCode).toBe(200);
@@ -111,8 +110,7 @@ describe("the Origin check", () => {
   });
 
   it("ignores the protocol entry on a request that is not an upgrade", async () => {
-    const headers = ownerHeaders({ "sec-websocket-protocol": `${KEY_PROTOCOL_PREFIX}${OWNER_KEY}` });
-    delete headers[KEY_HEADER];
+    const headers = cookieOnlyHeaders({ "sec-websocket-protocol": `${KEY_PROTOCOL_PREFIX}${OWNER_KEY}` });
     expect((await get("/api/private", headers)).statusCode).toBe(401);
   });
 
@@ -138,19 +136,14 @@ describe("the gate", () => {
   });
 
   it("needs the key as well as the cookie", async () => {
-    const cookieOnly = ownerHeaders();
-    delete cookieOnly[KEY_HEADER];
-    expect((await get("/api/private", cookieOnly)).statusCode).toBe(401);
-    const keyOnly = ownerHeaders();
-    delete keyOnly.cookie;
-    expect((await get("/api/private", keyOnly)).statusCode).toBe(401);
+    expect((await get("/api/private", cookieOnlyHeaders())).statusCode).toBe(401);
+    expect((await get("/api/private", keyOnlyHeaders())).statusCode).toBe(401);
     expect((await get("/api/private", ownerHeaders({ [KEY_HEADER]: "wrong" }))).statusCode).toBe(401);
     expect((await get("/api/private", ownerHeaders())).statusCode).toBe(200);
   });
 
   it("refuses a state-changing request with the cookie only", async () => {
-    const headers = ownerHeaders();
-    delete headers[KEY_HEADER];
+    const headers = cookieOnlyHeaders();
     expect((await app.inject({ method: "POST", url: "/api/private", headers })).statusCode).toBe(401);
   });
 

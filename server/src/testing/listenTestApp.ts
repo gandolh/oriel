@@ -5,16 +5,11 @@ import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../app.js";
 import { RexClient } from "../domain/rex/index.js";
-import { createCredentials } from "../lib/credentials.js";
-import { loadSecret } from "../lib/secret.js";
 import { listenOnHosts, type Bind, type Binders } from "../listen.js";
-import { TEST_PORT, TEST_VERSION } from "./buildTestApp.js";
+import { TEST_PORT, TEST_SECRET, TEST_VERSION } from "./buildTestApp.js";
 
 export interface ListeningApp {
-  app: FastifyInstance;
   port: number;
-  cookie: string;
-  key: string;
   secretFile: string;
   close(): Promise<void>;
 }
@@ -67,25 +62,20 @@ export async function listenTestApp(
 ): Promise<ListeningApp> {
   const folder = mkdtempSync(join(tmpdir(), "oriel-listen-"));
   const secretFile = join(folder, "secret");
-  const secret = loadSecret(secretFile);
+  writeFileSync(secretFile, TEST_SECRET, { mode: 0o600 });
   const webDist = join(folder, "web-dist");
   mkdirSync(webDist);
   writeFileSync(join(webDist, "index.html"), "<!doctype html><title>Oriel</title>");
-  const publicPort = options.port ?? TEST_PORT;
   const app = await buildApp({
-    config: { version: TEST_VERSION, publicPort },
-    secret,
+    config: { version: TEST_VERSION, publicPort: options.port ?? TEST_PORT },
+    secret: TEST_SECRET,
     webDist,
     rex: new RexClient({ socketPath: join(folder, "rex.sock"), version: TEST_VERSION }),
   });
   addRoutes?.(app);
   const port = await listenOnHosts(app, options.hosts ?? ["127.0.0.1"], options.port ?? 0, testBinders(app));
-  const credentials = createCredentials(secret, publicPort);
   return {
-    app,
     port,
-    cookie: credentials.signInCookie().split(";")[0] ?? "",
-    key: credentials.key,
     secretFile,
     async close() {
       await app.close();
