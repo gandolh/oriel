@@ -51,8 +51,53 @@ describe("useHealth", () => {
     await advance(0);
     expect(calls).toBe(1);
     setVisibility("hidden");
+    expect(vi.getTimerCount()).toBe(0);
     await advance(30_000);
     expect(calls).toBe(1);
+    setVisibility("visible");
+    await advance(0);
+    expect(calls).toBe(2);
+    await advance(10_000);
+    expect(calls).toBe(3);
+  });
+
+  it("waits for an answer slower than 10 seconds, then asks again 10 seconds after it", async () => {
+    let delay = 15_000;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        return Response.json({ ok: true, version: "1.0.0", rex: { state: rex } });
+      }),
+    );
+    const { result } = renderHook(() => useHealth());
+    await advance(10_000);
+    expect(calls).toBe(1);
+    expect(result.current).toEqual({ status: "loading" });
+    await advance(5_000);
+    expect(result.current).toEqual({ status: "ok", version: "1.0.0", rex: "connecting" });
+    delay = 0;
+    await advance(9_999);
+    expect(calls).toBe(1);
+    await advance(1);
+    expect(calls).toBe(2);
+  });
+
+  it("schedules nothing for an answer that arrives in a hidden tab, and asks once it is visible", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+        return Response.json({ ok: true, version: "1.0.0", rex: { state: rex } });
+      }),
+    );
+    renderHook(() => useHealth());
+    setVisibility("hidden");
+    await advance(1_000);
+    expect(calls).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
     setVisibility("visible");
     await advance(0);
     expect(calls).toBe(2);

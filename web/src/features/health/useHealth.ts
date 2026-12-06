@@ -13,34 +13,36 @@ const POLL_MS = 10_000;
 export function useHealth(): HealthState {
   const [state, setState] = useState<HealthState>({ status: "loading" });
   useEffect(() => {
-    let controller: AbortController | undefined;
+    let pending: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const check = () => {
-      controller?.abort();
+      clearTimeout(timer);
       const current = new AbortController();
-      controller = current;
+      pending = current;
+      const settle = (next: HealthState) => {
+        if (current.signal.aborted) return;
+        pending = undefined;
+        setState(next);
+        if (document.visibilityState !== "hidden") timer = setTimeout(check, POLL_MS);
+      };
       getHealth(current.signal).then(
-        (health) => {
-          if (!current.signal.aborted) setState({ status: "ok", version: health.version, rex: health.rex.state });
-        },
+        (health) => settle({ status: "ok", version: health.version, rex: health.rex.state }),
         (error: unknown) => {
-          if (current.signal.aborted) return;
           const message = error instanceof Error && !(error instanceof TypeError) ? error.message : UNREACHABLE;
-          setState({ status: "down", message });
+          settle({ status: "down", message });
         },
       );
     };
     const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") check();
+      if (document.visibilityState === "hidden") clearTimeout(timer);
+      else if (pending === undefined) check();
     };
     check();
-    const timer = setInterval(() => {
-      if (document.visibilityState !== "hidden") check();
-    }, POLL_MS);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      controller?.abort();
+      pending?.abort();
     };
   }, []);
   return state;

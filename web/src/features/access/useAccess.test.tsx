@@ -30,6 +30,11 @@ function fakeServer() {
   });
 }
 
+function setVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
 async function load(hash = "") {
   window.history.replaceState(null, "", `/${hash}`);
   vi.resetModules();
@@ -44,6 +49,7 @@ describe("useAccess", () => {
     keysSent = [];
     down = false;
     sessionChecks = 0;
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
     window.localStorage.clear();
     vi.stubGlobal("fetch", fakeServer());
   });
@@ -73,6 +79,33 @@ describe("useAccess", () => {
     expect(result.current).toBe("signed-out");
     await advance(30_000);
     expect(sessionChecks).toBe(3);
+  });
+
+  it("pauses the retry in a hidden tab and retries as soon as the tab is visible again", async () => {
+    vi.useFakeTimers();
+    down = true;
+    const { result } = await load();
+    await advance(0);
+    expect(result.current).toBe("unreachable");
+    setVisibility("hidden");
+    await advance(30_000);
+    expect(sessionChecks).toBe(1);
+    down = false;
+    setVisibility("visible");
+    await advance(0);
+    expect(sessionChecks).toBe(2);
+    expect(result.current).toBe("signed-out");
+  });
+
+  it("asks nothing when a tab that owes no retry becomes visible", async () => {
+    vi.useFakeTimers();
+    const { result } = await load();
+    await advance(0);
+    expect(result.current).toBe("signed-out");
+    setVisibility("hidden");
+    setVisibility("visible");
+    await advance(0);
+    expect(sessionChecks).toBe(1);
   });
 
   it("stops checking once unmounted", async () => {

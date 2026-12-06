@@ -63,8 +63,8 @@ with no `Domain`, so the cookie is host-only. `key` is base64url(HMAC-SHA256(sec
 else answers 401 and the sign-in screen says the link didn't work, unless the browser still holds a good
 sign-in. The page keeps the key in `localStorage` and sends it as `X-Oriel-Key` on every `/api` call.
 `GET /api/session` answers `{ signedIn }`, true only with both the cookie and the key. When it can't be reached
-the page shows its shell, whose health line says Oriel isn't answering, and asks again every 3 seconds until it
-answers, then shows the sign-in screen if signed out (a code whose exchange failed that way is not sent again).
+the page shows its shell, whose health line says Oriel isn't answering, and asks again every 3 seconds (paused
+while the tab is hidden, and at once when it is shown again) until it answers, then shows the sign-in screen if signed out (a code whose exchange failed that way is not sent again).
 `DELETE /api/session`
 clears the cookie, and the page removes the key (`signOut` in `web/src/lib/api.ts`; no screen calls it yet).
 Codes, cookies and keys are compared in constant time (`timingSafeEqual` over SHA-256 digests of both sides).

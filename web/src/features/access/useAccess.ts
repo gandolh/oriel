@@ -31,15 +31,20 @@ export function useAccess(): AccessState {
   useEffect(() => {
     let live = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let retryOwed = false;
+    const retryNow = () => start(sessionState());
     const follow = (attempt: Promise<AccessState>) => {
       void attempt.then((result) => {
         if (!live || attempt !== opening) return;
         setState(result);
-        if (result === "unreachable") retry = setTimeout(() => start(sessionState()), RETRY_MS);
+        if (result !== "unreachable") return;
+        retryOwed = true;
+        if (document.visibilityState !== "hidden") retry = setTimeout(retryNow, RETRY_MS);
       });
     };
     const start = (attempt: Promise<AccessState>) => {
       clearTimeout(retry);
+      retryOwed = false;
       opening = attempt;
       follow(attempt);
     };
@@ -49,13 +54,19 @@ export function useAccess(): AccessState {
       if (linkFromHash(window.location.hash) === null) return;
       start(open());
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") clearTimeout(retry);
+      else if (retryOwed) retryNow();
+    };
     window.addEventListener("hashchange", onHashChange);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     const stop = onUnauthorized(() => setState("signed-out"));
     return () => {
       live = false;
       clearTimeout(retry);
       stop();
       window.removeEventListener("hashchange", onHashChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
   return state;
