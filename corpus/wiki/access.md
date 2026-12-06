@@ -62,7 +62,10 @@ oriel_<public port>=<HMAC-SHA256(secret, "oriel-cookie"), base64url>; Path=/; Ht
 with no `Domain`, so the cookie is host-only. `key` is base64url(HMAC-SHA256(secret, "oriel-key")). Anything
 else answers 401 and the sign-in screen says the link didn't work, unless the browser still holds a good
 sign-in. The page keeps the key in `localStorage` and sends it as `X-Oriel-Key` on every `/api` call.
-`GET /api/session` answers `{ signedIn }`, true only with both the cookie and the key. `DELETE /api/session`
+`GET /api/session` answers `{ signedIn }`, true only with both the cookie and the key. When it can't be reached
+the page shows its shell, whose health line says Oriel isn't answering, and asks again every 3 seconds until it
+answers, then shows the sign-in screen if signed out (a code whose exchange failed that way is not sent again).
+`DELETE /api/session`
 clears the cookie, and the page removes the key (`signOut` in `web/src/lib/api.ts`; no screen calls it yet).
 Codes, cookies and keys are compared in constant time (`timingSafeEqual` over SHA-256 digests of both sides).
 Nothing logs a request body, and tests check that the master secret is in no log line and no response body.

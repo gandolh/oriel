@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const GOOD = "good.code";
 let signedIn: boolean;
 let posted: string[];
 let keysSent: (string | null)[];
+let down: boolean;
+let sessionChecks: number;
 
 function fakeServer() {
   return vi.fn(async (path: string, init?: RequestInit) => {
@@ -17,6 +19,8 @@ function fakeServer() {
       return Response.json({ key: "the-key" });
     }
     if (path === "/api/session") {
+      sessionChecks += 1;
+      if (down) throw new TypeError("Failed to fetch");
       const sent = new Headers(init?.headers).get("x-oriel-key");
       keysSent.push(sent);
       return Response.json({ signedIn: signedIn && sent === "the-key" });
@@ -37,12 +41,47 @@ describe("useAccess", () => {
     signedIn = false;
     posted = [];
     keysSent = [];
+    down = false;
+    sessionChecks = 0;
     window.localStorage.clear();
     vi.stubGlobal("fetch", fakeServer());
   });
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  async function advance(ms: number) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  it("checks the session again while Oriel is unreachable, and asks for sign-in once it answers", async () => {
+    vi.useFakeTimers();
+    down = true;
+    const { result } = await load();
+    await advance(0);
+    expect(result.current).toBe("unreachable");
+    await advance(3_000);
+    expect(sessionChecks).toBe(2);
+    expect(result.current).toBe("unreachable");
+    down = false;
+    await advance(3_000);
+    expect(result.current).toBe("signed-out");
+    await advance(30_000);
+    expect(sessionChecks).toBe(3);
+  });
+
+  it("stops checking once unmounted", async () => {
+    vi.useFakeTimers();
+    down = true;
+    const { unmount } = await load();
+    await advance(0);
+    unmount();
+    await advance(30_000);
+    expect(sessionChecks).toBe(1);
   });
 
   it("signs in with a link pasted into the open tab, and keeps the key and drops the code from the address", async () => {
