@@ -4,11 +4,16 @@ import type { Config } from "./config.js";
 import type { StreamsManager } from "./domain/mirror/index.js";
 import type { RexClient } from "./domain/rex/index.js";
 import { healthRoutes } from "./features/health/index.js";
+import { sessionRoutes } from "./features/session/index.js";
+import { createCredentials } from "./lib/credentials.js";
+import { accessPlugin } from "./plugins/access.js";
 import { errorsPlugin } from "./plugins/errors.js";
 import { pagePlugin } from "./plugins/page.js";
+import { securityHeadersPlugin } from "./plugins/security-headers.js";
 
 export interface AppOptions {
-  config: Pick<Config, "version">;
+  config: Pick<Config, "version" | "publicPort">;
+  secret: string;
   webDist: string;
   rex: RexClient;
   streams?: Pick<StreamsManager, "close">;
@@ -21,7 +26,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
+  const credentials = createCredentials(options.secret, options.config.publicPort);
+
   await app.register(errorsPlugin);
+  await app.register(securityHeadersPlugin, { webDist: options.webDist });
+  await app.register(accessPlugin, { publicPort: options.config.publicPort, credentials });
   await app.register(pagePlugin, { webDist: options.webDist });
 
   app.addHook("onClose", async () => {
@@ -29,6 +38,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     options.rex.close();
   });
 
+  await app.register(sessionRoutes, { credentials });
   await app.register(healthRoutes, { version: options.config.version, rexStatus: () => options.rex.getStatus() });
 
   return app;

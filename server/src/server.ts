@@ -3,12 +3,15 @@ import { buildApp } from "./app.js";
 import { StreamsManager } from "./domain/mirror/index.js";
 import { RexClient, SessionModel, type RexLogger } from "./domain/rex/index.js";
 import { ConfigError, loadConfig, webDistPath, type Config } from "./config.js";
+import { loadSecret, SecretError } from "./lib/secret.js";
 
 let config: Config;
+let secret: string;
 try {
   config = loadConfig();
+  secret = loadSecret(config.secretFile);
 } catch (err) {
-  if (!(err instanceof ConfigError)) throw err;
+  if (!(err instanceof ConfigError || err instanceof SecretError)) throw err;
   console.error(`Oriel cannot start:\n${err.message}`);
   process.exit(1);
 }
@@ -30,6 +33,7 @@ const streams = new StreamsManager({ client: rex, sessions, socketPath: config.r
 
 const app = await buildApp({
   config,
+  secret,
   rex,
   streams,
   webDist: webDistPath(),

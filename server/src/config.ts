@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 
@@ -8,6 +9,8 @@ const DEFAULT_HOST = "127.0.0.1";
 export interface Config {
   host: string;
   port: number;
+  publicPort: number;
+  secretFile: string;
   rexSocket: string;
   version: string;
 }
@@ -22,11 +25,21 @@ export class ConfigError extends Error {
 const blankAsMissing = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (typeof value === "string" && value.trim() === "" ? undefined : value), schema.optional());
 
+const portSetting = (name: string) =>
+  blankAsMissing(
+    z.coerce
+      .number<string>()
+      .int()
+      .min(1)
+      .max(65535, { message: `${name} must be a port number (1-65535).` }),
+  );
+
 const envSchema = z.object({
   ORIEL_HOST: blankAsMissing(z.string().trim()),
-  ORIEL_PORT: blankAsMissing(
-    z.coerce.number<string>().int().min(1).max(65535, { message: "ORIEL_PORT must be a port number (1-65535)." }),
-  ),
+  ORIEL_PORT: portSetting("ORIEL_PORT"),
+  ORIEL_PUBLIC_PORT: portSetting("ORIEL_PUBLIC_PORT"),
+  ORIEL_SECRET_FILE: blankAsMissing(z.string().trim()),
+  XDG_CONFIG_HOME: blankAsMissing(z.string().trim()),
   REX_SOCKET: blankAsMissing(z.string().trim()),
   XDG_RUNTIME_DIR: blankAsMissing(z.string().trim()),
 });
@@ -49,9 +62,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const values = parsed.data;
   const runtimeDir = values.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid?.() ?? 1000}`;
+  const configDir = values.XDG_CONFIG_HOME ?? join(homedir(), ".config");
+  const port = values.ORIEL_PORT ?? DEFAULT_PORT;
   return {
     host: values.ORIEL_HOST ?? DEFAULT_HOST,
-    port: values.ORIEL_PORT ?? DEFAULT_PORT,
+    port,
+    publicPort: values.ORIEL_PUBLIC_PORT ?? port,
+    secretFile: values.ORIEL_SECRET_FILE ?? join(configDir, "oriel", "secret"),
     rexSocket: values.REX_SOCKET ?? join(runtimeDir, "rex", "server.sock"),
     version: readVersion(),
   };

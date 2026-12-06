@@ -20,3 +20,20 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ ORIEL_PORT: "abc" })).toThrow(/ORIEL_PORT/);
   });
 });
+
+describe("loadConfig, access settings", () => {
+  it("keeps the secret under the config folder and shows the browser the listening port", () => {
+    const config = loadConfig({ XDG_CONFIG_HOME: "/cfg", ORIEL_PORT: "7691" });
+    expect(config.secretFile).toBe("/cfg/oriel/secret");
+    expect(config.publicPort).toBe(7691);
+  });
+
+  it("takes the secret file and the public port from the environment", () => {
+    const config = loadConfig({ ORIEL_SECRET_FILE: "/state/secret", ORIEL_PUBLIC_PORT: "5190", ORIEL_PORT: "7692" });
+    expect(config).toMatchObject({ secretFile: "/state/secret", publicPort: 5190, port: 7692 });
+  });
+
+  it("names a bad public port", () => {
+    expect(() => loadConfig({ ORIEL_PUBLIC_PORT: "0" })).toThrow(/ORIEL_PUBLIC_PORT/);
+  });
+});
