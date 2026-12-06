@@ -181,7 +181,7 @@ describe("seeding", () => {
     const { mirror } = setup();
     await live(mirror);
     const epoch = mirror.currentEpoch();
-    mirror.fresh();
+    mirror.startOver();
     expect(mirror.getState()).toBe("opening");
     expect(mirror.currentEpoch()).toBeGreaterThan(epoch);
     expect(await mirror.snapshot()).toBeNull();
@@ -277,7 +277,7 @@ describe("joining without a race", () => {
     const epochs: number[] = [];
     mirror.onRedraw((e) => epochs.push(e));
     await live(mirror);
-    mirror.fresh();
+    mirror.startOver();
     await live(mirror);
     expect(epochs).toHaveLength(2);
     expect(epochs[1]).toBeGreaterThan(epochs[0] ?? 0);

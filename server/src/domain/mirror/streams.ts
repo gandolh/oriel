@@ -113,7 +113,7 @@ export class StreamsManager {
         helloTimeoutMs: this.options.helloTimeoutMs,
         backoff: this.options.backoff,
         handlers: {
-          onFresh: () => mirror.fresh(),
+          onStartOver: () => mirror.startOver(),
           onSnapshotSize: (message) => mirror.open(message),
           onResize: (message) => mirror.resize(message),
           onTheme: (message) => mirror.setTheme(message),

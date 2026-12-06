@@ -124,7 +124,7 @@ export class BlockMirror {
     return () => this.stateListeners.delete(listener);
   }
 
-  fresh(): void {
+  startOver(): void {
     this.seedGeneration += 1;
     this.epoch += 1;
     this.seeding = false;

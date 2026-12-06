@@ -30,7 +30,7 @@ export interface StreamStatus {
 }
 
 export interface StreamHandlers {
-  onFresh(): void;
+  onStartOver(): void;
   onSnapshotSize(message: ResizeMessage): void;
   onResize(message: ResizeMessage): void;
   onTheme(message: ThemeMessage): void;
@@ -295,7 +295,7 @@ export class DataStream {
       this.bytesSinceWelcome = 0;
       this.splitter = new Rex1Splitter(welcome.nonce);
       this.snapshotDone = false;
-      this.safely(() => this.options.handlers.onFresh());
+      this.safely(() => this.options.handlers.onStartOver());
     }
     this.log.info(kind === "hello" ? `stream of ${this.options.blockId} opened` : "stream resumed");
     this.setPhase("live");

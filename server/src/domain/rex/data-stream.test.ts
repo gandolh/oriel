@@ -19,7 +19,7 @@ let stream: DataStream | null;
 let logs: string[];
 let bytes: Buffer[];
 let resizes: Array<{ message: ResizeMessage; first: boolean }>;
-let fresh: number;
+let startOvers: number;
 let statuses: StreamStatus[];
 let attached: number;
 
@@ -35,7 +35,7 @@ beforeEach(() => {
   logs = [];
   bytes = [];
   resizes = [];
-  fresh = 0;
+  startOvers = 0;
   statuses = [];
   attached = 0;
   stream = null;
@@ -59,8 +59,8 @@ function makeStream(): DataStream {
     logger,
     backoff: () => 10,
     handlers: {
-      onFresh: () => {
-        fresh += 1;
+      onStartOver: () => {
+        startOvers += 1;
       },
       onSnapshotSize: (message) => resizes.push({ message, first: true }),
       onResize: (message) => resizes.push({ message, first: false }),
@@ -100,7 +100,7 @@ describe("the stream's life", () => {
     fake.data.stream(BLOCK).send("hello");
     await waitFor(() => text() === "hello", "program bytes");
     expect(resizes[0]).toMatchObject({ first: true, message: { cols: 80, rows: 24 } });
-    expect(fresh).toBe(1);
+    expect(startOvers).toBe(1);
     fake.data.stream(BLOCK).sendResize(100, 30);
     await waitFor(() => resizes.length === 2, "the second resize");
     expect(resizes[1]).toMatchObject({ first: false, message: { cols: 100, rows: 30 } });
@@ -138,7 +138,7 @@ describe("the stream's life", () => {
     await waitFor(() => text() === "one\r\ntwo\r\nthree\r\n", "output after the resume");
     expect(block.resumes).toEqual([BigInt(before)]);
     expect(fake.data.ticketsIssued).toBe(1);
-    expect(fresh).toBe(1);
+    expect(startOvers).toBe(1);
     expect(s.resumeOffset()).toBe(block.sent);
   });
 
@@ -147,13 +147,13 @@ describe("the stream's life", () => {
     block.closeWith(1001, "keepalive timeout");
     await waitFor(() => block.resumes.length === 1 && block.connected, "a resume");
     expect(fake.data.ticketsIssued).toBe(1);
-    expect(fresh).toBe(1);
+    expect(startOvers).toBe(1);
   });
 
   it("starts over with a new ticket after data provider canceled, without a resume", async () => {
     const { block } = await open();
     block.closeWith(1001, "data provider canceled");
-    await waitFor(() => fresh === 2 && stream?.status().phase === "live", "a fresh stream");
+    await waitFor(() => startOvers === 2 && stream?.status().phase === "live", "a fresh stream");
     expect(block.resumes).toEqual([]);
     expect(fake.data.ticketsIssued).toBe(2);
   });
@@ -161,7 +161,7 @@ describe("the stream's life", () => {
   it("starts over with a new ticket and a new snapshot after 1013", async () => {
     const { block } = await open();
     block.closeWith(1013, "data reconnect required");
-    await waitFor(() => fresh === 2 && stream?.status().phase === "live", "a fresh stream");
+    await waitFor(() => startOvers === 2 && stream?.status().phase === "live", "a fresh stream");
     expect(fake.data.ticketsIssued).toBe(2);
     expect(resizes.map((r) => r.first)).toEqual([true, true]);
   });
@@ -170,7 +170,7 @@ describe("the stream's life", () => {
     const { block } = await open();
     block.rejectNextResume = 0x03;
     block.drop();
-    await waitFor(() => fresh === 2 && stream?.status().phase === "live", "a fresh stream");
+    await waitFor(() => startOvers === 2 && stream?.status().phase === "live", "a fresh stream");
     expect(block.resumes).toHaveLength(1);
     expect(fake.data.ticketsIssued).toBe(2);
   });
@@ -209,7 +209,7 @@ describe("the stream's life", () => {
     block.rejectNextHello = 0x02;
     block.closeWith(1013, "data reconnect required");
     await waitFor(() => block.resumes.length === 1 && stream?.status().phase === "live", "a resume after 0x02");
-    expect(fresh).toBe(1);
+    expect(startOvers).toBe(1);
     expect(fake.data.ticketsIssued).toBe(2);
   });
 
@@ -225,7 +225,7 @@ describe("the stream's life", () => {
     fake.forgetClients();
     fake.drop();
     block.closeWith(1001, "data provider canceled");
-    await waitFor(() => fresh === 2 && stream?.status().phase === "live", "a fresh stream");
+    await waitFor(() => startOvers === 2 && stream?.status().phase === "live", "a fresh stream");
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(fake.data.ticketsIssued).toBe(2);
     expect(block.hellos).toBe(2);
@@ -240,7 +240,7 @@ describe("the stream's life", () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(fake.data.ticketsIssued).toBe(1);
-    expect(fresh).toBe(1);
+    expect(startOvers).toBe(1);
   });
 
   it("starts an errored stream again after a control reset", async () => {
@@ -248,7 +248,7 @@ describe("the stream's life", () => {
     block.closeWith(1011, "data provider failed");
     await waitFor(() => stream?.status().phase === "ended", "the stream to end");
     fake.drop();
-    await waitFor(() => stream?.status().phase === "live" && fresh === 2, "a fresh stream after the reset", 5000);
+    await waitFor(() => stream?.status().phase === "live" && startOvers === 2, "a fresh stream after the reset", 5000);
     expect(fake.data.ticketsIssued).toBe(2);
   });
 
@@ -317,7 +317,7 @@ describe("errors at the boundaries", () => {
       logger,
       backoff: () => 10,
       handlers: {
-        onFresh: () => undefined,
+        onStartOver: () => undefined,
         onSnapshotSize: (message) => resizes.push({ message, first: true }),
         onResize: (message) => resizes.push({ message, first: false }),
         onTheme: () => undefined,

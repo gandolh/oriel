@@ -55,7 +55,7 @@ none).
   into a fresh terminal, then writes every program byte that arrived during the call (a duplicated line at
   worst, never a lost escape sequence) and swaps it in at once, without waiting for those bytes to parse: a block
   opened under steady output goes live without waiting for a pause. Program bytes are written as bytes, so UTF-8 split across chunks works.
-- **Epochs and positions.** Each seed starts a new epoch; `fresh()` (a new stream) also moves it. A position is the
+- **Epochs and positions.** Each seed starts a new epoch; `startOver()` (a new stream, item 5 above) also moves it. A position is the
   number of program bytes since the seed. `onOutput` delivers `{ epoch, position (where the data starts), data }`.
 - **Joining without a race.** `snapshot()` captures the epoch and position, then serialises inside a write
   callback (waiting for the write queue to empty never ends under a flood), and resolves to `{ cols, rows, data,
