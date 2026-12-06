@@ -1,0 +1,150 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FakeRex } from "../../testing/fake-rex.js";
+import { waitFor } from "../../testing/waitFor.js";
+import { RexClient } from "./client.js";
+import { SessionModel } from "./sessions.js";
+
+let fake: FakeRex;
+let client: RexClient;
+let model: SessionModel;
+let revision: number;
+let sessions: Array<{ session_id: string; label: string }>;
+let viewReads: number;
+
+const summary = (id: string, label: string) => ({ session_id: id, label });
+const view = (id: string, rev: number) => ({
+  revision: rev,
+  session_id: id,
+  label: "x",
+  windows: [{ window_id: "w1", layers: [{ layer_id: "l1", kind: "tiled", bounds: [0, 0, 1, 1], layout: null, blocks: [] }] }],
+});
+
+beforeEach(async () => {
+  fake = new FakeRex();
+  revision = 1;
+  viewReads = 0;
+  sessions = [summary("s1", "one"), summary("s2", "two")];
+  fake.on("session.bootstrap", (payload) => {
+    const ids = (payload as { attach_session_ids: string[] }).attach_session_ids;
+    return {
+      client_id: "c",
+      attach_all: { sessions },
+      attached_sessions: ids
+        .filter((id) => sessions.some((s) => s.session_id === id))
+        .map((id) => ({ session: summary(id, "x"), view: view(id, revision) })),
+    };
+  });
+  fake.on("session.list", () => ({ sessions }));
+  fake.on("session.attach", (payload) => ({ client_id: "c", view: view((payload as { session_id: string }).session_id, revision) }));
+  fake.on("session.view", (payload) => {
+    viewReads += 1;
+    return view((payload as { session_id: string }).session_id, revision);
+  });
+  await fake.listen();
+  client = new RexClient({ socketPath: fake.socketPath, version: "0", backoff: () => 20 });
+  model = new SessionModel(client);
+  client.start();
+  await waitFor(() => model.sessions().length === 2, "the session list");
+});
+
+afterEach(async () => {
+  client.close();
+  await fake.stop();
+});
+
+describe("the session list", () => {
+  it("bootstraps with all events and attaches none", () => {
+    expect(fake.requests[0]).toEqual({
+      method: "session.bootstrap",
+      payload: { event_scope: "all", attach_session_ids: [] },
+    });
+  });
+
+  it("follows created, label changed, and destroyed", async () => {
+    const connection = fake.latest();
+    const seen: number[] = [];
+    model.onSessionsChanged((list) => seen.push(list.length));
+    connection.push({ type: "session_created", payload: { session: summary("s3", "three") } });
+    await waitFor(() => model.sessions().length === 3, "created");
+    connection.pushSessionEvent("s3", { type: "session_label_changed", payload: { label: "tres" } });
+    await waitFor(() => model.sessions().at(2)?.label === "tres", "label");
+    connection.push({ type: "session_destroyed", payload: { session_id: "s3" } });
+    await waitFor(() => model.sessions().length === 2, "destroyed");
+    expect(seen).toEqual([3, 3, 2]);
+  });
+
+  it("re-reads the list when a session moves", async () => {
+    sessions = [summary("s2", "two"), summary("s1", "one")];
+    fake.latest().push({ type: "session_moved", payload: { session_id: "s2" } });
+    await waitFor(() => model.sessions().at(0)?.session_id === "s2", "the new order");
+    expect(model.sessions().map((s) => s.session_id)).toEqual(["s2", "s1"]);
+  });
+});
+
+describe("views", () => {
+  it("keeps the view of an attached session", async () => {
+    const attached = await model.attach("s1");
+    expect(attached.revision).toBe(1);
+    expect(model.view("s1")?.windows?.[0]?.window_id).toBe("w1");
+    expect(model.view("s2")).toBeUndefined();
+  });
+
+  it("reads again for a higher revision and coalesces a burst into few reads", async () => {
+    await model.attach("s1");
+    const changes: number[] = [];
+    model.onViewChanged(({ view: v }) => changes.push(v?.revision ?? -1));
+    revision = 5;
+    const connection = fake.latest();
+    for (const rev of [2, 3, 4, 5]) connection.pushSessionEvent("s1", { type: "session_view_changed", payload: { revision: rev } });
+    await waitFor(() => model.view("s1")?.revision === 5, "revision 5");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(viewReads).toBeLessThanOrEqual(2);
+    expect(changes.at(-1)).toBe(5);
+  });
+
+  it("ignores a view change at or below the revision it holds", async () => {
+    await model.attach("s1");
+    fake.latest().pushSessionEvent("s1", { type: "session_view_changed", payload: { revision: 1 } });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(viewReads).toBe(0);
+  });
+
+  it("drops the view of a destroyed session", async () => {
+    await model.attach("s1");
+    fake.latest().push({ type: "session_destroyed", payload: { session_id: "s1" } });
+    await waitFor(() => model.view("s1") === undefined, "view gone");
+    expect(model.isAttached("s1")).toBe(false);
+  });
+});
+
+describe("after a reset", () => {
+  it("bootstraps again with the attached sessions when Rex starts a new client", async () => {
+    await model.attach("s1");
+    revision = 7;
+    fake.forgetClients();
+    fake.drop();
+    await waitFor(() => model.view("s1")?.revision === 7, "the new view");
+    const last = fake.requests.filter((r) => r.method === "session.bootstrap").at(-1);
+    expect(last?.payload).toEqual({ event_scope: "all", attach_session_ids: ["s1"] });
+  });
+
+  it("reads the list and each attached view without attaching again when the client resumes", async () => {
+    await model.attach("s1");
+    revision = 9;
+    sessions = [summary("s1", "one"), summary("s4", "four")];
+    const attachesBefore = fake.requests.filter((r) => r.method === "session.attach").length;
+    fake.drop();
+    await waitFor(() => model.view("s1")?.revision === 9, "the new view");
+    expect(model.sessions().map((s) => s.session_id)).toEqual(["s1", "s4"]);
+    expect(fake.requests.filter((r) => r.method === "session.attach")).toHaveLength(attachesBefore);
+    expect(fake.requests.filter((r) => r.method === "session.bootstrap")).toHaveLength(1);
+  });
+
+  it("forgets an attached session that is gone after the gap", async () => {
+    await model.attach("s2");
+    sessions = [summary("s1", "one")];
+    fake.drop();
+    await waitFor(() => model.view("s2") === undefined && model.sessions().length === 1, "s2 forgotten");
+    expect(model.isAttached("s2")).toBe(false);
+  });
+});
