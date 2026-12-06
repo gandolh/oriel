@@ -21,7 +21,13 @@ console.log(`check: ${steps.join(", ")}. Full output: ${LOG}`);
 let running;
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
   process.on(signal, () => {
-    if (running) stop(running, signal);
+    if (running) {
+      try {
+        stop(running, signal);
+      } catch (error) {
+        console.error(`check: could not stop the running step (${error.code ?? error.message})`);
+      }
+    }
     process.exit(128 + constants.signals[signal]);
   });
 }
