@@ -30,19 +30,18 @@ describe("App", () => {
   });
 
   it("tells the user a refused sign-in link didn't work and what to run", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_path: string, init?: RequestInit) =>
-        init?.method === "POST"
-          ? Response.json({ code: "unauthorized", message: "no" }, { status: 401 })
-          : Response.json({ signedIn: false }),
-      ),
+    const fakeFetch = vi.fn(async (_path: string, init?: RequestInit) =>
+      init?.method === "POST"
+        ? Response.json({ code: "unauthorized", message: "no" }, { status: 401 })
+        : Response.json({ signedIn: false }),
     );
-    window.history.replaceState(null, "", "/#token=stale");
+    vi.stubGlobal("fetch", fakeFetch);
+    window.history.replaceState(null, "", "/#code=stale");
     vi.resetModules();
     const { App } = await import("./App");
     render(<App />);
     expect(await screen.findByText(/This sign-in link didn't work/)).toBeDefined();
     expect(screen.getByText("npm run link").tagName).toBe("CODE");
+    expect(fakeFetch).toHaveBeenCalledWith("/api/session", expect.objectContaining({ method: "POST" }));
   });
 });
