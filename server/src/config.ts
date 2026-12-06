@@ -5,11 +5,11 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 const DEFAULT_PORT = 7690;
-const LOOPBACK_HOSTS = ["127.0.0.1", "::1"];
+const LOOPBACK_HOSTS: readonly [string, ...string[]] = ["127.0.0.1", "::1"];
 const UNUSABLE_IN_SOCKET_URL = /[\s#?:]/;
 
 export interface Config {
-  hosts: string[];
+  hosts: readonly [string, ...string[]];
   port: number;
   publicPort: number;
   secretFile: string;

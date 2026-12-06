@@ -3,9 +3,7 @@ import { buildApp } from "./app.js";
 import { StreamsManager } from "./domain/mirror/index.js";
 import { RexClient, SessionModel, type RexLogger } from "./domain/rex/index.js";
 import { ConfigError, loadConfig, webDistPath, type Config } from "./config.js";
-import type { AddressInfo } from "node:net";
-import { bindExtras, describeAddress, ListenError, type Bind } from "./listen.js";
-import { errorMessage } from "./lib/errors.js";
+import { ListenError, listenOnHosts, type Bind } from "./listen.js";
 import { loadSecret, SecretError } from "./lib/secret.js";
 
 let config: Config;
@@ -65,13 +63,10 @@ const bind: Bind = (server, host, port) =>
   });
 
 try {
-  const [first = "127.0.0.1", ...others] = config.hosts;
-  try {
-    await app.listen({ host: first, port: config.port });
-  } catch (err) {
-    throw new ListenError(`Oriel cannot listen on ${describeAddress(first, config.port)}: ${errorMessage(err)}`);
-  }
-  await bindExtras(app, others, (app.server.address() as AddressInfo).port, bind);
+  await listenOnHosts(app, config.hosts, config.port, {
+    first: (host, port) => app.listen({ host, port }),
+    extra: bind,
+  });
 } catch (err) {
   if (!(err instanceof ListenError)) throw err;
   console.error(err.message);

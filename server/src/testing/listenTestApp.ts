@@ -7,7 +7,7 @@ import { buildApp } from "../app.js";
 import { RexClient } from "../domain/rex/index.js";
 import { createCredentials } from "../lib/credentials.js";
 import { loadSecret } from "../lib/secret.js";
-import { bindExtras, type Bind } from "../listen.js";
+import { listenOnHosts, type Bind, type Binders } from "../listen.js";
 import { TEST_PORT, TEST_VERSION } from "./buildTestApp.js";
 
 export interface ListeningApp {
@@ -21,7 +21,7 @@ export interface ListeningApp {
 
 export interface ListenOptions {
   port?: number;
-  hosts?: string[];
+  hosts?: readonly [string, ...string[]];
 }
 
 const bind: Bind = (server, host, port) =>
@@ -31,6 +31,10 @@ const bind: Bind = (server, host, port) =>
       resolve();
     });
   });
+
+export function testBinders(app: FastifyInstance): Binders {
+  return { first: (host, port) => app.listen({ host, port }), extra: bind };
+}
 
 function hold(host: string, port: number): Promise<Server | null> {
   return new Promise((resolve) => {
@@ -75,10 +79,7 @@ export async function listenTestApp(
     rex: new RexClient({ socketPath: join(folder, "rex.sock"), version: TEST_VERSION }),
   });
   addRoutes?.(app);
-  const [first = "127.0.0.1", ...others] = options.hosts ?? ["127.0.0.1"];
-  await app.listen({ host: first, port: options.port ?? 0 });
-  const { port } = app.server.address() as AddressInfo;
-  await bindExtras(app, others, port, bind);
+  const port = await listenOnHosts(app, options.hosts ?? ["127.0.0.1"], options.port ?? 0, testBinders(app));
   const credentials = createCredentials(secret, publicPort);
   return {
     app,
