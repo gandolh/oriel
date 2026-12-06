@@ -1,11 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { BUILD_DIRS, checkout } from "./build-dirs.mjs";
 
 const UNIT = "oriel.service";
-const checkout = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const unitDir = join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "systemd", "user");
 const unitPath = join(unitDir, UNIT);
 const releases = join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "oriel");
@@ -21,7 +20,6 @@ const RELEASE_FILES = [
   "server/package.json",
   "web/package.json",
 ];
-const RELEASE_DIRS = ["shared/dist", "server/dist", "web/dist"];
 
 function step(text) {
   console.log(`\n==> ${text}`);
@@ -49,7 +47,7 @@ function stage() {
     mkdirSync(dirname(join(next, file)), { recursive: true });
     cpSync(join(checkout, file), join(next, file));
   }
-  for (const folder of RELEASE_DIRS) cpSync(join(checkout, folder), join(next, folder), { recursive: true });
+  for (const folder of BUILD_DIRS) cpSync(join(checkout, folder), join(next, folder), { recursive: true });
   run(
     "npm",
     ["ci", "--omit=dev", "--ignore-scripts", "--workspace", "@oriel/server", "--include-workspace-root=false"],
