@@ -107,3 +107,8 @@ skipped it), `npm run dev` has its own secret file (`secret-dev`), `web/dist` re
 `fileURLToPath`, a link pasted into an open tab signs in and a refused link says so, `.env` files at any
 depth stay out of the Docker build, the test container drops its capabilities and runs read-only, and the
 Vite dev server binds `127.0.0.1` with CORS off. Commits e6b70ad to e10bb79.
+
+## [2026-12-06] done | Brief 06: a one-time link code, a per-origin key, both loopback addresses
+`npm run link` prints a 5-minute one-time code and first checks who answers on `127.0.0.1` and `::1`; the page
+keeps a per-origin key beside the cookie and the gate needs both; Oriel binds both loopback addresses. Commits
+246b983 to 6471a3b. See wiki/access.md.

@@ -125,3 +125,26 @@ Read `corpus/wiki/access.md` and `corpus/wiki/architecture.md` first. Follow the
 - `bash corpus/lint.sh` passes. The controller then checks the test container (`test:up`, the `[::1]`
   publish, sign-in with `npm run link -- --test`, `down -v`) and, after `service:update`, only the
   refusals on the stable service; the owner signs in once more with `npm run link`.
+
+## Outcome
+
+Built 2026-12-06 (commits 246b983, c453661, 3997503, 6471a3b). See [access.md](../../wiki/access.md).
+
+- Server: `credentials.ts` makes and redeems the code (nonces in memory), holds the key and the identity
+  proof; the gate needs cookie and key (upgrade: header or `oriel.key.<key>` protocol entry); `POST /api/session`
+  takes `{ code }` and answers `{ key }`; health answers `X-Oriel-Proof`; `server.ts` binds `127.0.0.1` and
+  `::1` (extra address through `server/src/listen.ts`, which takes the bind function so only `server.ts` calls
+  `listen()`, as check-structure rule 1 demands) and exits 1 with a line naming port and address if either fails.
+- Leftovers: `page.ts` decides "is API" like the gate; undecodable targets answer `{ code, message }` with the
+  security headers through `frameworkErrors`; `config.ts` refuses a `REX_SOCKET` holding whitespace, `#`, `?` or `:`.
+- Page: `#code=` is posted then dropped; `#token=` is dropped and shows the refused message; the key is kept in
+  `localStorage` and sent as `X-Oriel-Key`.
+- `isApiPath` now means `/api` or `/api/...` (it was any path starting `/api`, so `/apple` was gated).
+- Not built: no screen calls `signOut` (it exists in `web/src/lib/api.ts`, flagged unused by knip like the
+  domain exports); Vite still binds `127.0.0.1` only.
+- Checks: `npm run check` passes; headless Chromium against a built server on 7693 with a temp secret: link signs
+  in, no fragment, reload stays signed in, same link in a fresh profile shows the refused message, a listener on
+  7698 received the cookie and the cookie-only replay got 401 (with the key, 404). `npm run link` printed a link
+  for a running Oriel, said Oriel isn't running on a free port, and printed nothing with a plain `[::1]` listener.
+- Controller still checks: `npm run test:up` with the `[::1]:7691` publish, `npm run link -- --test`, `down -v`;
+  after `service:update` the refusals on the stable service; the owner signs in once more.

@@ -1,5 +1,5 @@
 ---
-summary: Where Oriel stands, as of 2026-12-06. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06, written), viewers, page shell, terminal, splits, management, status, themes, README), and which are written; nothing waits on the owner.
+summary: Where Oriel stands, as of 2026-12-06. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, page shell, terminal, splits, management, status, themes, README), and which are written; nothing waits on the owner.
 updated: 2026-12-06
 ---
 
@@ -24,6 +24,8 @@ updated: 2026-12-06
   and a streams manager; nothing in a browser route uses it yet ([streams-and-mirror.md](streams-and-mirror.md)).
 - 2026-12-06: access built (brief 05): oriel.localhost, the secret file, `npm run link`, Host and Origin checks, the
   cookie gate and the sign-in screen ([access.md](access.md)).
+- 2026-12-06: access again built (brief 06): one-time link code, per-origin key, both loopback addresses, the link
+  checks who answers.
 
 ## Roadmap
 
@@ -36,7 +38,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 03 | Rex client: the control connection (calls, events, reconnect, the session model) | done |
 | 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | done |
 | 05 | Access: the token link and cookie, Host and Origin checks | done |
-| 06 | Access: a one-time link code, a per-origin key, both loopback addresses | written |
+| 06 | Access: a one-time link code, a per-origin key, both loopback addresses | done |
 | 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | later |
 | 08 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
 | 09 | Terminal view: xterm.js, redraw, live output, keys and paste | later |
