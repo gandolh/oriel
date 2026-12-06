@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import { getHealth } from "../../lib/api";
 
 export type HealthState =
-  | { status: "loading" }
-  | { status: "ok"; version: string }
-  | { status: "down"; message: string };
+  { status: "loading" } | { status: "ok"; version: string } | { status: "down"; message: string };
 
 export function useHealth(): HealthState {
   const [state, setState] = useState<HealthState>({ status: "loading" });

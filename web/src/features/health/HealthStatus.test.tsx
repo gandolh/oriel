@@ -10,9 +10,9 @@ describe("HealthStatus", () => {
   });
 
   it("says why when the server is down", () => {
-    expect(renderToStaticMarkup(<HealthStatus state={{ status: "down", message: "The server answered 502" }} />)).toContain(
-      "Server is down: The server answered 502",
-    );
+    expect(
+      renderToStaticMarkup(<HealthStatus state={{ status: "down", message: "The server answered 502" }} />),
+    ).toContain("Server is down: The server answered 502");
   });
 
   it("is a status region while it checks", () => {

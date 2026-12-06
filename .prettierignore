@@ -7,12 +7,12 @@ dist/
 coverage/
 web/public/
 
-src/
-tools/
-docs/
-tests/
-assets/
-design/
-corpus/
-build.zig
-build.zig.zon
+/src/
+/tools/
+/docs/
+/tests/
+/assets/
+/design/
+/corpus/
+/build.zig
+/build.zig.zon
