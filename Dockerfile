@@ -21,6 +21,7 @@ RUN npm ci --omit=dev --ignore-scripts --workspace @oriel/server --include-works
 COPY --from=build /app/shared/dist shared/dist
 COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/web/dist web/dist
+RUN mkdir /state && chown 1000:1000 /state
 USER 1000:1000
 EXPOSE 7691
 CMD ["node", "server/dist/server.js"]

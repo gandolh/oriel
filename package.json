@@ -27,10 +27,11 @@
     "check:fast": "npm run typecheck && node scripts/check-fast.mjs",
     "check:conventions": "knip && depcruise server/src web/src shared/src --cache node_modules/.cache/dependency-cruiser && node vendor/house-style/bin/check-base-ui.mjs && node vendor/house-style/bin/check-structure.mjs",
     "house-style:sync": "node vendor/house-style/bin/sync.mjs",
+    "link": "node scripts/link.mjs",
     "service:install": "node scripts/service.mjs install",
     "service:update": "node scripts/service.mjs update",
     "service:remove": "node scripts/service.mjs remove",
-    "test:up": "docker compose up -d --build",
+    "test:up": "docker compose up -d --build && echo \"Sign in with: npm run link -- --test\"",
     "test:down": "docker compose down"
   },
   "devDependencies": {

@@ -81,6 +81,7 @@ const actions = {
     step("Enabling and starting the service");
     systemctl("enable", "--now", UNIT);
     systemctl("status", UNIT, "--no-pager");
+    console.log("\nSign in with: npm run link");
   },
   update() {
     build();
@@ -90,6 +91,7 @@ const actions = {
     step("Restarting the service");
     systemctl("restart", UNIT);
     systemctl("status", UNIT, "--no-pager");
+    console.log("\nSign in with: npm run link");
   },
   remove() {
     step("Stopping and disabling the service");

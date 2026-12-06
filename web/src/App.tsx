@@ -1,7 +1,15 @@
+import { SignIn, useAccess } from "./features/access";
 import { HealthStatus, useHealth } from "./features/health";
 import { ThemeSwitch } from "./features/theme";
 
 export function App() {
+  const access = useAccess();
+  if (access === "checking") return null;
+  if (access === "signed-out") return <SignIn />;
+  return <Shell />;
+}
+
+function Shell() {
   const health = useHealth();
   return (
     <div className="mx-auto grid max-w-page gap-8 p-6">
