@@ -15,14 +15,12 @@ export interface Welcome {
 export type HandshakeReply =
   { kind: "welcome"; welcome: Welcome } | { kind: "reject"; reason: number } | { kind: "invalid" };
 
-/** HELLO: `0x01` and the 16 ticket bytes, decoded from base64url. Null when the ticket isn't 16 bytes. */
 export function encodeHello(ticket: string): Buffer | null {
   const bytes = Buffer.from(ticket, "base64url");
   if (bytes.length !== TICKET_BYTES) return null;
   return Buffer.concat([Buffer.from([HELLO_TYPE]), bytes]);
 }
 
-/** RESUME: `0x02`, the 16 token bytes and the count of stream bytes used, as a u64 little-endian. */
 export function encodeResume(token: Buffer, bytesUsed: number): Buffer {
   const message = Buffer.alloc(1 + TOKEN_BYTES + 8);
   message[0] = RESUME_TYPE;
@@ -31,7 +29,6 @@ export function encodeResume(token: Buffer, bytesUsed: number): Buffer {
   return message;
 }
 
-/** WELCOME is exactly 32 bytes with a nonce that is never zero; REJECT is `0x82` and a reason byte. */
 export function decodeHandshakeReply(message: Buffer): HandshakeReply {
   if (message[0] === REJECT_TYPE && message.length >= 2) return { kind: "reject", reason: message[1] ?? 0 };
   if (message[0] !== WELCOME_TYPE || message.length !== WELCOME_BYTES) return { kind: "invalid" };
@@ -47,7 +44,6 @@ export function decodeHandshakeReply(message: Buffer): HandshakeReply {
   };
 }
 
-/** The bytes of a WELCOME, for the fake Rex and tests. */
 export function encodeWelcome(welcome: Welcome): Buffer {
   const message = Buffer.alloc(WELCOME_BYTES);
   message[0] = WELCOME_TYPE;
@@ -61,7 +57,6 @@ export function encodeReject(reason: number): Buffer {
   return Buffer.from([REJECT_TYPE, reason]);
 }
 
-/** Decodes a HELLO or RESUME as the server would; for the fake Rex. */
 export function decodeClientHandshake(
   message: Buffer,
 ): { kind: "hello"; ticket: string } | { kind: "resume"; token: Buffer; bytesUsed: bigint } | { kind: "invalid" } {

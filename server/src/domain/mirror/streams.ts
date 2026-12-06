@@ -16,12 +16,10 @@ export interface StreamsManagerOptions {
   mirror?: Pick<BlockMirrorOptions, "quietMs" | "scrollbackLines" | "recentOutputBytes" | "openingBufferBytes">;
 }
 
-/** What a holder of a block's stream gets: the mirror, the stream's state, and a way to let go. */
 export interface BlockHandle {
   readonly mirror: BlockMirror;
   state(): BlockStreamState;
   onState(listener: Listener): () => void;
-  /** Lets go of the block; the stream closes with 1000 when the last holder has. Safe to call twice. */
   release(): void;
 }
 
@@ -48,7 +46,6 @@ function same(a: BlockStreamState, b: BlockStreamState): boolean {
   return a.state === b.state && (a.state !== "closed" || (b.state === "closed" && a.reason === b.reason));
 }
 
-/** One stream and one mirror per open block, however many holders there are. */
 export class StreamsManager {
   private readonly options: StreamsManagerOptions;
   private readonly log: RexLogger;
@@ -65,7 +62,6 @@ export class StreamsManager {
     });
   }
 
-  /** Opens the block's stream if no one holds it yet. A stream that ended with an error is started again. */
   acquire(sessionId: string, blockId: string): BlockHandle {
     if (this.closed) throw new Error("The streams manager is closed.");
     const key = keyOf(sessionId, blockId);
@@ -80,12 +76,10 @@ export class StreamsManager {
     return this.handleFor(entry);
   }
 
-  /** Cuts a block's data connection with no close frame, as a network loss would. A resume follows. */
   dropConnection(sessionId: string, blockId: string): void {
     this.entries.get(keyOf(sessionId, blockId))?.stream.dropConnection();
   }
 
-  /** Releases every stream with close 1000. */
   close(): void {
     if (this.closed) return;
     this.closed = true;

@@ -22,16 +22,13 @@ export interface FormatSource {
 export interface MirrorSnapshot {
   cols: number;
   rows: number;
-  /** Escape sequences that redraw the screen, the bounded scrollback, the modes and the alternate screen. */
   data: string;
   epoch: number;
-  /** Program bytes parsed since the seed when the snapshot was taken; `since` continues from here. */
   position: number;
 }
 
 export interface MirrorOutput {
   epoch: number;
-  /** Where `data` starts, in program bytes since the seed. */
   position: number;
   data: Buffer;
 }
@@ -54,11 +51,6 @@ interface Emulator {
   serializer: InstanceType<typeof SerializeAddon>;
 }
 
-/**
- * One block's screen on the server: an xterm.js headless terminal seeded from Rex's vt redraw when the stream's
- * snapshot ends, fed every program byte after it, and checked against Rex's text once the output goes quiet.
- * Each seed starts a new epoch; positions count program bytes within one.
- */
 export class BlockMirror {
   private readonly options: BlockMirrorOptions;
   private readonly log: RexLogger;
@@ -122,7 +114,6 @@ export class BlockMirror {
     return () => this.outputListeners.delete(listener);
   }
 
-  /** Fires with the new epoch after every seed: a viewer asks for a new snapshot. */
   onRedraw(listener: Listener<number>): () => void {
     this.redrawListeners.add(listener);
     return () => this.redrawListeners.delete(listener);
@@ -133,7 +124,6 @@ export class BlockMirror {
     return () => this.stateListeners.delete(listener);
   }
 
-  /** A fresh stream began: what was kept is stale until the snapshot ends and the seed is read. */
   fresh(): void {
     this.seedGeneration += 1;
     this.epoch += 1;
@@ -174,7 +164,6 @@ export class BlockMirror {
     this.exit = exitCode;
   }
 
-  /** The control connection came back: a seed that failed is tried again, and a pending check runs. */
   retrySeed(): void {
     if (this.seeding) return;
     if (this.needSeed && this.state === "opening") void this.seed(true);
@@ -193,7 +182,6 @@ export class BlockMirror {
       this.armQuiet();
   }
 
-  /** The screen as of the bytes parsed so far, or null while the mirror is still opening. */
   snapshot(): Promise<MirrorSnapshot | null> {
     const emulator = this.emulator;
     if (this.state !== "live" || !emulator) return Promise.resolve(null);
@@ -213,7 +201,6 @@ export class BlockMirror {
     });
   }
 
-  /** The program bytes after `position` in `epoch`, or null for another epoch or a position out of reach. */
   since(epoch: number, position: number): Buffer | null {
     if (epoch !== this.epoch || position > this.position) return null;
     const oldest = this.recent[0]?.start ?? this.position;

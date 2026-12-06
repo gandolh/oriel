@@ -10,7 +10,6 @@ export class RexError extends Error {
   }
 }
 
-/** The connection dropped (or was not up) before the call got its answer. Rex may have run the call. */
 export class RexDisconnected extends Error {
   constructor(message = "The Rex connection is not up.") {
     super(message);

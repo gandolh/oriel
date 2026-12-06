@@ -20,7 +20,6 @@ const forSession = (sessionId: string) => (event: RexEvent) => event.sessionId =
 const LIST_EVENTS = new Set(["session_created", "session_destroyed", "session_moved", "session_label_changed"]);
 const listEvents = (event: RexEvent): boolean => LIST_EVENTS.has(event.type);
 
-/** The sessions on the server and the views of the ones this client attached, kept current from Rex's events. */
 export class SessionModel {
   private list: SessionSummary[] = [];
   private readonly views = new Map<string, SessionView>();
@@ -59,7 +58,6 @@ export class SessionModel {
     return () => this.listListeners.delete(listener);
   }
 
-  /** `view` is null when the session went away. */
   onViewChanged(listener: Listener<{ sessionId: string; view: SessionView | null }>): () => void {
     this.viewListeners.add(listener);
     return () => this.viewListeners.delete(listener);

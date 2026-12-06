@@ -23,10 +23,7 @@ const blobSchema = z.object({ data: z.string(), id: z.number().int(), eof: z.boo
 
 export type FormatKind = "vt" | "text";
 
-/**
- * Reads a block's screen and scrollback through `format`, paged with `max_bytes` and `blob_read` (a reply
- * over 1 MiB fails, and `format` returns the whole scrollback). The vt form carries every `extra_*` option.
- */
+/** A reply over 1 MiB fails, and `format` returns the whole scrollback. */
 export async function readFormat(
   client: RexClient,
   sessionId: string,

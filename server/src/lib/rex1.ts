@@ -32,12 +32,6 @@ export type ThemeMessage = z.infer<typeof themeSchema>;
 
 export type StreamItem = { kind: "bytes"; data: Buffer } | { kind: "message"; message: Rex1Message };
 
-/**
- * Splits a terminal stream into the program's bytes and Rex's `rex1` messages, whatever the chunk boundaries.
- * Only `ESC _ rex1;<nonce>;` opens a message, and any ESC in its body other than the terminator `ESC \` ends it as
- * program bytes, as a terminal's parser would. A message with another nonce stays in the program bytes, unknown
- * types and bad JSON are skipped, and a body longer than 64 KiB is program bytes. Only an open message is held.
- */
 export class Rex1Splitter {
   private readonly prefix: Buffer;
   private held: Buffer = Buffer.alloc(0);
@@ -46,7 +40,6 @@ export class Rex1Splitter {
     this.prefix = Buffer.from(`\x1b_rex1;${nonce.toString()};`, "latin1");
   }
 
-  /** Bytes taken in but not yet delivered, because they may be the start of a message. */
   heldBytes(): number {
     return this.held.length;
   }
@@ -108,7 +101,6 @@ function parseMessage(json: string): Rex1Message | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** A `rex1` message as Rex writes it, for the fake Rex and tests. */
 export function encodeRex1(nonce: bigint, message: Record<string, unknown>): Buffer {
   return Buffer.from(`\x1b_rex1;${nonce.toString()};${JSON.stringify(message)}\x1b\\`, "utf8");
 }

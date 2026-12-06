@@ -51,7 +51,6 @@ const sessionEventPayloadSchema = z.object({
   event: z.object({ type: z.string(), payload: z.unknown().optional() }),
 });
 
-/** One server event, with a `session_event` unwrapped into its session id and inner event. */
 export interface RexEvent {
   seq: number;
   sessionId: string | null;

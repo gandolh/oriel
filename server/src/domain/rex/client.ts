@@ -36,10 +36,6 @@ export interface RexClientOptions {
 
 export interface CallOptions {
   timeoutMs?: number;
-  /**
-   * For a call whose result is state (a view, a list): hold events while it is in flight, hand the payload to
-   * `apply` as soon as it arrives, and drop the held events it `covers` that the result already includes.
-   */
   state?: { covers: (event: RexEvent) => boolean; apply: (payload: unknown) => void };
 }
 
@@ -87,7 +83,6 @@ function isIncompatibleClose(code: number, reason: string): boolean {
   return code === 1008 && reason.startsWith(NO_COMMON_REVISION);
 }
 
-/** Oriel's one control connection to Rex: calls, events, reconnects with the token, and a state to report. */
 export class RexClient {
   private readonly options: RexClientOptions;
   private readonly log: RexLogger;
@@ -128,7 +123,6 @@ export class RexClient {
     return this.eventListeners.add(listener);
   }
 
-  /** Fires after every welcome, the first included: events in the gap are lost, so read state again. */
   onReset(listener: Listener<ResetInfo>): () => void {
     return this.resetListeners.add(listener);
   }
@@ -139,7 +133,6 @@ export class RexClient {
     this.connect();
   }
 
-  /** Ends the client at once with a close frame. */
   close(): void {
     if (this.closed) return;
     this.closed = true;
@@ -156,7 +149,6 @@ export class RexClient {
     }
   }
 
-  /** Cuts the socket without a close frame, as a network loss would. A reconnect follows. */
   dropConnection(): void {
     this.socket?.terminate();
   }

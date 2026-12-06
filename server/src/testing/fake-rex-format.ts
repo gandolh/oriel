@@ -8,14 +8,10 @@ export interface FormatScript {
 
 export interface FormatHandle {
   script: FormatScript;
-  /** The `args` of every format call, in order. */
   formatArgs: Array<Record<string, unknown>>;
   blobReads: number;
-  /** When set, the next format call fails with this error code. */
   failNext: string | null;
-  /** Delays every format reply, so a test can make output arrive during the call. */
   delayMs: number;
-  /** Called with the kind just before the reply is built, so a test can change the script mid-call. */
   onCall: ((kind: string) => void) | null;
 }
 
@@ -26,7 +22,6 @@ function slice(text: string, offset: number, maxBytes: number): string {
   return bytes.subarray(offset, end).toString("utf8");
 }
 
-/** Answers `format` and `blob_read` from a script, in pages of at most `pageBytes` bytes. */
 export function scriptFormat(fake: FakeRex, script: FormatScript, pageBytes: number): FormatHandle {
   const handle: FormatHandle = { script, formatArgs: [], blobReads: 0, failNext: null, delayMs: 0, onCall: null };
   let current = "";

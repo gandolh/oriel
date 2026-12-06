@@ -30,13 +30,10 @@ export interface StreamStatus {
 }
 
 export interface StreamHandlers {
-  /** A fresh HELLO was welcomed: a new snapshot follows, so whatever was kept is stale. */
   onFresh(): void;
-  /** `first` is true for the resize that ends the snapshot. */
   onResize(message: ResizeMessage, first: boolean): void;
   onTheme(message: ThemeMessage): void;
   onChildExited(exitCode: number): void;
-  /** Program bytes after the snapshot, in order. */
   onBytes(data: Buffer): void;
   onStatus(status: StreamStatus): void;
 }
@@ -46,7 +43,6 @@ export interface DataStreamOptions {
   socketPath: string;
   sessionId: string;
   blockId: string;
-  /** Makes sure the control connection is attached to the block's session; safe to call again. */
   ensureAttached: () => Promise<unknown>;
   handlers: StreamHandlers;
   logger?: RexLogger;
@@ -55,12 +51,6 @@ export interface DataStreamOptions {
   now?: () => number;
 }
 
-/**
- * One block's terminal stream over a data connection: ticket, HELLO, the snapshot, then program bytes and rex1
- * messages, resumed with the exact byte count after a drop and started over with a new ticket when Rex asks.
- * The raw count is every byte received after a WELCOME on every connection of the stream; it is not the mirror's
- * count of program bytes.
- */
 export class DataStream {
   private readonly options: DataStreamOptions;
   private readonly log: RexLogger;
@@ -91,24 +81,20 @@ export class DataStream {
     return this.end ? { phase: this.phase, end: this.end } : { phase: this.phase };
   }
 
-  /** The count a RESUME would carry now. */
   rawBytes(): number {
     return this.rawCount;
   }
 
-  /** Cuts the data connection with no close frame, as a network loss would. A resume follows. */
   dropConnection(): void {
     this.socket?.terminate();
   }
 
-  /** A new trigger: opens the stream with a new ticket, or starts it over after an error. */
   start(): void {
     if (this.released) return;
     this.freshTried = false;
     void this.beginFresh();
   }
 
-  /** Ends the stream on purpose with close 1000. */
   release(): void {
     if (this.released) return;
     this.released = true;
@@ -164,7 +150,6 @@ export class DataStream {
     if (!resumed || this.pendingFresh) this.start();
   }
 
-  /** A fresh start asked for by a close or a refusal, at most once per trigger. */
   private requestFresh(why: string): void {
     if (this.freshTried) {
       this.endWithError(`${why}, and a fresh start was refused`);
