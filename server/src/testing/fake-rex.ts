@@ -70,6 +70,7 @@ export class FakeRex {
   private readonly handlers = new Map<string, FakeHandler>();
   private readonly clients = new Map<string, string>();
   private pendingClose: { code: number; reason: string } | null = null;
+  private nextWelcomeWithoutClient = false;
   private counter = 0;
   private readonly options: Required<FakeRexOptions>;
 
@@ -130,6 +131,10 @@ export class FakeRex {
 
   closeNextHelloWith(code: number, reason: string): void {
     this.pendingClose = { code, reason };
+  }
+
+  welcomeNextWithoutClient(): void {
+    this.nextWelcomeWithoutClient = true;
   }
 
   drop(): void {
@@ -221,12 +226,14 @@ export class FakeRex {
         connection.push({ type: "session_event", payload: { session_id: sessionId, event } }),
     };
     this.connections.push(connection);
+    const withoutClient = this.nextWelcomeWithoutClient;
+    this.nextWelcomeWithoutClient = false;
     socket.send(
       JSON.stringify({
         type: "welcome",
         protocol: "rex.control.v1",
         limits: { max_message_bytes: this.options.maxMessageBytes },
-        client: { id: clientId, reconnect_token: token, resumed: connection.resumed },
+        client: withoutClient ? undefined : { id: clientId, reconnect_token: token, resumed: connection.resumed },
         api_revision: this.options.apiRevision,
       }),
     );

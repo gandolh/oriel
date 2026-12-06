@@ -290,7 +290,7 @@ export class RexClient {
     if (this.helloTimer) clearTimeout(this.helloTimer);
     this.helloTimer = null;
     this.maxMessageBytes = welcome.limits.max_message_bytes;
-    if (welcome.client) this.token = welcome.client.reconnect_token;
+    this.token = welcome.client?.reconnect_token ?? null;
     const resumed = welcome.client?.resumed === true;
     this.attempt = 0;
     this.held = [];

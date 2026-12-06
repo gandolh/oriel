@@ -235,6 +235,20 @@ describe("reconnecting", () => {
     expect(resets).toEqual([{ resumed: false }]);
   });
 
+  it("forgets its reconnect token when a welcome gives none", async () => {
+    const c = await ready();
+    const resets: ResetInfo[] = [];
+    c.onReset((r) => resets.push(r));
+    fake.welcomeNextWithoutClient();
+    fake.drop();
+    await waitFor(() => resets.length === 1, "a reset after a welcome without a client");
+    fake.drop();
+    await waitFor(() => resets.length === 2, "a reset after the next welcome");
+    expect(fake.helloCount).toBe(3);
+    expect(fake.latest().hello["reconnect_token"]).toBeUndefined();
+    expect(resets).toEqual([{ resumed: false }, { resumed: false }]);
+  });
+
   it("reconnects after Rex closes for an event backlog", async () => {
     const c = await ready();
     const resets: ResetInfo[] = [];

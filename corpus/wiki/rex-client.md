@@ -32,7 +32,8 @@ Code: `server/src/domain/rex/` (`client.ts`, `sessions.ts`, `types.ts`, `errors.
 - **Reset.** After every welcome, the first included, `onReset({ resumed })` fires, because events in the gap
   are lost (`seq` starts again at 1). Both `resumed: true` and `false` reset.
 - **Drops.** A close without a frame, a missing socket, a hello with no welcome in 5 s, and three unanswered
-  pings (sent every 120 s, Rex's schedule) all reconnect with the newest token. The token is never logged: the
+  pings (sent every 120 s, Rex's schedule) all reconnect with the newest token. A welcome with no `client` entry
+  clears the token, so the next hello carries none. The token is never logged: the
   client logs method names and state changes only, and a test checks the log lines.
 - **Close codes.** 1008 `no common API revision` stops retrying (`incompatible`). 1008 `event backlog exceeded`
   and 1001 reconnect. 1002, 1003, 1007 and 1009 are logged as bugs in Oriel and reconnect.
