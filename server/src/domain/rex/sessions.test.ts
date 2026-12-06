@@ -16,7 +16,9 @@ const view = (id: string, rev: number) => ({
   revision: rev,
   session_id: id,
   label: "x",
-  windows: [{ window_id: "w1", layers: [{ layer_id: "l1", kind: "tiled", bounds: [0, 0, 1, 1], layout: null, blocks: [] }] }],
+  windows: [
+    { window_id: "w1", layers: [{ layer_id: "l1", kind: "tiled", bounds: [0, 0, 1, 1], layout: null, blocks: [] }] },
+  ],
 });
 
 beforeEach(async () => {
@@ -35,7 +37,10 @@ beforeEach(async () => {
     };
   });
   fake.on("session.list", () => ({ sessions }));
-  fake.on("session.attach", (payload) => ({ client_id: "c", view: view((payload as { session_id: string }).session_id, revision) }));
+  fake.on("session.attach", (payload) => ({
+    client_id: "c",
+    view: view((payload as { session_id: string }).session_id, revision),
+  }));
   fake.on("session.view", (payload) => {
     viewReads += 1;
     return view((payload as { session_id: string }).session_id, revision);
@@ -95,7 +100,8 @@ describe("views", () => {
     model.onViewChanged(({ view: v }) => changes.push(v?.revision ?? -1));
     revision = 5;
     const connection = fake.latest();
-    for (const rev of [2, 3, 4, 5]) connection.pushSessionEvent("s1", { type: "session_view_changed", payload: { revision: rev } });
+    for (const rev of [2, 3, 4, 5])
+      connection.pushSessionEvent("s1", { type: "session_view_changed", payload: { revision: rev } });
     await waitFor(() => model.view("s1")?.revision === 5, "revision 5");
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(viewReads).toBeLessThanOrEqual(2);

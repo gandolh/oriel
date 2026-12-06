@@ -61,7 +61,10 @@ interface Pending {
 
 type Listener<T> = (value: T) => void;
 
-function listeners<T>(): { add(listener: Listener<T>): () => void; emit(value: T, onError: (err: unknown) => void): void } {
+function listeners<T>(): {
+  add(listener: Listener<T>): () => void;
+  emit(value: T, onError: (err: unknown) => void): void;
+} {
   const set = new Set<Listener<T>>();
   return {
     add(listener) {

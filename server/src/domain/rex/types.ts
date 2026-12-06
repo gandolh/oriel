@@ -25,9 +25,7 @@ export const welcomeSchema = z.object({
   type: z.literal("welcome"),
   protocol: z.literal(CONTROL_PROTOCOL),
   limits: z.object({ max_message_bytes: z.number().int().positive() }),
-  client: z
-    .object({ id: z.string(), reconnect_token: z.string(), resumed: z.boolean().optional() })
-    .nullish(),
+  client: z.object({ id: z.string(), reconnect_token: z.string(), resumed: z.boolean().optional() }).nullish(),
   api_revision: z.number().int().optional(),
 });
 export type Welcome = z.infer<typeof welcomeSchema>;

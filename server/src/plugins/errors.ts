@@ -22,7 +22,8 @@ export const errorsPlugin = fp(
         const body: ErrorBody = { code: "bad_request", message: message.join("; ") };
         return reply.status(400).send(body);
       }
-      const status = typeof error === "object" && error !== null && "statusCode" in error ? error.statusCode : undefined;
+      const status =
+        typeof error === "object" && error !== null && "statusCode" in error ? error.statusCode : undefined;
       if (typeof status === "number" && status >= 400 && status < 500) {
         const body: ErrorBody = {
           code: codeOfStatus(status),

@@ -166,7 +166,8 @@ export class SessionModel {
   }
 
   private onEvent(event: RexEvent): void {
-    const payload = typeof event.payload === "object" && event.payload !== null ? (event.payload as Record<string, unknown>) : {};
+    const payload =
+      typeof event.payload === "object" && event.payload !== null ? (event.payload as Record<string, unknown>) : {};
     switch (event.type) {
       case "session_created": {
         const parsed = sessionSummarySchema.safeParse(payload["session"]);

@@ -12,7 +12,9 @@ const label = `oriel-test-${randomBytes(4).toString("hex")}`;
 const SHELL = "com.superlogical.terminal.shell";
 
 async function listSessions(client: RexClient): Promise<string[]> {
-  const result = (await client.call("session.list")) as { sessions: Array<{ session_id: string; label: string }> | null };
+  const result = (await client.call("session.list")) as {
+    sessions: Array<{ session_id: string; label: string }> | null;
+  };
   return (result.sessions ?? []).map((s) => `${s.session_id} ${s.label}`).sort();
 }
 
@@ -47,7 +49,12 @@ describe("the control connection against the real Rex", () => {
   });
 
   it("bootstraps with the sessions Rex has", () => {
-    expect(model.sessions().map((s) => `${s.session_id} ${s.label}`).sort()).toEqual(before);
+    expect(
+      model
+        .sessions()
+        .map((s) => `${s.session_id} ${s.label}`)
+        .sort(),
+    ).toEqual(before);
   });
 
   it("creates, attaches, follows a view change, reconnects with the token, and cleans up", async () => {
