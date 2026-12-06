@@ -21,13 +21,7 @@ console.log(`check: ${steps.join(", ")}. Full output: ${LOG}`);
 let running;
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
   process.on(signal, () => {
-    if (running) {
-      try {
-        stop(running, signal);
-      } catch (error) {
-        console.error(`check: could not stop the running step (${error.code ?? error.message})`);
-      }
-    }
+    if (running) stop(running, signal);
     process.exit(128 + constants.signals[signal]);
   });
 }
@@ -76,6 +70,7 @@ function stop(child, signal) {
     if (posix) process.kill(-child.pid, signal);
     else child.kill(signal);
   } catch (error) {
-    if (error.code !== "ESRCH") throw error;
+    if (error.code !== "ESRCH")
+      console.error(`check: could not stop the running step (${error.code ?? error.message})`);
   }
 }
