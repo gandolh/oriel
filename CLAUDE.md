@@ -22,10 +22,10 @@ browser on the same machine. A fork of lexlapax/rweb, being rewritten in TypeScr
   `npm run check:fast` is the typecheck and a lint of the changed files.
 - `npm run build`, then `npm start`: the built page served by the server on `ORIEL_PORT` (default 7690),
   at `http://oriel.localhost:<port>/`.
-- `npm run link` (`--dev`, `--test`, `--port N`): prints the sign-in link; the only command that prints one.
+- `npm run link` (`--dev`, `--test`, `--port N`): prints the one-time sign-in link (it works once, for 5 minutes) after checking who answers; the only command that prints one.
   Set `ORIEL_SECRET_FILE` to a temp file for any server or test you run yourself, never the owner's secret.
 - `npm run service:install`, `service:update`, `service:remove`: the stable systemd user service.
-- `npm run test:up`, `test:down`: a test build as a Docker container on 127.0.0.1:7691.
+- `npm run test:up`, `test:down`: a test build as a Docker container on 127.0.0.1:7691 and [::1]:7691.
 - `npm run house-style:sync`: refreshes `vendor/house-style/`; never edit that copy by hand.
 
 The workspaces, ports and settings are in [corpus/wiki/architecture.md](corpus/wiki/architecture.md).
@@ -38,7 +38,7 @@ The workspaces, ports and settings are in [corpus/wiki/architecture.md](corpus/w
 - **Builders commit locally.** Pushing is the controller's job, after a secret scan.
 - **Rex is the owner's working multiplexer.** Tests and spikes use only sessions they create, labelled
   `oriel-test-`, and close them when done. Never type into, resize, rename or close any other session.
-- **Local only.** Oriel listens on `127.0.0.1` only (the stable service on 7690, a test container on
+- **Local only.** Oriel listens on `127.0.0.1` and `::1` only (the stable service on 7690, a test container on
   7691), checks Host and Origin, and never opens a Rex listener of its own. Never restart Rex.
 - **English** in everything written into the repo.
 

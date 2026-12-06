@@ -16,5 +16,5 @@ paths:
 - Tests build the app with `buildTestApp` (`server/src/testing/buildTestApp.ts`) and use `inject()`. Request
   target and upgrade handling are the exception: `inject()` rewrites the URL, so those tests start the app
   with `listenTestApp` and write the request bytes with `rawRequest` (both in `server/src/testing/`).
-- Oriel listens on loopback only and never opens a Rex listener of its own.
+- Oriel listens on `127.0.0.1` and `::1` only and never opens a Rex listener of its own.
 - `npm run check:conventions` runs `check-structure` and dependency-cruiser over these folders.

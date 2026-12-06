@@ -1,5 +1,5 @@
 ---
-summary: How Oriel decides who may talk to it, as built by brief 05 on 2026-12-06. The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1 or localhost; /api/health answers on those names too); state-changing requests and upgrades need Oriel's exact Origin (403); a target that is not a plain path gets 400; every /api route but the session exchange and health, judged by the route Fastify matched, needs a host-only per-port cookie (401), which POST /api/session hands out for the token from the link `npm run link` prints, a token that rides in the URL fragment. The secret file, how to rotate it, the security headers, why no GET changes state, and the known limit.
+summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1 or localhost; /api/health answers on those names too); state-changing requests and upgrades need Oriel's exact Origin (403); a target that is not a plain path gets 400; every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401). POST /api/session trades a one-time 5-minute code from the link `npm run link` prints (in the URL fragment) for both. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers before it prints. The secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
 updated: 2026-12-06
 ---
 
@@ -21,7 +21,7 @@ bare `server.on("upgrade")` handler would skip every hook, so Oriel must not add
 | Loopback names | A GET or HEAD of a page path on `127.0.0.1:<port>` or `localhost:<port>` is sent to the same path on `oriel.localhost` (the browser keeps the fragment). | 308 |
 | Health | `GET /api/health` also answers on those two names, so scripts can probe `127.0.0.1`. | |
 | Origin | Any method but GET and HEAD, and any WebSocket upgrade, carries exactly `http://oriel.localhost:<public port>`. | 403 |
-| Cookie | Every `/api/*` path needs the cookie, except `POST` and `GET /api/session` and `GET /api/health`. | 401 |
+| Cookie and key | Every `/api/*` path needs the cookie and the key, except `POST` and `GET /api/session` and `GET /api/health`. | 401 |
 
 An API path on a loopback name (other than health) gets 421, not a redirect: a script should not follow
 one.
@@ -40,30 +40,60 @@ page can do the exchange. `inject()` rewrites the URL and can't send these targe
 **No GET changes state anywhere in Oriel.** That is what makes the Origin check on non-GET requests enough;
 a new route that changes state on a GET breaks the model.
 
-## The exchange and the cookie
+## The link code, the cookie and the key
 
-`npm run link` prints `http://oriel.localhost:<port>/#token=<secret>`. The token is in the fragment because
-a browser never sends a fragment to a server, so it cannot reach a request log, the journal or a Referer.
-The page reads it at load, and again on `hashchange`, since a link pasted into an open Oriel tab changes
-only the fragment and doesn't reload the page. It drops the token from the address with
-`history.replaceState` whatever the answer, and sends it
-in the body of `POST /api/session` (`{ "token": "..." }`, at most 1 KiB). A match answers 204 with
+`npm run link` prints `http://oriel.localhost:<port>/#code=<payload>.<mac>`. The master secret is never in a
+link. `payload` is base64url of `<expiry unix seconds>:<16 random bytes, base64url>`, the expiry is five minutes
+ahead, and `mac` is base64url(HMAC-SHA256(secret, "oriel-link:" + payload)). The code is in the fragment because
+a browser never sends a fragment to a server, so it cannot reach a request log, the journal or a Referer. The
+page reads it at load, and again on `hashchange`, since a link pasted into an open Oriel tab changes only the
+fragment. It drops the fragment from the address with `history.replaceState` whatever the answer, and sends the
+code in the body of `POST /api/session` (`{ "code": "..." }`, at most 1 KiB). An old `#token=` link is dropped
+the same way and shows the refused-link message without being sent anywhere.
+
+The server accepts a code once: a valid MAC (constant time), an expiry in the future and at most 5 minutes plus
+30 seconds ahead, and a nonce it has not seen (seen nonces are kept in memory until they expire). A good code
+answers 200 `{ key }` and sets
 
 ```
 oriel_<public port>=<HMAC-SHA256(secret, "oriel-cookie"), base64url>; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000
 ```
 
-with no `Domain`, so the cookie is host-only. A mismatch answers 401, and the sign-in screen then says the
-link didn't work and to run `npm run link` for a new one, unless the browser still holds a good cookie.
-`GET /api/session` answers `{ signedIn }`; `DELETE /api/session` clears the cookie. Tokens and cookies are compared in constant time
-(`timingSafeEqual` over SHA-256 digests of both sides). Nothing logs a request body, and a test checks that
-the token is in no log line.
+with no `Domain`, so the cookie is host-only. `key` is base64url(HMAC-SHA256(secret, "oriel-key")). Anything
+else answers 401 and the sign-in screen says the link didn't work, unless the browser still holds a good
+sign-in. The page keeps the key in `localStorage` and sends it as `X-Oriel-Key` on every `/api` call.
+`GET /api/session` answers `{ signedIn }`, true only with both the cookie and the key. `DELETE /api/session`
+clears the cookie, and the page removes the key (`signOut` in `web/src/lib/api.ts`; no screen calls it yet).
+Codes, cookies and keys are compared in constant time (`timingSafeEqual` over SHA-256 digests of both sides).
+Nothing logs a request body, and tests check that the master secret is in no log line and no response body.
 
-The cookie is named per port because browsers do not separate cookies by port: the stable service (7690),
-the test container (7691) and `npm run dev` (Vite on 5190) share one jar under `oriel.localhost`, each with
-its own secret. The name `oriel.localhost` exists so that no other local server gets the cookie: on
-`127.0.0.1` or `localhost`, a container's web UI opened in the same browser would receive it. Chromium
-resolves `*.localhost` to loopback itself. 400 days is Chrome's cap on a cookie's lifetime.
+**Why a key beside the cookie.** Browsers do not separate cookies by port, and Chromium sends every `*.localhost`
+name to loopback. Another local server (a container with a published loopback port, or another account's
+process) that the signed-in browser opens as `oriel.localhost:<its port>` receives the cookie in its requests
+and could replay it. The key lives in `localStorage`, which is separate per origin and so per port: that server
+never sees it. The gate needs both. A WebSocket upgrade carries the key as a `Sec-WebSocket-Protocol` entry
+`oriel.key.<key>`, since a browser cannot set other headers on an upgrade; the gate reads it there for upgrades
+only, and a WebSocket route echoes its own protocol name (none exists yet).
+
+The cookie is named per port because the stable service (7690), the test container (7691) and `npm run dev`
+(Vite on 5190) share one jar under `oriel.localhost`, each with its own secret. 400 days is Chrome's cap on a
+cookie's lifetime.
+
+## Both loopback addresses, and the link's check
+
+Chromium resolves `*.localhost` to both `::1` and `127.0.0.1` and prefers `::1` (checked in WSL, headless
+Chromium 1254). So Oriel listens on `127.0.0.1` and `::1` on the same port, checks the bound addresses after
+listening, and refuses to start (exit 1, one line naming the port and the address) if it cannot bind either
+(`server.ts` and `server/src/listen.ts`). `ORIEL_HOST` set (the test container's `0.0.0.0`) keeps one binding;
+compose publishes the container on `127.0.0.1:7691` and `[::1]:7691`.
+
+Before it prints, `npm run link` sends `GET /api/health` with a random `X-Oriel-Challenge` to `127.0.0.1:<port>`
+and `[::1]:<port>` (Host `localhost:<port>`, which the Host check lets through for health). Oriel answers
+`X-Oriel-Proof` = base64url(HMAC-SHA256(secret, "oriel-identity:" + challenge)) when the challenge is 16 to 128
+base64url characters. The link is printed only if every address that accepts a connection proves it, and at
+least one does. Otherwise one line says what answered (or that Oriel isn't running) and no link is printed. A
+wrong `--port` for the secret read (`--port 5190` without `--dev`) fails the same way. `--dev` checks through
+Vite's port; `--test` reads the container's secret and checks 7691.
 
 ## The secret
 
@@ -79,11 +109,12 @@ resolves `*.localhost` to loopback itself. 400 days is Chrome's cap on a cookie'
 - `ORIEL_PUBLIC_PORT` is the port the browser sees (default `ORIEL_PORT`; the dev script sets 5190). It
   names the Host to expect and the cookie.
 
-**Rotating:** delete the file and restart Oriel. Every cookie stops working; run `npm run link` for the new
-link. For the stable service, restart with `systemctl --user restart oriel`.
+**Rotating:** delete the file and restart Oriel. Every cookie and key stops working, including copies; run
+`npm run link` for the new link. For the stable service, restart with `systemctl --user restart oriel`.
 
 `npm run link` is the only command that prints a link: `--port N` (default 7690), `--dev` (5190, reads `secret-dev`), `--test`
-(reads the container's secret with `docker compose exec`, port 7691). `service:install`, `service:update`
+(reads the container's secret with `docker compose exec`, port 7691). Each link works once and expires after
+5 minutes; a browser signed in before brief 06 signs in once more. `service:install`, `service:update`
 and `test:up` end with a line naming it. `ORIEL_SECRET_FILE` applies to it as to the server.
 
 ## Security headers
@@ -94,7 +125,17 @@ and a `Content-Security-Policy` of `default-src 'self'; script-src 'self' <hash>
 form-action 'self'`. The hash is the SHA-256 of the built `index.html`'s inline theme boot script, computed
 at start, so scripts never get `'unsafe-inline'`. Styles allow inline because xterm.js adds style elements.
 
-## The known limit
+## The known limits
 
 A process running as the owner can read the secret file, and so can sign in. The secret keeps out other
-containers, web pages and other users, not the owner's own programs.
+containers, web pages and other users, not the owner's own programs. Also:
+
+- A used code can be replayed within its 5 minutes if the server restarted in between (seen nonces are in
+  memory).
+- A copied cookie and key together work until the secret is rotated, but the key never leaves Oriel's origin
+  unless script runs in Oriel's page (the CSP allows only Oriel's own scripts).
+- While Oriel is down its port is free. Something that binds it after the link's check and before the browser
+  opens the link gets one 5-minute code.
+- Whether a Windows process can take the port on Windows' own loopback ahead of WSL's relay is untested (the
+  owner's check).
+- `npm run dev`: Vite binds `127.0.0.1` only, so `::1` on 5190 is not covered there.

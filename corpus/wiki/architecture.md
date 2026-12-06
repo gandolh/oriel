@@ -17,8 +17,8 @@ follows the estate's code-structure and base-ui skills.
 | Workspace | Holds |
 | --- | --- |
 | `shared/` (`@oriel/shared`) | The API contract as zod schemas: the health answer, the session exchange and the error body. Built to `dist/` by `tsc -b`. |
-| `server/` (`@oriel/server`) | Fastify 5. `server.ts` listens, `app.ts` builds, `config.ts` reads the environment. `plugins/` holds the error handler, the page (static files plus the fallback to `index.html`), the access hook (Host, Origin, cookie gate) and the security headers; the `health` feature folder is `GET /api/health` and the `session` feature folder is the sign-in exchange (`/api/session`), `GET /api/health` answering `{ ok: true, version, rex: { state, apiRevision? } }`. `server/src/domain/rex/` holds the Rex client and session model; `server.ts` creates and starts it, `app.ts` closes it with the app. |
-| `web/` (`@oriel/web`) | Vite, React 19, Base UI, Tailwind 4. One stylesheet with light-dark tokens, a folder of Base UI wrappers, a theme feature folder (the Light / Dark / System switch), the health feature folder and the access feature folder (the sign-in screen and the token exchange). The theme store and boot script are vendored under `web/vendor/theme/`. |
+| `server/` (`@oriel/server`) | Fastify 5. `server.ts` listens, `app.ts` builds, `config.ts` reads the environment. `plugins/` holds the error handler, the page (static files plus the fallback to `index.html`), the access hook (Host, Origin, cookie and key gate) and the security headers; the `health` feature folder is `GET /api/health` and the `session` feature folder is the sign-in exchange (`/api/session`), `GET /api/health` (with the identity proof for a challenge) answering `{ ok: true, version, rex: { state, apiRevision? } }`. `server/src/domain/rex/` holds the Rex client and session model; `server.ts` creates and starts it, `app.ts` closes it with the app. |
+| `web/` (`@oriel/web`) | Vite, React 19, Base UI, Tailwind 4. One stylesheet with light-dark tokens, a folder of Base UI wrappers, a theme feature folder (the Light / Dark / System switch), the health feature folder and the access feature folder (the sign-in screen and the code exchange). The theme store and boot script are vendored under `web/vendor/theme/`. |
 
 `vendor/house-style/` is the estate's lint, format and type configs, copied in by
 `npm run house-style:sync`; never edit it. `npm run check` runs typecheck, lint, format, the convention
@@ -32,7 +32,7 @@ Upstream's Zig bridge was removed on 2026-12-06; the tag `upstream-reference` ke
 | Way | Port | How |
 | --- | --- | --- |
 | Stable | 7690 | A systemd user service, `oriel.service`, started after `rex.socket`, running a release copied out of the checkout (below). `npm run service:install` builds, stages the release, writes the unit from `scripts/oriel.service` into the user's systemd folder, reloads and enables it. `service:update` does the same and restarts; `service:remove` stops it and deletes the unit and the releases. |
-| Test build | 7691 | A Docker container from the `Dockerfile` (build stage, then `node:24-slim` as uid 1000). `compose.yaml` publishes `127.0.0.1:7691` only, mounts Rex's socket folder at `/rex` and a named volume at `/state` (its own secret), and sets no restart policy. The container drops every capability, sets `no-new-privileges` and runs on a read-only filesystem: only `/state` (the volume) and `/tmp` (a tmpfs) are writable. `npm run test:up` and `test:down`. |
+| Test build | 7691 | A Docker container from the `Dockerfile` (build stage, then `node:24-slim` as uid 1000). `compose.yaml` publishes `127.0.0.1:7691` and `[::1]:7691`, mounts Rex's socket folder at `/rex` and a named volume at `/state` (its own secret), and sets no restart policy. The container drops every capability, sets `no-new-privileges` and runs on a read-only filesystem: only `/state` (the volume) and `/tmp` (a tmpfs) are writable. `npm run test:up` and `test:down`. |
 | Development | 7692, 5190 | `npm run dev`: the server on 7692 (`ORIEL_PUBLIC_PORT=5190`, its own secret file `secret-dev`) and Vite on 5190, which proxies `/api` to the server. Vite listens on `127.0.0.1` with CORS off: the page loads from Vite itself and needs no cross-origin reads, and Vite's default CORS answers any `*.localhost` page. Runs beside the other two. |
 
 ### The stable release lives outside the checkout
@@ -50,7 +50,7 @@ script; after removing that Node version, run `service:update` again to point it
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `ORIEL_PORT` | 7690 | The port the server listens on. |
-| `ORIEL_HOST` | `127.0.0.1` | The address. `0.0.0.0` only inside the test container, where compose publishes it on loopback. |
+| `ORIEL_HOST` | `127.0.0.1` and `::1` | The address. Unset: both loopback addresses on one port, and Oriel refuses to start if it cannot bind either. `0.0.0.0` only inside the test container, where compose publishes it on loopback. |
 | `REX_SOCKET` | `$XDG_RUNTIME_DIR/rex/server.sock` | Rex's unix socket; the control client connects to it at start. |
 | `ORIEL_PUBLIC_PORT` | `ORIEL_PORT` | The port the browser sees: the Host the server expects and the cookie's name. |
 | `ORIEL_SECRET_FILE` | `$XDG_CONFIG_HOME/oriel/secret`, else `~/.config/oriel/secret`; `secret-dev` in that folder under `npm run dev` | The owner's secret; created at first start. See [access.md](access.md). |
