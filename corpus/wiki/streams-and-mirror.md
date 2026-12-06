@@ -1,5 +1,5 @@
 ---
-summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger), and splits the stream into program bytes and rex1 messages after the Ghostty snapshot. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw, keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. Limits - 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, 64 KiB for an unterminated rex1 message.
+summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger), and splits the stream into program bytes and rex1 messages after the Ghostty snapshot. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw, keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. Limits - 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, 64 KiB for a rex1 message's body.
 updated: 2026-12-06
 ---
 
@@ -18,7 +18,9 @@ browser route uses any of this yet.
    `/api/data` and sends HELLO within 5 s.
 2. After WELCOME every binary message is stream bytes. The **snapshot** (Ghostty's binary format) is counted and
    never parsed; it ends at the first nonce-marked `resize`. From then on the `Rex1Splitter` hands out program
-   bytes, `resize`, `theme` and `child_exited` messages.
+   bytes, `resize`, `theme` and `child_exited` messages. Only `ESC _ rex1;<nonce>;` opens a message, and any other
+   ESC in its body ends it as program bytes, as a terminal's parser would; so a look-alike a program prints holds
+   nothing back and can't swallow Rex's next message.
 3. **Two counters, never merged.** The stream's raw count is every byte received after a WELCOME on every
    connection of the stream (snapshot, rex1 messages, bytes the splitter still holds); a RESUME carries it. The
    mirror's `position` counts program bytes only.
@@ -76,7 +78,7 @@ still differs is left until the next trigger. Output that never goes quiet is ch
 | Scrollback in the mirror | 5,000 lines |
 | Recent-output buffer for `since` | 4 MiB |
 | Program bytes held while opening | 4 MiB |
-| An opened `ESC _ rex1;` with no `ESC \` | released as program bytes after 64 KiB |
+| A `rex1` message's body, after `ESC _ rex1;<nonce>;` | program bytes past 64 KiB, or at any ESC but `ESC \` |
 | Quiet period | 300 ms |
 | HELLO and its reply | 5 s |
 

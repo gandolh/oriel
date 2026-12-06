@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-const PREFIX = Buffer.from("\x1b_rex1;", "latin1");
 const TERMINATOR = Buffer.from("\x1b\\", "latin1");
 const ESC = 0x1b;
+const BACKSLASH = 0x5c;
 export const MAX_OPEN_SEQUENCE_BYTES = 64 * 1024;
 
 const resizeSchema = z.object({
@@ -34,15 +34,16 @@ export type StreamItem = { kind: "bytes"; data: Buffer } | { kind: "message"; me
 
 /**
  * Splits a terminal stream into the program's bytes and Rex's `rex1` messages, whatever the chunk boundaries.
- * A message with another nonce stays in the program bytes, unknown types and bad JSON are skipped, and an
- * opened sequence with no terminator in 64 KiB is released as program bytes.
+ * Only `ESC _ rex1;<nonce>;` opens a message, and any ESC in its body other than the terminator `ESC \` ends it as
+ * program bytes, as a terminal's parser would. A message with another nonce stays in the program bytes, unknown
+ * types and bad JSON are skipped, and a body longer than 64 KiB is program bytes. Only an open message is held.
  */
 export class Rex1Splitter {
-  private readonly nonce: string;
+  private readonly prefix: Buffer;
   private held: Buffer = Buffer.alloc(0);
 
   constructor(nonce: bigint) {
-    this.nonce = nonce.toString();
+    this.prefix = Buffer.from(`\x1b_rex1;${nonce.toString()};`, "latin1");
   }
 
   /** Bytes taken in but not yet delivered, because they may be the start of a message. */
@@ -59,40 +60,36 @@ export class Rex1Splitter {
     const flushPlain = (to: number): void => {
       if (to > plainFrom) items.push({ kind: "bytes", data: buf.subarray(plainFrom, to) });
     };
+    const hold = (from: number): StreamItem[] => {
+      flushPlain(from);
+      this.held = Buffer.from(buf.subarray(from));
+      return items;
+    };
     while (at < buf.length) {
       const esc = buf.indexOf(ESC, at);
       if (esc === -1) break;
-      const available = Math.min(PREFIX.length, buf.length - esc);
-      if (!buf.subarray(esc, esc + available).equals(PREFIX.subarray(0, available))) {
+      const available = Math.min(this.prefix.length, buf.length - esc);
+      if (buf.compare(this.prefix, 0, available, esc, esc + available) !== 0) {
         at = esc + 1;
         continue;
       }
-      if (available < PREFIX.length) {
-        flushPlain(esc);
-        this.held = Buffer.from(buf.subarray(esc));
-        return items;
+      if (available < this.prefix.length) return hold(esc);
+      const bodyStart = esc + this.prefix.length;
+      const found = buf.indexOf(ESC, bodyStart);
+      const bodyEnd = found === -1 ? buf.length : found;
+      if (bodyEnd - bodyStart > MAX_OPEN_SEQUENCE_BYTES) {
+        at = esc + 1;
+        continue;
       }
-      const end = buf.indexOf(TERMINATOR, esc + PREFIX.length);
-      if (end === -1) {
-        if (buf.length - esc > MAX_OPEN_SEQUENCE_BYTES) {
-          at = esc + 1;
-          continue;
-        }
-        flushPlain(esc);
-        this.held = Buffer.from(buf.subarray(esc));
-        return items;
-      }
-      const body = buf.subarray(esc + PREFIX.length, end).toString("utf8");
-      const next = end + TERMINATOR.length;
-      const split = body.indexOf(";");
-      if (split === -1 || body.slice(0, split) !== this.nonce) {
-        at = next;
+      if (bodyEnd + 1 >= buf.length) return hold(esc);
+      if (buf[bodyEnd + 1] !== BACKSLASH) {
+        at = bodyEnd;
         continue;
       }
       flushPlain(esc);
-      plainFrom = next;
-      at = next;
-      const message = parseMessage(body.slice(split + 1));
+      plainFrom = bodyEnd + TERMINATOR.length;
+      at = plainFrom;
+      const message = parseMessage(buf.subarray(bodyStart, bodyEnd).toString("utf8"));
       if (message) items.push({ kind: "message", message });
     }
     flushPlain(buf.length);
