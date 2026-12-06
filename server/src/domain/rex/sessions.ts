@@ -22,6 +22,11 @@ const forSession = (sessionId: string) => (event: RexEvent) => event.sessionId =
 const LIST_EVENTS = new Set(["session_created", "session_destroyed", "session_moved", "session_label_changed"]);
 const listEvents = (event: RexEvent): boolean => LIST_EVENTS.has(event.type);
 
+interface Unread {
+  list: boolean;
+  views: Set<string>;
+}
+
 export class SessionModel {
   private list: SessionSummary[] = [];
   private readonly views = new Map<string, SessionView>();
@@ -89,9 +94,10 @@ export class SessionModel {
   private async reload(resumed: boolean): Promise<void> {
     this.generation += 1;
     const generation = this.generation;
+    const unread: Unread = { list: true, views: new Set() };
     for (let attempt = 0; ; attempt += 1) {
       try {
-        if (resumed) await this.reread(generation);
+        if (resumed) await this.reread(generation, unread);
         else await this.bootstrap(generation);
         return;
       } catch (err) {
@@ -131,18 +137,24 @@ export class SessionModel {
     );
   }
 
-  private async reread(generation: number): Promise<void> {
-    await this.client.call("session.list", undefined, {
-      stateRead: {
-        covers: everything,
-        apply: (payload) => {
-          if (generation === this.generation) this.setList(listResultSchema.parse(payload).sessions ?? []);
+  private async reread(generation: number, unread: Unread): Promise<void> {
+    if (unread.list) {
+      await this.client.call("session.list", undefined, {
+        stateRead: {
+          covers: everything,
+          apply: (payload) => {
+            if (generation === this.generation) this.setList(listResultSchema.parse(payload).sessions ?? []);
+          },
         },
-      },
-    });
+      });
+      unread.list = false;
+      unread.views = new Set(this.attached);
+    }
     const known = new Set(this.list.map((s) => s.session_id));
-    const errors: unknown[] = [];
-    for (const id of [...this.attached]) {
+    const ids = [...unread.views].filter((id) => this.attached.has(id));
+    unread.views.clear();
+    let firstError: unknown;
+    for (const id of ids) {
       if (!known.has(id)) {
         this.forget(id);
         continue;
@@ -151,10 +163,11 @@ export class SessionModel {
         await this.readView(id, generation, true);
       } catch (err) {
         if (err instanceof RexDisconnected) throw err;
-        errors.push(err);
+        if (unread.views.size === 0) firstError = err;
+        unread.views.add(id);
       }
     }
-    if (errors.length > 0) throw errors[0];
+    if (unread.views.size > 0) throw firstError;
   }
 
   private async readView(sessionId: string, generation = this.generation, force = false): Promise<void> {

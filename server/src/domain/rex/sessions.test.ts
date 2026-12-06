@@ -188,6 +188,26 @@ describe("after a reset", () => {
     expect(model.isAttached("s1")).toBe(true);
   });
 
+  it("reads again after a resume only the view that failed, not the list or the views it read", async () => {
+    await model.attach("s1");
+    await model.attach("s2");
+    revision = 9;
+    let failures = 1;
+    const reads: string[] = [];
+    fake.on("session.view", (payload) => {
+      const id = (payload as { session_id: string }).session_id;
+      reads.push(id);
+      if (id === "s1" && failures-- > 0) return new FakeError("timeout", "the view timed out", 504);
+      return view(id, revision);
+    });
+    const lists = (): number => fake.requests.filter((r) => r.method === "session.list").length;
+    const listsBefore = lists();
+    fake.drop();
+    await waitFor(() => model.view("s1")?.revision === 9, "the first view on the next try");
+    expect(reads).toEqual(["s1", "s2", "s1"]);
+    expect(lists()).toBe(listsBefore + 1);
+  });
+
   it("forgets an attached session that is gone after the gap", async () => {
     await model.attach("s2");
     sessions = [summary("s1", "one")];
