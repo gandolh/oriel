@@ -13,6 +13,8 @@ paths:
   taking its dependencies as options.
 - Every route declares its schemas, from `shared/` when the page imports them. No handler parses request
   input. Errors are `{ code, message }`, thrown as `ApiError` and sent by `plugins/errors.ts`.
-- Tests build the app with `buildTestApp` (`server/src/testing/buildTestApp.ts`) and use `inject()`.
+- Tests build the app with `buildTestApp` (`server/src/testing/buildTestApp.ts`) and use `inject()`. Request
+  target and upgrade handling are the exception: `inject()` rewrites the URL, so those tests start the app
+  with `listenTestApp` and write the request bytes with `rawRequest` (both in `server/src/testing/`).
 - Oriel listens on loopback only and never opens a Rex listener of its own.
 - `npm run check:conventions` runs `check-structure` and dependency-cruiser over these folders.

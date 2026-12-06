@@ -1,5 +1,5 @@
 ---
-summary: How Oriel decides who may talk to it, as built by brief 05 on 2026-12-06. The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1 or localhost; /api/health answers on those names too); state-changing requests and upgrades need Oriel's exact Origin (403); every /api route but the session exchange and health needs a host-only per-port cookie (401), which POST /api/session hands out for the token from the link `npm run link` prints, a token that rides in the URL fragment. The secret file, how to rotate it, the security headers, why no GET changes state, and the known limit.
+summary: How Oriel decides who may talk to it, as built by brief 05 on 2026-12-06. The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1 or localhost; /api/health answers on those names too); state-changing requests and upgrades need Oriel's exact Origin (403); a target that is not a plain path gets 400; every /api route but the session exchange and health, judged by the route Fastify matched, needs a host-only per-port cookie (401), which POST /api/session hands out for the token from the link `npm run link` prints, a token that rides in the URL fragment. The secret file, how to rotate it, the security headers, why no GET changes state, and the known limit.
 updated: 2026-12-06
 ---
 
@@ -10,11 +10,13 @@ link, then a cookie, under Oriel's own name"). This page says what is checked, w
 
 ## What is checked, in order
 
-All of it runs in one root `onRequest` hook, `server/src/plugins/access.ts`, so a WebSocket route added
-later is covered too.
+All of it runs in one root `onRequest` hook, `server/src/plugins/access.ts`. Fastify runs that hook after
+its router has picked the route, so a WebSocket route registered through Fastify's router is covered too. A
+bare `server.on("upgrade")` handler would skip every hook, so Oriel must not add one.
 
 | Check | Rule | Refusal |
 | --- | --- | --- |
+| Target | The request target starts with `/` (no `http://host/...` absolute form) and its path, cut at `?` or `#`, decodes. | 400 |
 | Host | The header is `oriel.localhost:<public port>`. | 421, error body. Stops DNS rebinding. |
 | Loopback names | A GET or HEAD of a page path on `127.0.0.1:<port>` or `localhost:<port>` is sent to the same path on `oriel.localhost` (the browser keeps the fragment). | 308 |
 | Health | `GET /api/health` also answers on those two names, so scripts can probe `127.0.0.1`. | |
@@ -22,10 +24,18 @@ later is covered too.
 | Cookie | Every `/api/*` path needs the cookie, except `POST` and `GET /api/session` and `GET /api/health`. | 401 |
 
 An API path on a loopback name (other than health) gets 421, not a redirect: a script should not follow
-one. The gate matches the decoded path with its first segment `api` in any case, so `/%61pi/...` is gated
-too, and an unknown API path answers 401 rather than 404, which keeps the route list private. Every data
+one.
+
+The gate trusts the route Fastify matched, not the target as sent. Fastify's router (find-my-way) turns
+`http://x/api/session` into `/api/session`, cuts the path at `#` and decodes escapes such as `%61`, so a
+check that reads the raw target can disagree with the route that runs. Until 2026-12-06 it did:
+`DELETE http://x/api/session` and `DELETE /%61pi/session#%` reached the route without the cookie. Now a
+request counts as an API request when its decoded path or `request.routeOptions.url` starts with `/api`
+(the path in any case), and the open routes are picked by `routeOptions.url` alone. So `/%61pi/...` is
+gated, and an unknown API path answers 401 rather than 404, which keeps the route list private. Every data
 route must live under `/api`. The page's static files load without the cookie (they hold no data), so the
-page can do the exchange.
+page can do the exchange. `inject()` rewrites the URL and can't send these targets, so
+`server/src/plugins/access-target.test.ts` sends them over a real socket.
 
 **No GET changes state anywhere in Oriel.** That is what makes the Origin check on non-GET requests enough;
 a new route that changes state on a GET breaks the model.
