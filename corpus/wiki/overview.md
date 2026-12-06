@@ -1,5 +1,5 @@
 ---
-summary: What Oriel is and what its first version covers, as settled on 2026-12-06. Rex as a web app - a Node server in a Docker container, talking to the Rex server in WSL over its unix socket, serving a React page that the Windows browser opens on the same machine (installable as an app window in Chrome and Edge). The page follows Rex for Mac's layout; what upstream rweb had that Oriel drops (phone views, Tailscale, SSH, update check, packaging, native Windows, file transfer); what is left for later (other machines' Rex).
+summary: What Oriel is and what its first version covers, as settled on 2026-12-06. Rex as a web app - a Node server in WSL (a systemd user service for the stable version, Docker containers for test builds), talking to the Rex server over its unix socket, serving a React page that the Windows browser opens on the same machine (installable as an app window in Chrome and Edge). The page follows Rex for Mac's layout; what upstream rweb had that Oriel drops (phone views, Tailscale, SSH, update check, packaging, native Windows, file transfer); what is left for later (other machines' Rex).
 updated: 2026-12-06
 ---
 
@@ -18,9 +18,11 @@ machine. See [upstream.md](upstream.md) for what came from upstream and what was
 ## How it runs
 
 - Rex runs in WSL as a systemd user service and listens on its unix socket.
-- Oriel runs as a Docker container (Docker Desktop starts at Windows login). It mounts Rex's
-  socket folder, runs as the same uid so Rex lets it in, and publishes its port on `127.0.0.1`
-  only.
+- The stable Oriel runs as a systemd user service next to Rex's, on `127.0.0.1:7690`. Docker
+  Desktop boots the WSL distro at Windows login, so both come up at login.
+- A build under test runs as a Docker container on `127.0.0.1:7691`, mounting Rex's socket folder
+  as the same uid, next to the stable one.
+- Rex admits Oriel because it runs as the owner's uid.
 - The owner opens it in Chrome or Edge, or installs it as an app window from the web app
   manifest.
 

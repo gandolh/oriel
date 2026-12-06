@@ -1,8 +1,9 @@
 # Oriel
 
-Rex as a web app: a Node server in a Docker container that talks to the Rex server in WSL over its unix
-socket, and a React page you open in the Windows browser on the same machine. A fork of lexlapax/rweb, being
-rewritten in TypeScript. Read [corpus/index.md](corpus/index.md) first.
+Rex as a web app: a Node server in WSL (a systemd user service for the stable version, Docker for test
+builds) that talks to the Rex server over its unix socket, and a React page you open in the Windows
+browser on the same machine. A fork of lexlapax/rweb, being rewritten in TypeScript. Read
+[corpus/index.md](corpus/index.md) first.
 
 ## Where things are
 
@@ -19,8 +20,8 @@ rewritten in TypeScript. Read [corpus/index.md](corpus/index.md) first.
 - **Builders commit locally.** Pushing is the controller's job, after a secret scan.
 - **Rex is the owner's working multiplexer.** Tests and spikes use only sessions they create, labelled
   `oriel-test-`, and close them when done. Never type into, resize, rename or close any other session.
-- **Local only.** Oriel listens on loopback only (published on `127.0.0.1`), checks Host and Origin, and
-  never opens a Rex listener of its own.
+- **Local only.** Oriel listens on `127.0.0.1` only (the stable service on 7690, a test container on
+  7691), checks Host and Origin, and never opens a Rex listener of its own. Never restart Rex.
 - **English** in everything written into the repo.
 
 ## brief-board

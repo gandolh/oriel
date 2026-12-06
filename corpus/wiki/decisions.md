@@ -1,14 +1,14 @@
 ---
-summary: Locked calls for Oriel, settled by the owner in a grill on 2026-12-06, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust (Rex for Windows needs a pipe flag Node cannot set); the page follows Rex for Mac's layout with Rexia's theme picker and tab position; Oriel runs as a Docker container published on 127.0.0.1 only; the name Oriel and a sprite-gen pixel-draw logo. Read before proposing to change any of these.
+summary: Locked calls for Oriel, settled on 2026-12-06, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust (Rex for Windows needs a pipe flag Node cannot set); the page follows Rex for Mac's layout with Rexia's theme picker and tab position; the stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690 and test builds as Docker containers on 7691 (revisited after the spike); no Ghostty on the server - a headless xterm mirror seeded from Rex's vt redraw; the name Oriel and a sprite-gen pixel-draw logo. Read before proposing to change any of these.
 updated: 2026-12-06
 ---
 
 # Decisions
 
 Each entry passed three tests: hard to reverse, surprising without context, and a real
-trade-off. Changing one needs an explicit revisit and a [log.md](../log.md) entry. All were
+trade-off. Changing one needs an explicit revisit and a [log.md](../log.md) entry. Most were
 settled by the owner in a grill on 2026-12-06; the facts behind them are in
-[rex-api.md](rex-api.md) and [upstream.md](upstream.md).
+[rex-api.md](rex-api.md), [upstream.md](upstream.md) and the spike's page.
 
 ## Rex runs inside WSL, and Oriel is pure TypeScript on Node
 _2026-12-06_. Oriel talks to the Linux Rex server in WSL over its unix socket. Rejected: Rex
@@ -28,12 +28,25 @@ Rejected: Rexia's full theming system (a corner-radius dial, separate chrome and
 and porting upstream rweb's desktop view as it is. Upstream's view was built to match Rex, so it
 is a head start, not the target.
 
-## Oriel runs as a Docker container, on loopback only
-_2026-12-06_. Docker Desktop starts at Windows login and restarts the container. The container
-mounts Rex's socket folder, runs as the owner's uid (Rex admits clients by peer credentials) and
-publishes its port on `127.0.0.1` only. Rejected: a systemd user service next to Rex's own, and
-starting it by hand with `npm start`. A container ties Oriel's lifetime to Docker rather than to
-WSL, so Oriel must wait for Rex instead of exiting when Rex isn't up.
+## Stable on a systemd user service, test builds in Docker
+_2026-12-06, revisited the same day after brief 01's spike_. The stable Oriel the owner uses every day
+is a systemd user unit in WSL next to Rex's own, started after `rex.socket`, on `127.0.0.1:7690`. The
+owner's user manager lingers and Docker Desktop boots the WSL distro at Windows login, so it comes up at
+login. A build under test runs as a Docker container on `127.0.0.1:7691`, mounting Rex's socket folder
+as the owner's uid, so it can be tried next to the stable one and thrown away (the owner's call).
+Rejected: Docker for the stable one too (the first answer). The spike showed a container works, but it
+limits nothing (the shells run inside Rex, not in Oriel) and its isolation protects little (Oriel's job
+is shell access to Rex), while each update needs an image build and the container can start before the
+distro. Also rejected: Windows-native Node, which cannot reach a unix socket inside WSL2.
+
+## No Ghostty on the server: a headless xterm mirror seeded from Rex's vt redraw
+_2026-12-06, from brief 01's spike_. Each open block gets an `@xterm/headless` terminal, started from
+`terminal.format` in vt form when the stream's snapshot ends, fed every live byte after it, serialised
+for viewers that join, and re-synced from `format` when output goes quiet. Rejected: decoding Rex's
+Ghostty snapshot with libghostty-vt built to wasm (upstream's route, done natively in Zig), which is
+exact but needs Zig to build and a binding to its C API. The redraw's race with the stream measured 1-3
+ms at ordinary rates and matched `top` and `vi` exactly; floods are what the re-sync is for
+([spike-rex-from-a-container.md](spike-rex-from-a-container.md)). Wasm stays the fallback.
 
 ## The name Oriel, and a pixel-drawn logo
 _2026-12-06_. An oriel is a window built out from a wall: a window onto Rex. The name follows the

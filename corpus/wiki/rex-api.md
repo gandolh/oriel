@@ -64,8 +64,13 @@ The stream is:
 `com.superlogical.terminal.format` with `format: "vt"` and the `extra_*` options returns escape sequences that
 redraw the screen and scrollback with colours, modes and cursor (over 960 KiB, read the rest with
 `blob_read`). Upstream's plan named this as the fallback to its libghostty mirror: skip the snapshot by its
-framing, paint from `format`, then pass the live output on. The open part is the race between the stream's
-start and the format reply; [open-questions.md](open-questions.md) tracks it until the spike measures it.
+framing, paint from `format`, then pass the live output on. Measured by brief 01
+([spike-rex-from-a-container.md](spike-rex-from-a-container.md)): the race is 1-3 ms at ordinary rates
+and 200+ ms under a flood with a large scrollback.
+
+Limits found there: a control response over 1 MiB fails with `too_large` (status 413), so read `format`
+with `max_bytes` (at most 983,040) and then `com.superlogical.terminal.blob_read` (`id`, `offset` in
+bytes, `eof`) until the end; and `format` always returns the whole scrollback, with no line limit.
 
 ## Typing
 

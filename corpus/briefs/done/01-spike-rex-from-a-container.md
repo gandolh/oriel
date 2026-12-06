@@ -59,3 +59,14 @@ This is a spike: throwaway scripts, real measurements, a wiki page. No product c
   how late viewers get a screen) or the libghostty wasm fallback, with the reason.
 - `open-questions.md` drops what the spike settled; `rex-api.md` gains any new fact; `log.md` has an entry.
 - `rex ls` shows no `oriel-test-` session left.
+
+## Outcome (2026-12-06)
+
+Done as specified, by the controller, against Rex 1.0.1 (API revision 31) and Docker Desktop 29.10.1.
+All five steps ran; results and the recommendation are in `corpus/wiki/spike-rex-from-a-container.md`.
+The container reaches Rex through a bind mount of the socket folder; the format redraw's race is 1-3 ms
+at ordinary rates and 200+ ms under a flood, so the route is a headless xterm mirror seeded from the
+redraw and re-synced when quiet (now a decision). Not tested: Docker starting the container before the
+WSL distro exists at login. The spike's port findings led the owner to revisit the startup decision:
+the stable Oriel runs as a systemd user service (7690), test builds in Docker (7691); brief 02 was
+rewritten to match. All `oriel-test-` sessions were closed.

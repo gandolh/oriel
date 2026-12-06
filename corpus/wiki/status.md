@@ -19,8 +19,8 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 
 | # | Brief | Written |
 | --- | --- | --- |
-| 01 | Spike: reach Rex from a container, measure the format redraw against the stream | yes |
-| 02 | Scaffold: npm workspaces, house style, Fastify, Vite + React + Base UI + Tailwind, Docker | yes |
+| 01 | Spike: reach Rex from a container, measure the format redraw against the stream | done |
+| 02 | Scaffold: workspaces, house style, Fastify, Vite + React + Base UI + Tailwind, systemd service, test container | yes |
 | 03 | Rex client: control connection, calls, events, reconnect, data streams, rex1 splitting | later |
 | 04 | Streams to viewers: first screen, fan-out, resize, typing, the browser protocol | later |
 | 05 | Access: Host and Origin checks, and the sign-in if the owner wants one | later |

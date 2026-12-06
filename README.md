@@ -11,8 +11,8 @@ affiliated with Superlogical.
 
 Being rewritten. Oriel is a fork of [lexlapax/rweb](https://github.com/lexlapax/rweb) 0.5.0, a Zig bridge for
 reaching Rex from a phone over Tailscale. Its ideas stay; the code becomes TypeScript on Node, and the scope
-becomes one machine: Oriel runs in a Docker container, listens on loopback only, and talks to the Rex server in
-WSL over its unix socket. The plan and its decisions are in [corpus/](corpus/index.md).
+becomes one machine: Oriel runs in WSL as a systemd user service (test builds in Docker), listens on loopback
+only, and talks to the Rex server over its unix socket. The plan and its decisions are in [corpus/](corpus/index.md).
 
 The code in `src/` is still upstream's Zig bridge, kept as reference until the rewrite replaces it. It is not
 built or run here.
