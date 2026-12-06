@@ -62,7 +62,7 @@ export class DataStream {
   private resumeWindowMs = 0;
   private splitter: Rex1Splitter | null = null;
   private snapshotDone = false;
-  private rawCount = 0;
+  private bytesSinceWelcome = 0;
   private freshTried = false;
   private pendingFresh = false;
   private droppedAt = 0;
@@ -81,8 +81,8 @@ export class DataStream {
     return this.end ? { phase: this.phase, end: this.end } : { phase: this.phase };
   }
 
-  rawBytes(): number {
-    return this.rawCount;
+  resumeOffset(): number {
+    return this.bytesSinceWelcome;
   }
 
   dropConnection(): void {
@@ -213,7 +213,7 @@ export class DataStream {
     this.attempt += 1;
     this.detach();
     this.setPhase("waiting");
-    this.openSocket(this.attempt, encodeResume(token, this.rawCount), "resume");
+    this.openSocket(this.attempt, encodeResume(token, this.bytesSinceWelcome), "resume");
   }
 
   private scheduleResumeRetry(): void {
@@ -254,7 +254,7 @@ export class DataStream {
       if (stale() || !isBinary) return;
       const chunk = toBuffer(data);
       if (replied) {
-        this.rawCount += chunk.length;
+        this.bytesSinceWelcome += chunk.length;
         this.onStreamBytes(chunk);
         return;
       }
@@ -291,7 +291,7 @@ export class DataStream {
     this.resumeFailures = 0;
     this.freshTried = false;
     if (kind === "hello") {
-      this.rawCount = 0;
+      this.bytesSinceWelcome = 0;
       this.splitter = new Rex1Splitter(welcome.nonce);
       this.snapshotDone = false;
       this.safely(() => this.options.handlers.onFresh());

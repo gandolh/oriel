@@ -20,11 +20,11 @@ browser route uses any of this yet.
    never parsed; it ends at the first nonce-marked `resize`. From then on the `Rex1Splitter` splits the rest into program bytes and `resize`, `theme` and `child_exited` messages. Only `ESC _ rex1;<nonce>;` opens a message, and any other
    ESC in its body ends it as program bytes, as a terminal's parser would; so a look-alike a program prints holds
    nothing back and can't swallow Rex's next message.
-3. **Two counters, never merged.** The stream's raw count is every byte received after a WELCOME on every
+3. **Two counters, never merged.** The stream's `resumeOffset()` is every byte received after a WELCOME on every
    connection of the stream (snapshot, rex1 messages, bytes the splitter still holds); a RESUME carries it. The
    mirror's `position` counts program bytes only.
 4. **A drop** (no close frame, or 1001 `keepalive timeout`, or any close not listed below) resumes with the
-   latest token and the exact raw count, retrying with a backoff until the resume window the WELCOME gave has
+   latest token and the exact resume offset, retrying with a backoff until the resume window the WELCOME gave has
    passed.
 5. **Start over** with a new ticket and a HELLO (a fresh snapshot follows, so the mirror is seeded again) on 1013,
    on 1001 `data provider canceled` (without a resume, once the control client is ready), after a refused RESUME,

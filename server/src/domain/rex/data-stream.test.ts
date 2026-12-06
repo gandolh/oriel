@@ -129,8 +129,8 @@ describe("the stream's life", () => {
     block.sendMessage({ type: "theme", foreground: "00ff00" });
     block.send("two\r\n");
     await waitFor(() => text() === "one\r\ntwo\r\n", "output");
-    await waitFor(() => s.rawBytes() === block.sent, "every byte received");
-    const before = s.rawBytes();
+    await waitFor(() => s.resumeOffset() === block.sent, "every byte received");
+    const before = s.resumeOffset();
     expect(before).toBeGreaterThan(text().length);
     block.drop();
     block.send("three\r\n");
@@ -138,7 +138,7 @@ describe("the stream's life", () => {
     expect(block.resumes).toEqual([BigInt(before)]);
     expect(fake.data.ticketsIssued).toBe(1);
     expect(fresh).toBe(1);
-    expect(s.rawBytes()).toBe(block.sent);
+    expect(s.resumeOffset()).toBe(block.sent);
   });
 
   it("resumes after close 1001 keepalive timeout", async () => {
@@ -204,7 +204,7 @@ describe("the stream's life", () => {
 
   it("resumes when a fresh HELLO is refused with 0x02 and a token is held", async () => {
     const { block } = await open();
-    await waitFor(() => stream?.rawBytes() === block.sent, "every byte received");
+    await waitFor(() => stream?.resumeOffset() === block.sent, "every byte received");
     block.rejectNextHello = 0x02;
     block.closeWith(1013, "data reconnect required");
     await waitFor(() => block.resumes.length === 1 && stream?.status().phase === "live", "a resume after 0x02");
