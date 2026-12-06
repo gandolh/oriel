@@ -39,7 +39,9 @@ The workspaces, ports and settings are in [corpus/wiki/architecture.md](corpus/w
 - **Rex is the owner's working multiplexer.** Tests and spikes use only sessions they create, labelled
   `oriel-test-`, and close them when done. Never type into, resize, rename or close any other session.
 - **Local only.** Oriel listens on `127.0.0.1` and `::1` only (the stable service on 7690, a test container on
-  7691), checks Host and Origin, and never opens a Rex listener of its own. Never restart Rex.
+  7691), checks Host and Origin, and never opens a Rex listener of its own. Never restart Rex. The one exception
+  is inside the test container, where `ORIEL_CONTAINER=1` lets it listen on `0.0.0.0` and compose publishes
+  that on loopback only; `config.ts` refuses any other address without it.
 - **English** in everything written into the repo.
 
 ## brief-board

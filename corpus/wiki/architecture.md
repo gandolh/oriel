@@ -1,6 +1,6 @@
 ---
-summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, Base UI and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the five settings the server reads (ORIEL_PORT, ORIEL_HOST, REX_SOCKET, ORIEL_PUBLIC_PORT, ORIEL_SECRET_FILE). Brief 03 added the Rex control client (see rex-client.md); brief 05 the access checks (see access.md).
-updated: 2026-12-06
+summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, Base UI and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the six settings the server reads (ORIEL_PORT, ORIEL_HOST, ORIEL_CONTAINER, REX_SOCKET, ORIEL_PUBLIC_PORT, ORIEL_SECRET_FILE). Brief 03 added the Rex control client (see rex-client.md); brief 05 the access checks (see access.md).
+updated: 2026-12-07
 ---
 
 # Architecture
@@ -50,7 +50,8 @@ script; after removing that Node version, run `service:update` again to point it
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `ORIEL_PORT` | 7690 | The port the server listens on. |
-| `ORIEL_HOST` | `127.0.0.1` and `::1` | The address. Unset: both loopback addresses on one port, and Oriel refuses to start if it cannot bind either. `0.0.0.0` only inside the test container, where compose publishes it on loopback. |
+| `ORIEL_HOST` | `127.0.0.1` and `::1` | The address. Unset: both loopback addresses on one port, and Oriel refuses to start if it cannot bind either. Set, it must be `127.0.0.1` or `::1` (Oriel refuses to start otherwise), unless `ORIEL_CONTAINER=1`. |
+| `ORIEL_CONTAINER` | unset | `1` only in the test container (`compose.yaml`), where `ORIEL_HOST=0.0.0.0` is needed inside the container and compose publishes it on loopback. |
 | `REX_SOCKET` | `$XDG_RUNTIME_DIR/rex/server.sock` | Rex's unix socket; the control client connects to it at start. |
 | `ORIEL_PUBLIC_PORT` | `ORIEL_PORT` | The port the browser sees: the Host the server expects and the cookie's name. |
 | `ORIEL_SECRET_FILE` | `$XDG_CONFIG_HOME/oriel/secret`, else `~/.config/oriel/secret`; `secret-dev` in that folder under `npm run dev` | The owner's secret; created at first start. See [access.md](access.md). |

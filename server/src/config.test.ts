@@ -11,8 +11,22 @@ describe("loadConfig", () => {
   });
 
   it("takes the three settings from the environment", () => {
-    const config = loadConfig({ ORIEL_HOST: "0.0.0.0", ORIEL_PORT: "7691", REX_SOCKET: "/rex/server.sock" });
-    expect(config).toMatchObject({ hosts: ["0.0.0.0"], port: 7691, rexSocket: "/rex/server.sock" });
+    const config = loadConfig({ ORIEL_HOST: "::1", ORIEL_PORT: "7691", REX_SOCKET: "/rex/server.sock" });
+    expect(config).toMatchObject({ hosts: ["::1"], port: 7691, rexSocket: "/rex/server.sock" });
+    expect(loadConfig({ ORIEL_HOST: "127.0.0.1" }).hosts).toEqual(["127.0.0.1"]);
+  });
+
+  it.each(["0.0.0.0", "::", "192.168.1.20", "localhost", "127.0.0.2"])(
+    "refuses ORIEL_HOST=%s outside the test container",
+    (ORIEL_HOST) => {
+      expect(() => loadConfig({ ORIEL_HOST })).toThrow(/ORIEL_HOST/);
+      expect(() => loadConfig({ ORIEL_HOST, ORIEL_CONTAINER: "0" })).toThrow(/ORIEL_HOST/);
+    },
+  );
+
+  it("takes any ORIEL_HOST inside the test container", () => {
+    const config = loadConfig({ ORIEL_HOST: "0.0.0.0", ORIEL_CONTAINER: "1" });
+    expect(config.hosts).toEqual(["0.0.0.0"]);
   });
 
   it.each(["/run/my rex/server.sock", "/run/rex#1/server.sock", "/run/rex?/s.sock", "/run/a:b/s.sock"])(

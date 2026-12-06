@@ -38,6 +38,7 @@ const portSetting = (name: string) =>
 
 const envSchema = z.object({
   ORIEL_HOST: blankAsMissing(z.string().trim()),
+  ORIEL_CONTAINER: blankAsMissing(z.string().trim()),
   ORIEL_PORT: portSetting("ORIEL_PORT"),
   ORIEL_PUBLIC_PORT: portSetting("ORIEL_PUBLIC_PORT"),
   ORIEL_SECRET_FILE: blankAsMissing(z.string().trim()),
@@ -67,6 +68,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const configDir = values.XDG_CONFIG_HOME ?? join(homedir(), ".config");
   const port = values.ORIEL_PORT ?? DEFAULT_PORT;
   const rexSocket = values.REX_SOCKET ?? join(runtimeDir, "rex", "server.sock");
+  if (
+    values.ORIEL_HOST !== undefined &&
+    !LOOPBACK_HOSTS.includes(values.ORIEL_HOST) &&
+    values.ORIEL_CONTAINER !== "1"
+  ) {
+    throw new ConfigError(
+      "ORIEL_HOST must be 127.0.0.1 or ::1: Oriel listens on loopback only. Another address is for the test container (ORIEL_CONTAINER=1).",
+    );
+  }
   if (UNUSABLE_IN_SOCKET_URL.test(rexSocket)) {
     throw new ConfigError("REX_SOCKET must not contain a space, #, ? or : (Rex's socket URL cannot carry them).");
   }

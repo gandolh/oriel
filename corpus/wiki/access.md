@@ -84,7 +84,7 @@ cookie's lifetime.
 Chromium resolves `*.localhost` to both `::1` and `127.0.0.1` and prefers `::1` (checked in WSL, headless
 Chromium 1254). So Oriel listens on `127.0.0.1` and `::1` on the same port, checks the bound addresses after
 listening, and refuses to start (exit 1, one line naming the port and the address) if it cannot bind either
-(`server.ts` and `server/src/listen.ts`). `ORIEL_HOST` set (the test container's `0.0.0.0`) keeps one binding;
+(`server.ts` and `server/src/listen.ts`). `ORIEL_HOST` set keeps one binding, and anything but `127.0.0.1` or `::1` needs `ORIEL_CONTAINER=1` (the test container's `0.0.0.0`);
 compose publishes the container on `127.0.0.1:7691` and `[::1]:7691`.
 
 Before it prints, `npm run link` sends `GET /api/health` with a random `X-Oriel-Challenge` to `127.0.0.1:<port>`

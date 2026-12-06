@@ -7,6 +7,7 @@ services:
     environment:
       ORIEL_PORT: "7691"
       ORIEL_HOST: "0.0.0.0"
+      ORIEL_CONTAINER: "1"
       ORIEL_SECRET_FILE: /state/secret
       REX_SOCKET: /rex/server.sock
     volumes:
