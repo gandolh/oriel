@@ -109,3 +109,33 @@ base-ui skill for the sign-in screen.
   403; with a forged Origin: 401). The controller repeats the sign-in on the test container and only the
   refusals on the stable service.
 - `bash corpus/lint.sh` passes.
+
+## Outcome (2026-12-06)
+
+Built as written: the settings, the secret file, the Host / Origin / cookie checks in one root hook
+(`server/src/plugins/access.ts`), the session exchange (`server/src/features/session/`), the security headers,
+the sign-in screen (`web/src/features/access/`), `npm run link`, the test container's own secret, and
+`corpus/wiki/access.md`. See [access.md](../../wiki/access.md).
+
+Choices the brief left open:
+
+- An API path on `127.0.0.1` or `localhost` other than `GET /api/health` gets 421, not a 308: item 3 says
+  GET and HEAD are redirected, the acceptance says an API call there is refused with 421; only page paths redirect.
+- The gate matches the decoded path with its first segment `api` in any case, so `/%61pi/...` is gated, and an
+  unknown API path answers 401 (not 404) without the cookie. `DELETE /api/session` needs the cookie.
+- `POST /api/session` takes at most 1 KiB (413 over that) and a token of 1 to 256 characters (400 otherwise).
+- The secret is also refused if its file belongs to another user or holds fewer than 32 characters.
+- `ORIEL_SECRET_FILE` and `XDG_CONFIG_HOME` are read by `config.ts`; `scripts/link.mjs` repeats the default path
+  rule. The page treats an unreachable server as signed in, so the health line says it is down.
+- New error codes `unauthorized` (401), `forbidden` (403) and `misdirected` (421).
+
+Checks run: `npm run check` (passes), then on a built server on 7693 with a temp secret: the printed link signs
+in a headless browser on `oriel.localhost` with no fragment left and no readable cookie; a fresh context shows
+the sign-in screen; `Host: evil.example` gets 421; from a container, its own Host gets 421, a forged Host with
+no Origin gets 403 and with a forged Origin and a wrong token gets 401; the server log held no token.
+
+Not built: nothing deferred. The controller still has to check: the sign-in on the test container
+(`npm run test:up`, then `npm run link -- --test`; the Dockerfile and compose changes were not built here), the
+refusals on the stable service after `npm run service:update` (its secret file is made at that first start;
+`npm run link` then prints the link), and `npm run dev` with a temp `ORIEL_SECRET_FILE` (not run here; Vite
+passes Host and Origin through its proxy).

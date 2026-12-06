@@ -22,6 +22,8 @@ updated: 2026-12-06
 - 2026-12-06: data streams and the mirror built (brief 04): a data connection per block with resume and start-over,
   a headless xterm mirror seeded from the paged vt redraw with epochs, `snapshot()` and `since()`, a quiet re-sync,
   and a streams manager; nothing in a browser route uses it yet ([streams-and-mirror.md](streams-and-mirror.md)).
+- 2026-12-06: access built (brief 05): oriel.localhost, the secret file, `npm run link`, Host and Origin checks, the
+  cookie gate and the sign-in screen ([access.md](access.md)).
 
 ## Roadmap
 
@@ -33,7 +35,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 02 | Scaffold: workspaces, house style, Fastify, Vite + React + Base UI + Tailwind, systemd service, test container | done |
 | 03 | Rex client: the control connection (calls, events, reconnect, the session model) | done |
 | 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | done |
-| 05 | Access: the token link and cookie, Host and Origin checks | yes |
+| 05 | Access: the token link and cookie, Host and Origin checks | done |
 | 06 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | later |
 | 07 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
 | 08 | Terminal view: xterm.js, redraw, live output, keys and paste | later |

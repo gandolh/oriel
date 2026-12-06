@@ -80,3 +80,10 @@ other local server (cookies ignore ports; a container's web UI on `127.0.0.1` wo
 link carries the token after `#`, which browsers never send, so it can't reach a log. Headless Chrome in
 WSL and Edge on Windows both load `oriel.localhost` from the WSL service. Only `npm run link` prints a
 link. See wiki/decisions.md.
+
+## [2026-12-06] done | Brief 05 — Access
+Oriel is served at `oriel.localhost:<port>`: a Host check (421, a 308 for page loads on `127.0.0.1` or
+`localhost`, `/api/health` open there), an exact Origin check on writes and upgrades, a host-only per-port
+cookie traded for the token in the link's fragment, a gate on every `/api` route but the exchange and health,
+the security headers with a hashed inline script, `npm run link`, and a secret file (`0600`, made at first
+start). The test container keeps its own secret on a volume. See wiki/access.md.
