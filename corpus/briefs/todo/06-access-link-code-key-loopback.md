@@ -38,14 +38,14 @@ Read `corpus/wiki/access.md` and `corpus/wiki/architecture.md` first. Follow the
   `server/src/testing/`
 - `shared/src/api.ts`
 - `web/src/features/access/`, `web/src/lib/api.ts`
-- `server/src/plugins/page.ts`, `server/src/plugins/errors.ts`
+- `server/src/plugins/page.ts`, `server/src/plugins/errors.ts`, `server/src/domain/rex/client.ts` (the socket URL only)
 - `scripts/link.mjs`, `scripts/secret-file.mjs`, `compose.yaml`
 - `corpus/wiki/access.md`, `corpus/wiki/architecture.md`, `CLAUDE.md` (Commands, the "Local only" rule),
   `.claude/rules/server.md` (the loopback line)
 
 ## Files you must NOT touch
 
-- `server/src/domain/` (Rex, streams and mirror), `design/`, `corpus/wiki/decisions.md` (the controller
+- `server/src/domain/` (Rex, streams and mirror) apart from the socket URL above, `design/`, `corpus/wiki/decisions.md` (the controller
   wrote the revisit), `corpus/log.md`
 
 ## What to do
@@ -92,7 +92,9 @@ Read `corpus/wiki/access.md` and `corpus/wiki/architecture.md` first. Follow the
    before any hook runs, without the security headers or the `{ code, message }` body: route those through
    the errors plugin (Fastify's `frameworkErrors` option or an equivalent) so every reply has them.
    (`npm run link -- --port 5190` without `--dev` reads the stable secret; the identity check in item 5
-   refuses that mismatch, so name it in the error line.)
+   refuses that mismatch, so name it in the error line.) `RexClient.connect` throws at startup when the
+   `REX_SOCKET` path holds a space or `#`: `config.ts` refuses such a path with one plain line, or the URL is
+   built so those characters work (a test either way).
 8. **`corpus/wiki/access.md`:** rewrite for the code, the key, both addresses and the link's check, with
    the known limits: (a) a used code can be replayed within its 5 minutes if the server restarted in
    between (seen nonces are in memory); (b) a copied cookie and key together work until the secret is
