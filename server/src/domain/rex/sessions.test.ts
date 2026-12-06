@@ -21,21 +21,23 @@ const view = (id: string, rev: number) => ({
   ],
 });
 
+function bootstrapReply(payload: unknown): unknown {
+  const ids = (payload as { attach_session_ids: string[] }).attach_session_ids;
+  return {
+    client_id: "c",
+    attach_all: { sessions },
+    attached_sessions: ids
+      .filter((id) => sessions.some((s) => s.session_id === id))
+      .map((id) => ({ session: summary(id, "x"), view: view(id, revision) })),
+  };
+}
+
 beforeEach(async () => {
   fake = new FakeRex();
   revision = 1;
   viewReads = 0;
   sessions = [summary("s1", "one"), summary("s2", "two")];
-  fake.on("session.bootstrap", (payload) => {
-    const ids = (payload as { attach_session_ids: string[] }).attach_session_ids;
-    return {
-      client_id: "c",
-      attach_all: { sessions },
-      attached_sessions: ids
-        .filter((id) => sessions.some((s) => s.session_id === id))
-        .map((id) => ({ session: summary(id, "x"), view: view(id, revision) })),
-    };
-  });
+  fake.on("session.bootstrap", bootstrapReply);
   fake.on("session.list", () => ({ sessions }));
   fake.on("session.attach", (payload) => ({
     client_id: "c",
@@ -153,15 +155,7 @@ describe("after a reset", () => {
     it(`bootstraps again after ${kind}, until it reads the state`, async () => {
       await model.attach("s1");
       let failures = 1;
-      const answer = (payload: unknown): unknown => {
-        const ids = (payload as { attach_session_ids: string[] }).attach_session_ids;
-        return {
-          client_id: "c",
-          attach_all: { sessions },
-          attached_sessions: ids.map((id) => ({ session: summary(id, "x"), view: view(id, revision) })),
-        };
-      };
-      fake.on("session.bootstrap", (payload) => (failures-- > 0 ? failure : answer(payload)));
+      fake.on("session.bootstrap", (payload) => (failures-- > 0 ? failure : bootstrapReply(payload)));
       revision = 4;
       sessions = [summary("s1", "one"), summary("s5", "five")];
       fake.forgetClients();

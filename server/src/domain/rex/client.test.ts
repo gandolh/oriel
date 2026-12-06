@@ -1,25 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeError, FakeRex, WithSeq } from "../../testing/fake-rex.js";
+import { recordingLogger } from "../../testing/recordingLogger.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { RexClient, type ResetInfo } from "./client.js";
 import { RexCallNotSent, RexCallOutcomeUnknown, RexDisconnected, RexError } from "./errors.js";
-import type { RexEvent, RexLogger } from "./types.js";
+import type { RexEvent } from "./types.js";
 
 let fake: FakeRex;
 let client: RexClient | null;
-let logs: string[];
-
-const logger: RexLogger = {
-  debug: (m) => logs.push(m),
-  info: (m) => logs.push(m),
-  warn: (m) => logs.push(m),
-  error: (m) => logs.push(m),
-};
+const logs: string[] = [];
+const logger = recordingLogger(logs);
 
 beforeEach(() => {
   fake = new FakeRex();
   client = null;
-  logs = [];
+  logs.length = 0;
 });
 
 afterEach(async () => {

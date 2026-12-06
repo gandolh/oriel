@@ -2,8 +2,8 @@ import xtermHeadless, { type Terminal as HeadlessTerminal } from "@xterm/headles
 import { afterEach, describe, expect, it } from "vitest";
 import type { ResizeMessage } from "../../lib/rex1.js";
 import { escapedErrors } from "../../testing/escapedErrors.js";
+import { recordingLogger } from "../../testing/recordingLogger.js";
 import { waitFor } from "../../testing/waitFor.js";
-import type { RexLogger } from "../rex/types.js";
 import { BlockMirror, type BlockMirrorOptions, type FormatSource, type MirrorOutput } from "./block-mirror.js";
 
 const { Terminal } = xtermHeadless;
@@ -22,15 +22,6 @@ interface Script {
 const resize = (cols = 20, rows = 5): ResizeMessage => ({ type: "resize", cols, rows });
 const tick = (ms = 0): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const buf = (text: string): Buffer => Buffer.from(text, "utf8");
-
-function recording(logs: string[]): RexLogger {
-  return {
-    debug: () => undefined,
-    info: (m) => logs.push(`info ${m}`),
-    warn: (m) => logs.push(`warn ${m}`),
-    error: (m) => logs.push(`error ${m}`),
-  };
-}
 
 let mirrors: BlockMirror[] = [];
 
@@ -73,8 +64,8 @@ function setup(
   return { mirror, script: state };
 }
 
-async function live(mirror: BlockMirror): Promise<void> {
-  mirror.open(resize());
+async function live(mirror: BlockMirror, size: ResizeMessage = resize()): Promise<void> {
+  mirror.open(size);
   await waitFor(() => mirror.getState() === "live", "the mirror to be live");
 }
 
@@ -383,7 +374,7 @@ describe("the quiet re-sync", () => {
 describe("past xterm's write limit", () => {
   it("drops what xterm refuses, logs once, and redraws from Rex when the output goes quiet", async () => {
     const logs: string[] = [];
-    const { mirror, script } = setup({}, { logger: recording(logs) });
+    const { mirror, script } = setup({}, { logger: recordingLogger(logs) });
     await live(mirror);
     await waitFor(() => script.textCalls === 1, "the first check");
     const epoch = mirror.currentEpoch();
@@ -419,8 +410,7 @@ describe("counts a program sends", () => {
 
   async function liveScreen(): Promise<{ mirror: BlockMirror; script: Script }> {
     const made = setup({ vt: SCREEN.join("\r\n"), text: SCREEN.join("\n") });
-    made.mirror.open(resize(COLS, ROWS));
-    await waitFor(() => made.mirror.getState() === "live", "the mirror to be live");
+    await live(made.mirror, resize(COLS, ROWS));
     await waitFor(() => made.script.textCalls === 1, "the first check");
     await made.mirror.snapshot();
     return made;
@@ -484,7 +474,7 @@ describe("counts a program sends", () => {
 describe("errors at the boundaries", () => {
   it("logs a redraw that cannot be written and seeds again after output, with nothing escaping", async () => {
     const logs: string[] = [];
-    const { mirror, script } = setup({ vt: undefined as unknown as string }, { logger: recording(logs) });
+    const { mirror, script } = setup({ vt: undefined as unknown as string }, { logger: recordingLogger(logs) });
     const caught = await escapedErrors(async () => {
       mirror.open(resize());
       await waitFor(() => script.vtCalls === 1, "the first read");
@@ -500,7 +490,7 @@ describe("errors at the boundaries", () => {
 
   it("logs a resize xterm refuses and redraws from Rex at the next quiet moment, with nothing escaping", async () => {
     const logs: string[] = [];
-    const { mirror, script } = setup({}, { logger: recording(logs) });
+    const { mirror, script } = setup({}, { logger: recordingLogger(logs) });
     await live(mirror);
     await waitFor(() => script.textCalls === 1, "the first check");
     const epoch = mirror.currentEpoch();
@@ -518,7 +508,7 @@ describe("errors at the boundaries", () => {
 
   it("logs a screen text that cannot be compared and checks again at the next trigger", async () => {
     const logs: string[] = [];
-    const { mirror, script } = setup({ text: undefined as unknown as string }, { logger: recording(logs) });
+    const { mirror, script } = setup({ text: undefined as unknown as string }, { logger: recordingLogger(logs) });
     const caught = await escapedErrors(async () => {
       await live(mirror);
       await waitFor(() => script.textCalls === 1, "the check");

@@ -5,11 +5,11 @@ import type { ResizeMessage } from "../../lib/rex1.js";
 import { FakeError, FakeRex } from "../../testing/fake-rex.js";
 import type { FakeStream } from "../../testing/fake-rex-data.js";
 import { escapedErrors } from "../../testing/escapedErrors.js";
+import { recordingLogger } from "../../testing/recordingLogger.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { RexClient } from "./client.js";
 import { DataStream, TERMINAL_DATA_PROTOCOL, type StreamStatus } from "./data-stream.js";
 import { RexError } from "./errors.js";
-import type { RexLogger } from "./types.js";
 
 const SESSION = "session:1";
 const BLOCK = "block:1";
@@ -17,23 +17,18 @@ const BLOCK = "block:1";
 let fake: FakeRex;
 let client: RexClient;
 let stream: DataStream | null;
-let logs: string[];
+const logs: string[] = [];
 let bytes: Buffer[];
 let resizes: Array<{ message: ResizeMessage; first: boolean }>;
 let startOvers: number;
 let statuses: StreamStatus[];
 let attached: number;
 
-const logger: RexLogger = {
-  debug: (m) => logs.push(m),
-  info: (m) => logs.push(m),
-  warn: (m) => logs.push(m),
-  error: (m) => logs.push(m),
-};
+const logger = recordingLogger(logs);
 
 beforeEach(() => {
   fake = new FakeRex();
-  logs = [];
+  logs.length = 0;
   bytes = [];
   resizes = [];
   startOvers = 0;
