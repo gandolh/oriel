@@ -1,6 +1,6 @@
 ---
-summary: Where Oriel stands, as of 2026-12-06. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, page shell, terminal, splits, management, status, themes, README), and which are written; nothing waits on the owner.
-updated: 2026-12-06
+summary: Where Oriel stands, as of 2026-12-07. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, page shell, terminal, splits, management, status, themes, README), and which are written; nothing waits on the owner.
+updated: 2026-12-07
 ---
 
 # Status
@@ -27,6 +27,8 @@ Briefs 01-06 are done; 07 (viewers) is next, and nothing waits on the owner.
   cookie gate and the sign-in screen ([access.md](access.md)).
 - 2026-12-06: access again built (brief 06): one-time link code, per-origin key, both loopback addresses, the link
   checks who answers.
+- 2026-12-07: review sweep finished: writing and interface review, a second security round, code review and two
+  simplify rounds; deferred work is in `corpus/todos/` (see log.md, 2026-12-07).
 
 ## Briefs in order
 

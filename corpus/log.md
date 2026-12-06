@@ -112,3 +112,27 @@ Vite dev server binds `127.0.0.1` with CORS off. Commits e6b70ad to e10bb79.
 `npm run link` prints a 5-minute one-time code and first checks who answers on `127.0.0.1` and `::1`; the page
 keeps a per-origin key beside the cookie and the gate needs both; Oriel binds both loopback addresses. Commits
 246b983 to 6471a3b. See wiki/access.md.
+
+## [2026-12-07] maintenance | Review sweep finished
+The rest of the 2026-12-06 review sweep, after brief 06. Commits e2f6b95 to 3d61604.
+- Writing and interface review: stale wiki pages fixed; the page's health line says what is up and what isn't.
+- Code comments left after the rewrite removed (rule 24).
+- Code-review fixes: a call Rex never saw is told apart from one it may have run; a welcomed stream that closes
+  is ended; a failed state read is retried; a welcome without a token drops the old one.
+- Second security round: the mirror bounds the CSI counts xterm would loop or copy on (a 16-byte sequence froze
+  the server for seconds); the identity proof names the public port and the address; error replies carry the
+  security headers and a fixed message; `ORIEL_HOST` is loopback-only outside the test container; `[::1]`
+  page loads redirect.
+- WSL's wall clock jumps by seconds, so tests and the resume window run on the monotonic clock. The flaky
+  start-over test is closed.
+- The release is built from empty `dist/` folders.
+- Two /simplify rounds, with no behaviour change beyond these:
+  - a failed reread retries only what failed;
+  - the page's polls sleep in a hidden tab;
+  - a health answer is given up after 30 seconds.
+- The link script and the server now share one minter.
+- Deferred to todos:
+  - mirror-and-session-redesign-notes;
+  - route-level-access-flags;
+  - socket-activation;
+  - viewers-notes-from-the-review.
