@@ -275,6 +275,7 @@ describe("the quiet re-sync", () => {
     await waitFor(() => script.textCalls === 1, "the first check");
     mirror.resize(resize(30, 6), false);
     await waitFor(() => script.textCalls === 2, "the check after the resize");
+    expect(script.textCalls).toBe(2);
   });
 
   it("throws away a check that output interrupted, and checks again when it is quiet", async () => {

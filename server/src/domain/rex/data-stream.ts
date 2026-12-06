@@ -96,6 +96,11 @@ export class DataStream {
     return this.rawCount;
   }
 
+  /** Cuts the data connection with no close frame, as a network loss would. A resume follows. */
+  dropConnection(): void {
+    this.socket?.terminate();
+  }
+
   /** A new trigger: opens the stream with a new ticket, or starts it over after an error. */
   start(): void {
     if (this.released) return;

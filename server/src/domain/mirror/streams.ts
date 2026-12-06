@@ -76,6 +76,11 @@ export class StreamsManager {
     return this.handleFor(entry);
   }
 
+  /** Cuts a block's data connection with no close frame, as a network loss would. A resume follows. */
+  dropConnection(sessionId: string, blockId: string): void {
+    this.entries.get(`${sessionId}/${blockId}`)?.stream.dropConnection();
+  }
+
   /** Releases every stream with close 1000. */
   close(): void {
     if (this.closed) return;

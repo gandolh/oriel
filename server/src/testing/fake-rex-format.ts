@@ -32,7 +32,7 @@ export function scriptFormat(fake: FakeRex, script: FormatScript, pageBytes: num
   let current = "";
   const creator = "com.superlogical.terminal";
   fake.on(`${creator}.format`, async (payload) => {
-    const args = ((payload as { args?: Record<string, unknown> }).args ?? {}) as Record<string, unknown>;
+    const args = (payload as { args?: Record<string, unknown> }).args ?? {};
     handle.formatArgs.push(args);
     const kind = args["format"] === "vt" ? "vt" : "text";
     handle.onCall?.(kind);
