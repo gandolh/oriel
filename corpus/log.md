@@ -148,3 +148,11 @@ Measured: a snapshot with a full scrollback blocks 393 ms at 1000x1000 and the s
 (todo snapshot-cost-at-large-sizes). Built in a Linux cloud container with Rex 1.0.1 installed from its signed
 package; the container has no IPv6, so the 9 tests that bind `::1` didn't run. Commits 107a2d4 to b809a48 and
 the corpus commit after them. See wiki/viewers.md.
+
+## [2026-12-09] decision | Grill on the briefs after 07
+Seven questions with the owner. Settled: the terminal comes before the page shell (now 08 and 09); the page
+claims a block when the owner types into it (revisits brief 07's "only on request", wiki/viewers.md); copy and
+paste follow Windows Terminal; Oriel lives in a browser tab, so the browser keeps Ctrl+W, Ctrl+T and Ctrl+N and
+Oriel's own keys are a Ctrl+B prefix (new entry in wiki/decisions.md); the shell matches Rex for Mac's look from
+its screenshots, without a design competition; status shows in the sidebar and the tab's title and icon, with no
+desktop notifications. The rest is in wiki/status.md under "Settled for the coming briefs".

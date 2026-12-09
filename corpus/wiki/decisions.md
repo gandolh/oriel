@@ -1,6 +1,6 @@
 ---
-summary: Locked calls for Oriel, settled on 2026-12-06, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust, because Rex for Windows needs a pipe flag Node cannot set. The page follows Rex for Mac's layout with Rexia's theme picker and tab position. The stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690, and test builds run as Docker containers on 7691 (revisited after the spike). There is no Ghostty on the server, only a headless xterm mirror seeded from Rex's vt redraw. The name is Oriel, with a sprite-gen pixel-draw logo. Sign-in began as a token link and a cookie under oriel.localhost, and was revisited the same day as a one-time link code, a per-origin key beside the cookie and both loopback addresses, because the cookie reached other local servers. The browser draws terminals with xterm.js, and Rex's client.key encodes the keys. Read before proposing to change any of these.
-updated: 2026-12-06
+summary: Locked calls for Oriel, settled on 2026-12-06 and 2026-12-09, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust, because Rex for Windows needs a pipe flag Node cannot set. The page follows Rex for Mac's layout with Rexia's theme picker and tab position. The stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690, and test builds run as Docker containers on 7691 (revisited after the spike). There is no Ghostty on the server, only a headless xterm mirror seeded from Rex's vt redraw. The name is Oriel, with a sprite-gen pixel-draw logo. Sign-in began as a token link and a cookie under oriel.localhost, and was revisited the same day as a one-time link code, a per-origin key beside the cookie and both loopback addresses, because the cookie reached other local servers. The browser draws terminals with xterm.js, and Rex's client.key encodes the keys. On 2026-12-09 the owner chose a browser tab as the main way to open Oriel, so its own keys sit behind a Ctrl+B prefix and copy and paste follow Windows Terminal. Read before proposing to change any of these.
+updated: 2026-12-09
 ---
 
 # Decisions
@@ -97,3 +97,15 @@ xterm.js's missing Kitty keyboard protocol doesn't matter, and its own key bytes
 are never sent to Rex as typing. Rejected: wterm (upstream's choice on phones for native text
 selection; still labelled a Vercel Labs experiment, revisit when it isn't) and ghostty-web (a canvas
 over Ghostty's parser, far fewer users).
+
+## A browser tab, and Oriel's own keys behind a Ctrl+B prefix
+_2026-12-09, the owner's call in a grill_. The owner opens Oriel in a normal browser tab, not an installed app
+window. Chrome and Edge keep Ctrl+W, Ctrl+T and Ctrl+N in a tab and never pass them to the page (an installed
+window passes some, by community reports, not documentation), so bash's Ctrl+W never reaches the shell, and
+Oriel asks before a tab with live terminals closes. Oriel's own shortcuts (new tab, splits, closing, moving
+between panes) are therefore a tmux-style prefix, Ctrl+B then one key, declared as Oriel's layer in Rex's
+keymap so the owner's Rex configuration file can override it; Ctrl+B pressed twice reaches the shell. Copy and
+paste follow Windows Terminal: Ctrl+C copies when text is selected and interrupts otherwise, Ctrl+V pastes, and
+Ctrl+Shift+C and Ctrl+Shift+V work too. Rejected: the installed app window as the main way (it moves the
+manifest earlier and still loses Ctrl+N), Rex for Mac's Cmd keys (a Windows browser has none), Ctrl+Shift or
+Alt+Shift chords (the browser keeps many of them in a tab, and Alt is the shell's Meta), and no default keys.

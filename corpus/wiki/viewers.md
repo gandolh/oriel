@@ -99,6 +99,12 @@ another screen) keeps its size. Only `resize` with `claim: true`, which the page
 request, calls `session.own_block` with `take` first. All of Oriel's viewers are one Rex client, so among them
 the latest request wins. A session stays attached once a viewer opened one of its blocks, until Oriel restarts.
 
+_Revisited by the owner on 2026-12-09:_ the page claims a block when the owner types into it (tmux's "latest"
+rule since 3.1), so the screen being typed on fits; opening or looking never claims. Another client showing the
+same block resizes then. The terminal brief builds it on `resize` with `claim: true`. Facts behind it: the
+client that creates a block owns it, an owner whose connection drops loses the block until it reconnects
+(`block_owner_changed` says why), and a size request from a client that doesn't own the block waits.
+
 ## Limits
 
 | Limit | Value |
