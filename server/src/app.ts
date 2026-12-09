@@ -1,13 +1,15 @@
 import { STATUS_CODES } from "node:http";
 import type { Socket } from "node:net";
 import { serializerCompiler, validatorCompiler } from "@fastify/type-provider-zod";
+import fastifyWebsocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
-import type { ErrorBody } from "@oriel/shared";
+import { VIEWER_MAX_MESSAGE_BYTES, VIEWER_PROTOCOL, type ErrorBody } from "@oriel/shared";
 import type { Config } from "./config.js";
 import type { StreamsManager } from "./domain/mirror/index.js";
-import type { RexClient } from "./domain/rex/index.js";
+import type { RexClient, RexLogger } from "./domain/rex/index.js";
 import { healthRoutes } from "./features/health/index.js";
 import { sessionRoutes } from "./features/session/index.js";
+import { ViewerHubs, viewerRoutes, type ViewerLimits } from "./features/viewers/index.js";
 import { createCredentials } from "./lib/credentials.js";
 import { UNREADABLE_PATH } from "./lib/request-path.js";
 import { accessPlugin } from "./plugins/access.js";
@@ -20,6 +22,7 @@ const CLIENT_ERRORS: Record<string, { status: number; message: string }> = {
   HPE_HEADER_OVERFLOW: { status: 431, message: "The request headers are too large" },
 };
 const UNREADABLE_REQUEST = { status: 400, message: "Oriel could not read the request" };
+const WEBSOCKET_CLOSE_TIMEOUT_MS = 1_500;
 
 function errorReply(securityHeaders: Record<string, string>, message: string) {
   const body: ErrorBody = { code: "bad_request", message };
@@ -51,7 +54,8 @@ export interface AppOptions {
   secret: string;
   webDist: string;
   rex: RexClient;
-  streams?: Pick<StreamsManager, "close">;
+  streams: Pick<StreamsManager, "acquire" | "close">;
+  viewerLimits?: Partial<ViewerLimits>;
   logger?: FastifyServerOptions["logger"];
   server?: Pick<FastifyServerOptions, "connectionTimeout" | "requestTimeout" | "keepAliveTimeout">;
 }
@@ -73,14 +77,39 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.setSerializerCompiler(serializerCompiler);
 
   const credentials = createCredentials(options.secret, options.config.publicPort);
+  const log: RexLogger = {
+    debug: (message) => app.log.debug(message),
+    info: (message) => app.log.info(message),
+    warn: (message) => app.log.warn(message),
+    error: (message) => app.log.error(message),
+  };
+  const hubs = new ViewerHubs({
+    streams: options.streams,
+    rex: options.rex,
+    logger: log,
+    limits: options.viewerLimits,
+  });
 
+  const websocketOptions = {
+    maxPayload: VIEWER_MAX_MESSAGE_BYTES,
+    perMessageDeflate: false,
+    closeTimeout: WEBSOCKET_CLOSE_TIMEOUT_MS,
+    handleProtocols: (protocols: Set<string>) => (protocols.has(VIEWER_PROTOCOL) ? VIEWER_PROTOCOL : false),
+  };
+  await app.register(fastifyWebsocket, {
+    options: websocketOptions,
+    preClose: (done) => {
+      hubs.close();
+      app.websocketServer.close(() => done());
+    },
+  });
   await app.register(errorsPlugin);
   await app.register(securityHeadersPlugin, { headers: securityHeaders });
   await app.register(accessPlugin, { publicPort: options.config.publicPort, credentials });
   await app.register(pagePlugin, { webDist: options.webDist });
 
   app.addHook("onClose", async () => {
-    options.streams?.close();
+    options.streams.close();
     options.rex.close();
   });
 
@@ -90,6 +119,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     rexStatus: () => options.rex.getStatus(),
     credentials,
   });
+  await app.register(viewerRoutes, { hubs });
 
   return app;
 }

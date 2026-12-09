@@ -1,0 +1,362 @@
+import { VIEWER_CLOSE } from "@oriel/shared";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  BlockMirror,
+  type BlockHandle,
+  type BlockStreamState,
+  type MirrorSnapshot,
+} from "../../domain/mirror/index.js";
+import { BLOCK_CLOSED_REASON, RexCallNotSent, RexError } from "../../domain/rex/index.js";
+import { FakeViewerSocket } from "../../testing/fake-viewer-socket.js";
+import { waitFor } from "../../testing/waitFor.js";
+import { ViewerHubs, type ViewerLimits } from "./hubs.js";
+
+const SESSION = "session:1";
+const BLOCK = "block:1";
+const tick = (ms = 0): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+interface Rig {
+  hubs: ViewerHubs;
+  mirror: BlockMirror;
+  acquires: number;
+  releases: number;
+  snapshots: MirrorSnapshot[];
+  calls: Array<{ method: string; payload: unknown }>;
+  setState(state: BlockStreamState): void;
+  connect(): FakeViewerSocket;
+}
+
+let rigs: Rig[] = [];
+
+afterEach(() => {
+  for (const rig of rigs) {
+    rig.hubs.close();
+    rig.mirror.dispose();
+  }
+  rigs = [];
+});
+
+function rig(limits: Partial<ViewerLimits> = {}, fail?: { method: string; error: Error }): Rig {
+  const mirror = new BlockMirror({
+    quietMs: 60_000,
+    format: { vt: async () => "one\r\ntwo\r\n", text: async () => "one\ntwo" },
+  });
+  let state: BlockStreamState = { state: "opening" };
+  const listeners = new Set<(state: BlockStreamState) => void>();
+  const setState = (next: BlockStreamState): void => {
+    state = next;
+    for (const listener of [...listeners]) listener(next);
+  };
+  mirror.onState((m) => setState(m === "live" ? { state: "live" } : { state: "opening" }));
+  const snapshots: MirrorSnapshot[] = [];
+  const snapshot = mirror.snapshot.bind(mirror);
+  mirror.snapshot = async () => {
+    const taken = await snapshot();
+    if (taken) snapshots.push(taken);
+    return taken;
+  };
+  const calls: Rig["calls"] = [];
+  const record = async (method: string, payload: unknown): Promise<unknown> => {
+    calls.push({ method, payload });
+    await tick(1);
+    if (method === fail?.method) throw fail.error;
+    return {};
+  };
+  const result: Rig = {
+    mirror,
+    snapshots,
+    calls,
+    acquires: 0,
+    releases: 0,
+    setState,
+    hubs: new ViewerHubs({
+      limits,
+      streams: {
+        acquire: () => {
+          result.acquires += 1;
+          const handle: BlockHandle = {
+            mirror,
+            state: () => state,
+            onState: (listener) => {
+              listeners.add(listener);
+              return () => listeners.delete(listener);
+            },
+            release: () => {
+              result.releases += 1;
+            },
+          };
+          return handle;
+        },
+      },
+      rex: {
+        call: (method, payload) => record(method, payload),
+        callBlock: (session, block, method, args) =>
+          record(`com.superlogical.terminal.${method}`, { session_id: session, block_id: block, args }),
+      },
+    }),
+    connect: () => {
+      const socket = new FakeViewerSocket();
+      result.hubs.connect(socket, SESSION, BLOCK);
+      return socket;
+    },
+  };
+  rigs.push(result);
+  return result;
+}
+
+async function live(r: Rig): Promise<void> {
+  r.mirror.open({ type: "resize", cols: 20, rows: 5 });
+  await waitFor(() => r.mirror.getState() === "live", "the mirror to be live");
+}
+
+describe("joining", () => {
+  it("acquires the block once for two viewers and releases it after the last leaves", async () => {
+    const r = rig();
+    const first = r.connect();
+    const second = r.connect();
+    expect(r.acquires).toBe(1);
+    first.close(1000, "");
+    await tick();
+    expect(r.releases).toBe(0);
+    second.close(1000, "");
+    await tick();
+    expect(r.releases).toBe(1);
+    r.connect();
+    expect(r.acquires).toBe(2);
+  });
+
+  it("sends the state, then a snapshot once live, then output, with one serialise for viewers joining together", async () => {
+    const r = rig();
+    const a = r.connect();
+    const b = r.connect();
+    expect(a.messages()).toEqual([{ type: "state", state: "opening" }]);
+    await live(r);
+    await waitFor(() => b.ofType("snapshot").length === 1 && a.ofType("snapshot").length === 1, "snapshots");
+    expect(r.snapshots).toHaveLength(1);
+    expect(a.ofType("snapshot")[0]).toMatchObject({ cols: 20, rows: 5, theme: null, exitCode: null });
+    expect(a.ofType("snapshot")[0]?.data).toContain("two");
+    r.mirror.bytes(Buffer.from("three\r\n"));
+    expect(a.bytesAfterLastSnapshot().toString()).toBe("three\r\n");
+    expect(b.bytesAfterLastSnapshot().toString()).toBe("three\r\n");
+  });
+
+  it("gives a viewer joining under flowing output every byte after its snapshot, once", async () => {
+    const r = rig();
+    await live(r);
+    const fed: Buffer[] = [];
+    const feed = (n: number): void => {
+      const chunk = Buffer.from(`line ${n}\r\n`);
+      fed.push(chunk);
+      r.mirror.bytes(chunk);
+    };
+    for (let n = 0; n < 20; n += 1) feed(n);
+    const viewer = r.connect();
+    for (let n = 20; n < 400; n += 1) {
+      feed(n);
+      if (n % 10 === 0) await tick();
+    }
+    await waitFor(() => viewer.ofType("snapshot").length === 1, "a snapshot");
+    for (let n = 400; n < 420; n += 1) feed(n);
+    const position = r.snapshots[0]?.position ?? -1;
+    expect(position).toBeGreaterThan(0);
+    expect(viewer.bytesAfterLastSnapshot().equals(Buffer.concat(fed).subarray(position))).toBe(true);
+  });
+});
+
+describe("redraws, sizes, themes and exits", () => {
+  it("re-snapshots every viewer after a redraw", async () => {
+    const r = rig();
+    const a = r.connect();
+    const b = r.connect();
+    await live(r);
+    await waitFor(() => b.ofType("snapshot").length === 1, "first snapshots");
+    r.mirror.startOver();
+    r.mirror.open({ type: "resize", cols: 30, rows: 6 });
+    await waitFor(() => a.ofType("snapshot").length === 2 && b.ofType("snapshot").length === 2, "new snapshots");
+    expect(a.ofType("snapshot")[1]).toMatchObject({ cols: 30, rows: 6 });
+    expect(a.ofType("snapshot")[1]?.epoch).toBeGreaterThan(a.ofType("snapshot")[0]?.epoch ?? 0);
+  });
+
+  it("sends a live resize in stream order and the theme and exit as they come", async () => {
+    const r = rig();
+    const a = r.connect();
+    await live(r);
+    await waitFor(() => a.ofType("snapshot").length === 1, "a snapshot");
+    r.mirror.bytes(Buffer.from("x"));
+    r.mirror.resize({ type: "resize", cols: 40, rows: 10 });
+    r.mirror.bytes(Buffer.from("y"));
+    r.mirror.setTheme({ type: "theme", foreground: "ffffff", scheme: "dark" });
+    r.mirror.childExited(2);
+    const tail = a.frames.slice(-5).map((f) => (typeof f === "string" ? JSON.parse(f).type : f.toString()));
+    expect(tail).toEqual(["x", "resize", "y", "theme", "exited"]);
+    expect(a.ofType("resize")[0]).toEqual({ type: "resize", cols: 40, rows: 10 });
+    expect(a.ofType("theme")[0]?.theme).toEqual({
+      foreground: "ffffff",
+      background: null,
+      cursor: null,
+      palette: null,
+      scheme: "dark",
+    });
+    expect(a.ofType("exited")[0]).toEqual({ type: "exited", code: 2 });
+  });
+
+  it("takes the snapshot again when a resize lands while it is pending", async () => {
+    const r = rig();
+    await live(r);
+    const viewer = r.connect();
+    r.mirror.resize({ type: "resize", cols: 33, rows: 7 });
+    await waitFor(() => viewer.ofType("snapshot").length === 1, "a snapshot");
+    expect(r.snapshots).toHaveLength(2);
+    expect(viewer.ofType("snapshot")[0]).toMatchObject({ cols: 33, rows: 7 });
+    expect(viewer.ofType("resize")).toEqual([]);
+  });
+});
+
+describe("slow viewers", () => {
+  it("cuts off a viewer past its queue limit and redraws it once drained, while a fast one gets every byte", async () => {
+    const r = rig({ queuedBytes: 2000 });
+    const fast = r.connect();
+    const slow = r.connect();
+    await live(r);
+    await waitFor(() => slow.ofType("snapshot").length === 1, "snapshots");
+    slow.holding = true;
+    const fed: Buffer[] = [];
+    for (let n = 0; n < 200; n += 1) {
+      const chunk = Buffer.from(`${"x".repeat(40)} ${n}\r\n`);
+      fed.push(chunk);
+      r.mirror.bytes(chunk);
+      if (n % 10 === 0) await tick();
+    }
+    expect(fast.bytesAfterLastSnapshot().equals(Buffer.concat(fed))).toBe(true);
+    const slowBytes = slow.bytesAfterLastSnapshot().length;
+    expect(slowBytes).toBeGreaterThan(2000);
+    expect(slowBytes).toBeLessThan(Buffer.concat(fed).length);
+    slow.holding = false;
+    slow.drain();
+    await waitFor(() => slow.ofType("snapshot").length === 2, "a fresh snapshot for the slow viewer");
+    expect(slow.ofType("snapshot")[1]?.data).toContain("199");
+    r.mirror.bytes(Buffer.from("after\r\n"));
+    expect(slow.bytesAfterLastSnapshot().toString()).toBe("after\r\n");
+    expect(fast.ofType("snapshot")).toHaveLength(1);
+  });
+});
+
+describe("typing", () => {
+  it("forwards input, keys, pastes and sizes to Rex in order, one at a time", async () => {
+    const r = rig();
+    const viewer = r.connect();
+    const key = {
+      key: "key_c",
+      mods: "ctrl",
+      consumed_mods: "",
+      text: "",
+      unshifted_codepoint: 99,
+      composing: false,
+      action: "press",
+    };
+    viewer.receive({ type: "input", data: "ls\r" });
+    viewer.receive({ type: "key", key, prefix: ["ctrl+b"] });
+    viewer.receive({ type: "paste", text: "echo hi\n" });
+    viewer.receive({ type: "resize", cols: 100, rows: 30 });
+    viewer.receive({ type: "resize", cols: 90, rows: 20, claim: true });
+    await waitFor(() => r.calls.length === 6, "six calls");
+    const target = { session_id: SESSION, block_id: BLOCK };
+    expect(r.calls).toEqual([
+      { method: "com.superlogical.terminal.write", payload: { ...target, args: { data: "ls\r" } } },
+      { method: "client.key", payload: { ...target, key, prefix: ["ctrl+b"] } },
+      { method: "block.event", payload: { ...target, event: { type: "paste", payload: { text: "echo hi\n" } } } },
+      { method: "com.superlogical.terminal.resize", payload: { ...target, args: { columns: 100, rows: 30 } } },
+      { method: "session.own_block", payload: { session_id: SESSION, block_ids: [BLOCK], mode: "take" } },
+      { method: "com.superlogical.terminal.resize", payload: { ...target, args: { columns: 90, rows: 20 } } },
+    ]);
+  });
+
+  it("answers busy past the queue's bound, counting what waits behind the call in flight", async () => {
+    const r = rig({ inputEntries: 2 });
+    const viewer = r.connect();
+    for (let n = 0; n < 5; n += 1) viewer.receive({ type: "input", data: `${n}` });
+    expect(viewer.ofType("error").map((e) => e.code)).toEqual(["busy", "busy"]);
+    await waitFor(() => r.calls.length === 3, "the call in flight and the two queued");
+    await tick(10);
+    expect(r.calls.map((c) => (c.payload as { args: { data: string } }).args.data)).toEqual(["0", "1", "2"]);
+    expect(viewer.closedWith).toBeNull();
+  });
+
+  it("answers a refused call with Rex's code and goes on with the next", async () => {
+    const r = rig({}, { method: "client.key", error: new RexError("nope", "refused", 400) });
+    const viewer = r.connect();
+    const key = {
+      key: "enter",
+      mods: "",
+      consumed_mods: "",
+      text: "",
+      unshifted_codepoint: 0,
+      composing: false,
+      action: "press",
+    };
+    viewer.receive({ type: "key", key });
+    viewer.receive({ type: "input", data: "x" });
+    await waitFor(() => r.calls.length === 2, "both calls");
+    expect(viewer.ofType("error")).toEqual([{ type: "error", code: "nope", message: "refused" }]);
+    expect(viewer.closedWith).toBeNull();
+  });
+
+  it("says when Rex is not connected, without retrying", async () => {
+    const r = rig({}, { method: "com.superlogical.terminal.write", error: new RexCallNotSent() });
+    const viewer = r.connect();
+    viewer.receive({ type: "input", data: "x" });
+    await waitFor(() => viewer.ofType("error").length === 1, "an error");
+    expect(viewer.ofType("error")[0]?.code).toBe("rex_unavailable");
+    await tick(10);
+    expect(r.calls).toHaveLength(1);
+  });
+
+  it("closes a viewer that sends a message Oriel can't read with 1008", async () => {
+    for (const bad of ["not json", { type: "input" }, { type: "focus" }]) {
+      const r = rig();
+      const viewer = r.connect();
+      viewer.receive(bad);
+      expect(viewer.closedWith?.code).toBe(VIEWER_CLOSE.unreadable);
+    }
+    const r = rig();
+    const viewer = r.connect();
+    viewer.receive("{}", true);
+    expect(viewer.closedWith?.code).toBe(VIEWER_CLOSE.unreadable);
+  });
+});
+
+describe("ends and limits", () => {
+  it("closes every viewer with 4000 when the block closes, and with 4001 when the stream fails", async () => {
+    const r = rig();
+    const a = r.connect();
+    r.setState({ state: "closed", reason: BLOCK_CLOSED_REASON });
+    expect(a.closedWith).toEqual({ code: VIEWER_CLOSE.blockClosed, reason: BLOCK_CLOSED_REASON });
+    expect(a.ofType("state").at(-1)).toEqual({ type: "state", state: "closed", reason: BLOCK_CLOSED_REASON });
+    expect(r.releases).toBe(1);
+    const b = r.connect();
+    expect(r.acquires).toBe(2);
+    r.setState({ state: "closed", reason: "the data provider failed (1011)" });
+    expect(b.closedWith?.code).toBe(VIEWER_CLOSE.streamFailed);
+  });
+
+  it("refuses viewers past the per-block and total caps with 4002", () => {
+    const r = rig({ perBlock: 2, total: 3 });
+    r.connect();
+    r.connect();
+    expect(r.connect().closedWith?.code).toBe(VIEWER_CLOSE.tooManyViewers);
+    const other = new FakeViewerSocket();
+    r.hubs.connect(other, SESSION, "block:2");
+    expect(other.closedWith).toBeNull();
+    const fourth = new FakeViewerSocket();
+    r.hubs.connect(fourth, SESSION, "block:3");
+    expect(fourth.closedWith?.code).toBe(VIEWER_CLOSE.tooManyViewers);
+  });
+
+  it("closes every viewer with 1001 on shutdown and refuses new ones", () => {
+    const r = rig();
+    const a = r.connect();
+    r.hubs.close();
+    expect(a.closedWith?.code).toBe(VIEWER_CLOSE.shuttingDown);
+    expect(r.connect().closedWith?.code).toBe(VIEWER_CLOSE.shuttingDown);
+  });
+});

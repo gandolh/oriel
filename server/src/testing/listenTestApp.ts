@@ -6,7 +6,7 @@ import type { FastifyInstance } from "fastify";
 import { buildApp } from "../app.js";
 import { RexClient } from "../domain/rex/index.js";
 import { listenOnHosts, type Bind, type Binders } from "../listen.js";
-import { TEST_PORT, TEST_SECRET, TEST_VERSION } from "./buildTestApp.js";
+import { idleStreams, TEST_PORT, TEST_SECRET, TEST_VERSION } from "./buildTestApp.js";
 
 export interface ListeningApp {
   port: number;
@@ -66,11 +66,14 @@ export async function listenTestApp(
   const webDist = join(folder, "web-dist");
   mkdirSync(webDist);
   writeFileSync(join(webDist, "index.html"), "<!doctype html><title>Oriel</title>");
+  const socketPath = join(folder, "rex.sock");
+  const rex = new RexClient({ socketPath, version: TEST_VERSION });
   const app = await buildApp({
     config: { version: TEST_VERSION, publicPort: options.port ?? TEST_PORT },
     secret: TEST_SECRET,
     webDist,
-    rex: new RexClient({ socketPath: join(folder, "rex.sock"), version: TEST_VERSION }),
+    rex,
+    streams: idleStreams(rex, socketPath),
   });
   addRoutes?.(app);
   const port = await listenOnHosts(app, options.hosts ?? ["127.0.0.1"], options.port ?? 0, testBinders(app));
