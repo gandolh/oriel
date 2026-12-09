@@ -1,5 +1,5 @@
 ---
-summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, Base UI and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the six settings the server reads (ORIEL_PORT, ORIEL_HOST, ORIEL_CONTAINER, REX_SOCKET, ORIEL_PUBLIC_PORT, ORIEL_SECRET_FILE). Brief 03 added the Rex control client (see rex-client.md); brief 05 the access checks (see access.md); brief 07 (2026-12-09) the viewers feature, a WebSocket per viewed block through @fastify/websocket (see viewers.md).
+summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, Base UI and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the six settings the server reads (ORIEL_PORT, ORIEL_HOST, ORIEL_CONTAINER, REX_SOCKET, ORIEL_PUBLIC_PORT, ORIEL_SECRET_FILE). Brief 03 added the Rex control client (see rex-client.md); brief 05 the access checks (see access.md); brief 07 (2026-12-09) the viewers feature, a WebSocket per viewed block through @fastify/websocket (see viewers.md); brief 08 (2026-12-09) the sessions routes and the page's session list and terminal on xterm.js 6 (see terminal.md).
 updated: 2026-12-09
 ---
 
@@ -16,9 +16,9 @@ follows the owner's code-structure and base-ui skills.
 
 | Workspace | Holds |
 | --- | --- |
-| `shared/` (`@oriel/shared`) | The API contract as zod schemas: the health answer, the session exchange, the error body and the viewer protocol (`viewer.ts`). Built to `dist/` by `tsc -b`. |
-| `server/` (`@oriel/server`) | Fastify 5. `server.ts` listens, `app.ts` builds, `config.ts` reads the environment. `plugins/` holds the error handler, the page (static files plus the fallback to `index.html`), the access hook (Host, Origin, cookie and key gate) and the security headers; the `health` feature folder is `GET /api/health` and the `session` feature folder is the sign-in exchange (`/api/session`), `GET /api/health` (with the identity proof for a challenge) answering `{ ok: true, version, rex: { state, apiRevision? } }`. The `viewers` feature folder is the WebSocket a page views a block through (`GET /api/sessions/:sessionId/blocks/:blockId/view`, on `@fastify/websocket`, see [viewers.md](viewers.md)). `server/src/domain/rex/` holds the Rex client and session model, `server/src/domain/mirror/` the streams and mirrors; `server.ts` creates and starts both, and `app.ts` takes them and closes them with the app. |
-| `web/` (`@oriel/web`) | Vite, React 19, Base UI, Tailwind 4. One stylesheet with light-dark tokens, a folder of Base UI wrappers, a theme feature folder (the Light / Dark / System switch), the health feature folder and the access feature folder (the sign-in screen and the code exchange). The theme store and boot script are vendored under `web/vendor/theme/`. |
+| `shared/` (`@oriel/shared`) | The API contract as zod schemas: the health answer, the session exchange, the error body, the viewer protocol (`viewer.ts`) and the sessions routes' bodies (`sessions.ts`). Built to `dist/` by `tsc -b`. |
+| `server/` (`@oriel/server`) | Fastify 5. `server.ts` listens, `app.ts` builds, `config.ts` reads the environment. `plugins/` holds the error handler, the page (static files plus the fallback to `index.html`), the access hook (Host, Origin, cookie and key gate) and the security headers; the `health` feature folder is `GET /api/health` and the `session` feature folder is the sign-in exchange (`/api/session`), `GET /api/health` (with the identity proof for a challenge) answering `{ ok: true, version, rex: { state, apiRevision? } }`. The `sessions` feature folder lists, makes and attaches Rex's sessions (`/api/sessions`, see [terminal.md](terminal.md)). The `viewers` feature folder is the WebSocket a page views a block through (`GET /api/sessions/:sessionId/blocks/:blockId/view`, on `@fastify/websocket`, see [viewers.md](viewers.md)). `server/src/domain/rex/` holds the Rex client and session model, `server/src/domain/mirror/` the streams and mirrors; `server.ts` creates and starts both, and `app.ts` takes them and closes them with the app. |
+| `web/` (`@oriel/web`) | Vite, React 19, Base UI, Tailwind 4. One stylesheet with light-dark tokens, a folder of Base UI wrappers, a theme feature folder (the Light / Dark / System switch), the health feature folder, the access feature folder (the sign-in screen and the code exchange), the sessions feature folder (the list and the form) and the terminal feature folder (xterm.js 6 with its WebGL and fit addons, loaded when a session first opens; see [terminal.md](terminal.md)). The theme store and boot script are vendored under `web/vendor/theme/`. |
 
 `vendor/house-style/` is the owner's shared lint, format and type configs, copied in by
 `npm run house-style:sync`; never edit it. `npm run check` runs typecheck, lint, format, the convention
@@ -62,7 +62,7 @@ Oriel is served at `http://oriel.localhost:<port>/`. `npm run link` prints the s
 
 ## Not built yet
 
-The page has no terminal yet: the viewer socket ([viewers.md](viewers.md)) is used from Node tests only until the
-page shell and the terminal view (briefs 08 and 09). The control client ([rex-client.md](rex-client.md)), the
-streams ([streams-and-mirror.md](streams-and-mirror.md)), the access checks ([access.md](access.md)) and the
-viewers are built.
+The page shell (Rex for Mac's look, tabs, the manifest) is brief 09, split panes brief 10. The page shows one block
+of one session ([terminal.md](terminal.md)) over the viewer socket ([viewers.md](viewers.md)); the control client
+([rex-client.md](rex-client.md)), the streams ([streams-and-mirror.md](streams-and-mirror.md)) and the access
+checks ([access.md](access.md)) are built.

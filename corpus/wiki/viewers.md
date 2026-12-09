@@ -1,5 +1,5 @@
 ---
-summary: How a page views one Rex block, as built by brief 07 on 2026-12-09. One WebSocket per block at GET /api/sessions/:sessionId/blocks/:blockId/view, protocol oriel.view.v1, behind the access gate. A hub per viewed block acquires it once from the StreamsManager and gives each viewer a shared snapshot, then every output byte past it, with no gap and no overlap. A viewer more than 4 MiB behind gets no output until its socket drains, then a fresh snapshot. Typing (input, key, paste) and size requests go to Rex through one queue per block, one call at a time; Oriel takes a block's ownership only on a resize with claim. The messages both ways, the close codes (1000, 1001, 1008, 1009, 4000, 4001, 4002), the limits and the tests.
+summary: How a page views one Rex block, as built by brief 07 on 2026-12-09. One WebSocket per block at GET /api/sessions/:sessionId/blocks/:blockId/view, protocol oriel.view.v1, behind the access gate. A hub per viewed block acquires it once from the StreamsManager and gives each viewer a shared snapshot, then every output byte past it, with no gap and no overlap. A viewer more than 4 MiB behind gets no output until its socket drains, then a fresh snapshot. Typing (input, key, paste), focus and size requests go to Rex through one queue per block, one call at a time; Oriel takes a block's ownership only on a resize with claim. The messages both ways, the close codes (1000, 1001, 1008, 1009, 4000, 4001, 4002), the limits and the tests.
 updated: 2026-12-09
 ---
 
@@ -9,7 +9,7 @@ Code: `shared/src/viewer.ts` (the protocol's name, close codes, bounds and messa
 `server/src/features/viewers/`: `routes.ts` (the route), `hubs.ts` (the registry and the caps), `hub.ts` (one per
 viewed block), `viewer.ts` (one per socket), `input-queue.ts` (one per block). The stream and mirror under each
 hub are in [streams-and-mirror.md](streams-and-mirror.md); the calls Rex takes are in [rex-api.md](rex-api.md).
-The page's terminal that will use this is brief 09; until then the socket is tested from Node.
+The page's terminal that uses it is in [terminal.md](terminal.md) (brief 08, 2026-12-09).
 
 ## The route
 
@@ -37,6 +37,7 @@ in order, continuing the last snapshot.
 | `input { data }`, 1 to 32 KiB of text | `com.superlogical.terminal.write` with `data` |
 | `key { key, prefix? }`: `key` as Rex takes it (`key`, `mods`, `consumed_mods`, `text`, `unshifted_codepoint`, `composing`, `action`), `prefix` at most 8 strings | `client.key` |
 | `paste { text }`, 1 to 32 KiB | `block.event` with `{ type: "paste", payload: { text } }` |
+| `focus { action }`, `in` or `out` (added by brief 08) | `block.event` with `{ type: "focus", payload: { action } }` |
 | `resize { cols, rows, claim? }`, 1 to 1000 each | `com.superlogical.terminal.resize` (`columns`, `rows`), after `session.own_block` (`mode: "take"`) when `claim` is true |
 
 | Oriel to page | When |
@@ -101,7 +102,7 @@ the latest request wins. A session stays attached once a viewer opened one of it
 
 _Revisited by the owner on 2026-12-09:_ the page claims a block when the owner types into it (tmux's "latest"
 rule since 3.1), so the screen being typed on fits; opening or looking never claims. Another client showing the
-same block resizes then. The terminal brief builds it on `resize` with `claim: true`. Facts behind it: the
+same block resizes then. Brief 08 built it on `resize` with `claim: true` ([terminal.md](terminal.md)). Facts behind it: the
 client that creates a block owns it, an owner whose connection drops loses the block until it reconnects
 (`block_owner_changed` says why), and a size request from a client that doesn't own the block waits.
 
@@ -131,5 +132,6 @@ typing in order, `busy`, a refused call, `rex_unavailable`, 1008, 4000, 4001, 40
 protocol, the 404, two viewers seeing the screen and the output and typing reaching Rex, 4000, 4002, and 1001 on
 shutdown within 3 s). `npm run test:rex` runs `live.rex.test.ts` against the real Rex, on `127.0.0.1` only: in an
 `oriel-test-` session it creates, two viewers' screens equal Rex's text once quiet, `seq 1 50` typed with `input`
-reaches both, ctrl-c as a `key` interrupts `sleep 30`, a `resize` without a claim reaches both as `resize`, and
-destroying the session closes both with 4000. The session list is the same before and after.
+reaches both, ctrl-c as a `key` interrupts `sleep 30`, a `resize` without a claim reaches both as `resize`, one
+with `claim: true` makes Oriel the block's owner (added by brief 08), and destroying the session closes both with
+4000. The session list is the same before and after.

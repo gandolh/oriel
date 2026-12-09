@@ -106,7 +106,7 @@ describe("viewing a block of the real Rex through the route", () => {
     }
   }
 
-  it("shows two viewers the screen, takes typing and keys, passes a resize, and closes on destroy", async () => {
+  it("shows two viewers the screen, takes typing and keys, passes a resize and a claim, and closes on destroy", async () => {
     const created = (await client.call("session.create", {
       label,
       initial_windows: [{ window_label: "main", layout: { block: { flavor: SHELL, label: "shell" } } }],
@@ -145,6 +145,15 @@ describe("viewing a block of the real Rex through the route", () => {
       "the resize on both viewers",
       10_000,
     );
+    const size = () => client.callBlock(id, blockId, "size") as Promise<{ owner: string | null }>;
+    expect((await size()).owner).toBeNull();
+    b.send({ type: "resize", cols: 90, rows: 28, claim: true });
+    await waitFor(
+      () => viewers.every((v) => resizes(v).some((m) => m.cols === 90 && m.rows === 28)),
+      "the claimed size on both viewers",
+      10_000,
+    );
+    expect((await size()).owner).toEqual(expect.any(String));
     expect(viewers.flatMap((v) => v.messages).filter((m) => m.type === "error")).toEqual([]);
 
     await client.call("session.destroy", { session_id: id });

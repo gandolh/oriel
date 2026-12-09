@@ -156,3 +156,16 @@ paste follow Windows Terminal; Oriel lives in a browser tab, so the browser keep
 Oriel's own keys are a Ctrl+B prefix (new entry in wiki/decisions.md); the shell matches Rex for Mac's look from
 its screenshots, without a design competition; status shows in the sidebar and the tab's title and icon, with no
 desktop notifications. The rest is in wiki/status.md under "Settled for the coming briefs".
+
+## [2026-12-09] done | Brief 08: the terminal
+Written from the grill's calls and built. `GET /api/sessions`, `POST /api/sessions` (one shell, an optional label,
+an idempotency key) and `POST /api/sessions/:sessionId/attach` (the active window's focused block); a `focus`
+viewer message to `block.event`. The page lists the sessions, makes one, and shows the chosen session's block in
+xterm.js 6 (WebGL, DOM fallback, lazily loaded): keys caught before xterm.js and sent as `client.key`, Ctrl+C
+copying a selection and Ctrl+V pasting through the browser's paste event, the block claimed only before typing
+when its size doesn't fit, reconnecting after 1, 2, 4, then 10 s, Rex's colours, the browser's prompt before a
+live tab closes, and the CSI counts bounded as on the server. Not as written: the counts through xterm.js's core
+parser hook, and `composing` always false. A browser check (`corpus/verify/08-terminal/`) passed 14 of 14 in
+Chromium against the real Rex; the viewers live test now covers a claim. Still the owner's to check: the Ctrl
+keys in a tab, and Firefox. Commits 474b341, eb05db7, 13e0edf and the corpus commit after them. See
+wiki/terminal.md.

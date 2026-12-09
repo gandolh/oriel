@@ -1,11 +1,12 @@
 ---
-summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, and the viewer socket a page views a block through). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, splits, management, status, themes, README), what that grill settled for them, and which are written; nothing waits on the owner.
+summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, splits, management, status, themes, README), what that grill settled for them, and which are written; no decision waits on the owner, and two checks of brief 08 wait for the owner's machine.
 updated: 2026-12-09
 ---
 
 # Status
 
-Briefs 01-07 are done; 08 (the terminal) is next and not written yet, and nothing waits on the owner.
+Briefs 01-08 are done; 09 (the page shell) is next and not written yet. Nothing blocks it; two checks of brief 08
+wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
 
@@ -33,6 +34,10 @@ Briefs 01-07 are done; 08 (the terminal) is next and not written yet, and nothin
   every byte, slow viewers redrawn, typing through one queue per block, ownership only on request, a limit on
   start-overs, and the mirror's costs measured ([viewers.md](viewers.md)). Built in a Linux cloud container
   against Rex 1.0.1, not in WSL.
+- 2026-12-09: the terminal built (brief 08): the sessions routes, a session list with a way to make one, and the
+  chosen session's focused block live in xterm.js, with Rex's keys, Windows Terminal's copy and paste, claiming
+  on typing and reconnecting; checked in Chromium against the real Rex ([terminal.md](terminal.md)). Built in
+  the same container.
 
 ## Briefs in order
 
@@ -47,7 +52,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 05 | Access: the token link and cookie, Host and Origin checks | done |
 | 06 | Access: a one-time link code, a per-origin key, both loopback addresses | done |
 | 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | done |
-| 08 | Terminal: a plain list of sessions and one block of the chosen one live in xterm.js (redraw, output, keys, paste, copy, reconnect) | written |
+| 08 | Terminal: a plain list of sessions and one block of the chosen one live in xterm.js (redraw, output, keys, paste, copy, reconnect) | done |
 | 09 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
 | 10 | Split panes: a window's layout drawn live, focus, borders | later |
 | 11 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |
@@ -79,4 +84,5 @@ before the page shell (now 09), so Oriel is usable sooner and the shell is desig
 
 ## Waiting on the owner
 
-Nothing. The sign-in was settled on 2026-12-06 ([decisions.md](decisions.md)).
+No decision. Brief 08's two checks need the owner's machine: which Ctrl keys reach the terminal in a Chrome or
+Edge tab, and whether Firefox opens `oriel.localhost` and runs it ([open-questions.md](open-questions.md)).

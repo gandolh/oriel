@@ -128,3 +128,27 @@ The controller's (technical, by convention or the code):
 - The owner's checks, on their machine, recorded in the outcome note when done: which Ctrl keys reach the
   terminal in a Chrome or Edge tab, and whether Firefox opens `oriel.localhost` and runs the terminal.
 - `bash corpus/lint.sh` passes.
+
+## Outcome
+
+Built 2026-12-09 (commits eb05db7 and 13e0edf, then the corpus commit). See [terminal.md](../../wiki/terminal.md).
+
+- Contract in `shared/src/sessions.ts` and the `focus` message in `shared/src/viewer.ts`; the routes in
+  `server/src/features/sessions/`; `focus` in `input-queue.ts`; the page's `features/sessions/` and
+  `features/terminal/`, with `Button` and `TextField` wrappers in `components/ui/`. `ApiError` gained `conflict`
+  (409) and `unavailable` (503). Tests get the idle session model and streams from `idleRexParts()` in
+  `buildTestApp.ts`, which replaced `idleStreams()`.
+- Not as written: the counts are bounded through xterm.js's core parser hook, not the public
+  `parser.registerCsiHandler`, which hands a handler a copy of the parameters (the server's mirror does the
+  same). `composing` is always false: a composition or a dead key is left to xterm.js and its text sent as
+  `input`, so Rex never sees half of one. The terminal is a lazily loaded chunk, so the sign-in page doesn't load
+  xterm.js.
+- Added: the viewers live test now sends `resize` with `claim: true` and sees Oriel become the block's owner.
+- Found: with no Rex theme, the page's colours must come from an element with a background; a transparent one
+  made xterm.js draw black under dark ink in the light theme. Seen in a screenshot, fixed before the commit.
+- Built in the same Linux cloud container as brief 07, against Rex 1.0.1: `npm run test:rex` passed 9 of 9,
+  the browser check 14 of 14 (WebGL in the second page), and `npm run check` passed but for the 9 tests that
+  bind `::1`. In that check the block had no owner, so the window's size applied without a claim; the claim is
+  covered by the unit tests and the live test above.
+- The owner's checks (Ctrl keys in a Chrome or Edge tab, Firefox on `oriel.localhost`) wait for the owner's
+  machine: [open-questions.md](../../wiki/open-questions.md). brief-board wasn't installed in the container.
