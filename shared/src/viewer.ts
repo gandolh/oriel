@@ -1,0 +1,88 @@
+import { z } from "zod";
+
+export const VIEWER_PROTOCOL = "oriel.view.v1";
+
+export const VIEWER_MAX_MESSAGE_BYTES = 64 * 1024;
+export const VIEWER_MAX_TEXT = 32 * 1024;
+export const VIEWER_MAX_SIZE = 1000;
+
+export const VIEWER_CLOSE = {
+  pageClosed: 1000,
+  shuttingDown: 1001,
+  unreadable: 1008,
+  tooLarge: 1009,
+  blockClosed: 4000,
+  streamFailed: 4001,
+  tooManyViewers: 4002,
+} as const;
+
+export const viewerIdSchema = z.string().regex(/^[\x21-\x2e\x30-\x7e]{1,200}$/);
+
+export const viewerParamsSchema = z.object({ sessionId: viewerIdSchema, blockId: viewerIdSchema });
+export type ViewerParams = z.infer<typeof viewerParamsSchema>;
+
+export const rexKeySchema = z.object({
+  key: z.string().regex(/^[a-z0-9_]{1,32}$/),
+  mods: z.string().regex(/^[a-z_+]{0,128}$/),
+  consumed_mods: z.string().regex(/^[a-z_+]{0,128}$/),
+  text: z.string().max(1024),
+  unshifted_codepoint: z.number().int().min(0).max(0x10ffff),
+  composing: z.boolean(),
+  action: z.enum(["press", "release", "repeat"]),
+});
+export type RexKey = z.infer<typeof rexKeySchema>;
+
+const sizeSchema = z.number().int().min(1).max(VIEWER_MAX_SIZE);
+
+export const viewerInputSchema = z.object({ type: z.literal("input"), data: z.string().min(1).max(VIEWER_MAX_TEXT) });
+export const viewerKeySchema = z.object({
+  type: z.literal("key"),
+  key: rexKeySchema,
+  prefix: z.array(z.string().min(1).max(64)).max(8).optional(),
+});
+export const viewerPasteSchema = z.object({ type: z.literal("paste"), text: z.string().min(1).max(VIEWER_MAX_TEXT) });
+export const viewerResizeSchema = z.object({
+  type: z.literal("resize"),
+  cols: sizeSchema,
+  rows: sizeSchema,
+  claim: z.boolean().optional(),
+});
+
+export const viewerClientMessageSchema = z.discriminatedUnion("type", [
+  viewerInputSchema,
+  viewerKeySchema,
+  viewerPasteSchema,
+  viewerResizeSchema,
+]);
+export type ViewerClientMessage = z.infer<typeof viewerClientMessageSchema>;
+
+export const blockThemeSchema = z.object({
+  foreground: z.string().nullable(),
+  background: z.string().nullable(),
+  cursor: z.string().nullable(),
+  palette: z.array(z.string()).nullable(),
+  scheme: z.enum(["light", "dark"]).nullable(),
+});
+export type BlockTheme = z.infer<typeof blockThemeSchema>;
+
+export const viewerStateSchema = z.enum(["opening", "live", "closed"]);
+
+const terminalSizeSchema = z.number().int().min(1);
+
+export const viewerServerMessageSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("state"), state: viewerStateSchema, reason: z.string().optional() }),
+  z.object({
+    type: z.literal("snapshot"),
+    cols: terminalSizeSchema,
+    rows: terminalSizeSchema,
+    epoch: z.number().int(),
+    data: z.string(),
+    theme: blockThemeSchema.nullable(),
+    exitCode: z.number().int().nullable(),
+  }),
+  z.object({ type: z.literal("resize"), cols: terminalSizeSchema, rows: terminalSizeSchema }),
+  z.object({ type: z.literal("theme"), theme: blockThemeSchema }),
+  z.object({ type: z.literal("exited"), code: z.number().int() }),
+  z.object({ type: z.literal("error"), code: z.string(), message: z.string() }),
+]);
+export type ViewerServerMessage = z.infer<typeof viewerServerMessageSchema>;
