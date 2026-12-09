@@ -1,0 +1,242 @@
+import type { BlockTheme } from "@oriel/shared";
+import { FitAddon } from "@xterm/addon-fit";
+import { WebglAddon } from "@xterm/addon-webgl";
+import { Terminal } from "@xterm/xterm";
+import { useEffect, useRef, useState } from "react";
+import { viewerProtocols, viewerUrl } from "../../lib/api";
+import { cn } from "../../lib/cn";
+import { boundCounts } from "./bounded-counts";
+import { TerminalInput } from "./input";
+import { SizeKeeper, type Size } from "./sizes";
+import { pageTheme, xtermTheme } from "./theme";
+import { ViewerConnection, type ConnectionStatus } from "./viewer-connection";
+
+const SCROLLBACK = 5_000;
+const NOTICE_MS = 10_000;
+
+interface KeyboardWithLayout {
+  getLayoutMap(): Promise<ReadonlyMap<string, string>>;
+}
+
+export interface TerminalViewProps {
+  sessionId: string;
+  blockId: string;
+  label: string;
+  /** Told whether the terminal is still connected or trying to be. */
+  onActiveChange?: (active: boolean) => void;
+}
+
+function statusLine(status: ConnectionStatus, exitCode: number | null): string {
+  switch (status.kind) {
+    case "connecting":
+      return "Connecting…";
+    case "opening":
+      return "Rex is opening the block…";
+    case "live":
+      return exitCode === null ? "" : `The program exited with code ${exitCode}.`;
+    case "retrying":
+      return `Lost the connection to Oriel. Trying again in ${Math.round(status.delayMs / 1000)} s…`;
+    case "stopped":
+      return status.message ?? "";
+  }
+}
+
+function fittedSize(fit: FitAddon): Size | null {
+  const proposed = fit.proposeDimensions();
+  if (!proposed || !Number.isFinite(proposed.cols) || !Number.isFinite(proposed.rows)) return null;
+  const bound = (value: number) => Math.min(1000, Math.max(1, value));
+  return { cols: bound(proposed.cols), rows: bound(proposed.rows) };
+}
+
+/** The WebGL renderer, or xterm.js's DOM renderer when WebGL isn't there or its context is lost. */
+function loadWebgl(term: Terminal): void {
+  try {
+    const webgl = new WebglAddon();
+    webgl.onContextLoss(() => webgl.dispose());
+    term.loadAddon(webgl);
+  } catch {
+    return;
+  }
+}
+
+function readLayout(input: TerminalInput): void {
+  const keyboard = (navigator as Navigator & { keyboard?: Partial<KeyboardWithLayout> }).keyboard;
+  if (typeof keyboard?.getLayoutMap !== "function") return;
+  keyboard.getLayoutMap().then(
+    (layout) => input.setLayout(layout),
+    () => input.setLayout(null),
+  );
+}
+
+/** One Rex block, live: the viewer socket's screen in xterm.js, the page's typing sent back to Rex. */
+export function TerminalView({ sessionId, blockId, label, onActiveChange }: TerminalViewProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<ConnectionStatus>({ kind: "connecting" });
+  const [exitCode, setExitCode] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [background, setBackground] = useState<string | null>(null);
+
+  const active = status.kind !== "stopped";
+  useEffect(() => {
+    onActiveChange?.(active);
+  }, [active, onActiveChange]);
+  useEffect(() => () => onActiveChange?.(false), [onActiveChange]);
+
+  useEffect(() => {
+    if (notice === null) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    const pane = paneRef.current;
+    if (!frame || !pane) return;
+    const style = getComputedStyle(pane);
+    const term = new Terminal({
+      scrollback: SCROLLBACK,
+      allowProposedApi: true,
+      fontFamily: style.fontFamily,
+      fontSize: Number.parseFloat(style.fontSize) || 14,
+      theme: pageTheme(frame),
+    });
+    boundCounts(term);
+    const fit = new FitAddon();
+    term.loadAddon(fit);
+    term.open(pane);
+    loadWebgl(term);
+
+    const sizes = new SizeKeeper();
+    let rexTheme: BlockTheme | null = null;
+    const applyTheme = () => {
+      term.options.theme = xtermTheme(rexTheme, pageTheme(frame));
+      setBackground(rexTheme?.background ?? null);
+    };
+
+    const connection = new ViewerConnection({
+      url: viewerUrl(sessionId, blockId),
+      protocols: viewerProtocols,
+      events: {
+        status: setStatus,
+        snapshot: (snapshot) => {
+          term.reset();
+          term.resize(snapshot.cols, snapshot.rows);
+          term.write(snapshot.data);
+          sizes.restart({ cols: snapshot.cols, rows: snapshot.rows });
+          rexTheme = snapshot.theme;
+          applyTheme();
+          setExitCode(snapshot.exitCode);
+          askForPane();
+        },
+        bytes: (data) => term.write(data),
+        resize: (cols, rows) => {
+          term.resize(cols, rows);
+          sizes.setBlock({ cols, rows });
+          askForPane();
+        },
+        theme: (theme) => {
+          rexTheme = theme;
+          applyTheme();
+        },
+        exited: setExitCode,
+        error: (_code, message) => setNotice(message),
+      },
+    });
+
+    const input = new TerminalInput(
+      {
+        send: (message) => connection.send(message),
+        selection: () => term.getSelection(),
+        clearSelection: () => term.clearSelection(),
+        copy: (text) => {
+          navigator.clipboard
+            .writeText(text)
+            .catch(() => setNotice("The browser didn't let Oriel copy the selection."));
+        },
+        scrollToBottom: () => term.scrollToBottom(),
+      },
+      sizes,
+    );
+
+    function askForPane(): void {
+      sizes.setFitted(fittedSize(fit));
+      const resize = sizes.request();
+      if (resize) connection.send(resize);
+    }
+
+    const fromTerminal = (event: Event) => event.target === term.textarea;
+    const onKeyDown = (event: KeyboardEvent) => input.keyDown(event);
+    const onKeyUp = (event: KeyboardEvent) => input.keyUp(event);
+    const onPaste = (event: ClipboardEvent) => input.paste(event);
+    const onCompositionEnd = (event: CompositionEvent) => input.composed(event.data);
+    const onFocusIn = (event: FocusEvent) => {
+      if (!fromTerminal(event)) return;
+      readLayout(input);
+      input.focus(true);
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (fromTerminal(event)) input.focus(false);
+    };
+    pane.addEventListener("keydown", onKeyDown, { capture: true });
+    pane.addEventListener("keyup", onKeyUp, { capture: true });
+    pane.addEventListener("paste", onPaste, { capture: true });
+    pane.addEventListener("compositionend", onCompositionEnd);
+    pane.addEventListener("focusin", onFocusIn);
+    pane.addEventListener("focusout", onFocusOut);
+
+    let measuring = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(measuring);
+      measuring = requestAnimationFrame(askForPane);
+    });
+    observer.observe(pane);
+
+    const themeWatch = new MutationObserver(applyTheme);
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    systemTheme.addEventListener("change", applyTheme);
+
+    connection.start();
+    term.focus();
+
+    return () => {
+      connection.stop();
+      observer.disconnect();
+      cancelAnimationFrame(measuring);
+      themeWatch.disconnect();
+      systemTheme.removeEventListener("change", applyTheme);
+      pane.removeEventListener("keydown", onKeyDown, { capture: true });
+      pane.removeEventListener("keyup", onKeyUp, { capture: true });
+      pane.removeEventListener("paste", onPaste, { capture: true });
+      pane.removeEventListener("compositionend", onCompositionEnd);
+      pane.removeEventListener("focusin", onFocusIn);
+      pane.removeEventListener("focusout", onFocusOut);
+      term.dispose();
+    };
+  }, [sessionId, blockId]);
+
+  const line = statusLine(status, exitCode);
+  return (
+    <section aria-label={`Terminal: ${label}`} className="flex size-full min-h-0 flex-col gap-2">
+      <div className="flex min-h-6 flex-wrap items-baseline gap-x-3 text-small">
+        <h2 className="m-0 truncate text-small font-semibold">{label}</h2>
+        <p role="status" className={cn("m-0 text-ink-muted", status.kind === "stopped" && "text-danger")}>
+          {line}
+        </p>
+        {notice && (
+          <p role="alert" className="m-0 text-danger">
+            {notice}
+          </p>
+        )}
+      </div>
+      <div ref={frameRef} className="min-h-0 flex-1 overflow-hidden rounded-card bg-surface p-2 text-ink outline-focus">
+        <div
+          ref={paneRef}
+          className="size-full font-mono text-small"
+          style={background ? { backgroundColor: background } : undefined}
+        />
+      </div>
+    </section>
+  );
+}

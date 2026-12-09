@@ -1,0 +1,109 @@
+import type { ViewerClientMessage } from "@oriel/shared";
+import { KeyboardBridge } from "./keyboard";
+import type { KeyEventLike } from "./keys";
+import type { SizeKeeper } from "./sizes";
+
+/** What the input needs from the terminal on the page. */
+export interface InputTarget {
+  send(message: ViewerClientMessage): boolean;
+  selection(): string;
+  clearSelection(): void;
+  copy(text: string): void;
+  scrollToBottom(): void;
+}
+
+interface DomKeyEvent extends KeyEventLike {
+  preventDefault(): void;
+  stopPropagation(): void;
+}
+
+interface DomPasteEvent {
+  clipboardData: { getData(format: string): string } | null;
+  preventDefault(): void;
+  stopPropagation(): void;
+}
+
+const MODIFIER_CODES = new Set([
+  "ShiftLeft",
+  "ShiftRight",
+  "ControlLeft",
+  "ControlRight",
+  "AltLeft",
+  "AltRight",
+  "MetaLeft",
+  "MetaRight",
+  "CapsLock",
+  "NumLock",
+]);
+
+/**
+ * The page's typing, as the terminal's wrapper catches it before xterm.js does. Keys go to Rex as keys, a paste
+ * and a finished composition as text, and the block is claimed first when its size doesn't fit the pane.
+ * xterm.js still sees a composition, which it draws until the text is done.
+ */
+export class TerminalInput {
+  private readonly target: InputTarget;
+  private readonly sizes: SizeKeeper;
+  private readonly bridge = new KeyboardBridge();
+
+  constructor(target: InputTarget, sizes: SizeKeeper) {
+    this.target = target;
+    this.sizes = sizes;
+  }
+
+  setLayout(layout: ReadonlyMap<string, string> | null): void {
+    this.bridge.setLayout(layout);
+  }
+
+  keyDown(event: DomKeyEvent): void {
+    const decision = this.bridge.keyDown(event, this.target.selection() !== "");
+    if (decision.kind === "compose") return;
+    event.stopPropagation();
+    if (decision.kind === "paste") return;
+    event.preventDefault();
+    if (decision.kind === "copy") {
+      const text = this.target.selection();
+      if (text !== "") this.target.copy(text);
+      this.target.clearSelection();
+      return;
+    }
+    if (decision.kind !== "send") return;
+    this.claim();
+    this.target.send({ type: "key", key: decision.key });
+    if (!MODIFIER_CODES.has(event.code)) this.target.scrollToBottom();
+  }
+
+  keyUp(event: DomKeyEvent): void {
+    const decision = this.bridge.keyUp(event);
+    if (decision.kind !== "send") return;
+    event.stopPropagation();
+    event.preventDefault();
+    this.target.send({ type: "key", key: decision.key });
+  }
+
+  paste(event: DomPasteEvent): void {
+    event.stopPropagation();
+    event.preventDefault();
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    if (text === "") return;
+    this.claim();
+    this.target.send({ type: "paste", text });
+    this.target.scrollToBottom();
+  }
+
+  composed(text: string): void {
+    if (text === "") return;
+    this.claim();
+    this.target.send({ type: "input", data: text });
+  }
+
+  focus(inside: boolean): void {
+    if (!inside) this.bridge.reset();
+    this.target.send({ type: "focus", action: inside ? "in" : "out" });
+  }
+
+  private claim(): void {
+    const resize = this.sizes.beforeTyping();
+    if (resize) this.target.send(resize);
+  }
+}

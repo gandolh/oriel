@@ -1,1 +1,1 @@
-export { sessionsRoutes, type SessionsRoutesOptions } from "./routes.js";
+export { sessionsRoutes } from "./routes.js";

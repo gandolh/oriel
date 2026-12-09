@@ -1,6 +1,7 @@
 @layer theme, base, vendor, components, utilities;
 
 @import "tailwindcss";
+@import "@xterm/xterm/css/xterm.css" layer(vendor);
 
 @source not "../../vendor";
 
