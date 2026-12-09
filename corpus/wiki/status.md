@@ -42,7 +42,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | done |
 | 05 | Access: the token link and cookie, Host and Origin checks | done |
 | 06 | Access: a one-time link code, a per-origin key, both loopback addresses | done |
-| 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | later |
+| 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | written |
 | 08 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
 | 09 | Terminal view: xterm.js, redraw, live output, keys and paste | later |
 | 10 | Split panes: a window's layout drawn live, focus, borders | later |
