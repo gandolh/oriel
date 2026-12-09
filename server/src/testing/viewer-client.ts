@@ -14,6 +14,8 @@ export interface TestViewer {
   bytes: Buffer[];
   closed: Promise<{ code: number; reason: string }>;
   text(): string;
+  /** The last snapshot's data and the output since, as one string: what a terminal would show. */
+  screen(): string | null;
   send(message: unknown): void;
 }
 
@@ -32,13 +34,24 @@ export function openViewer(port: number, path: string, request: ViewerRequest = 
   const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`, protocols, { headers, perMessageDeflate: false });
   const messages: ViewerServerMessage[] = [];
   const bytes: Buffer[] = [];
+  let snapshot: string | null = null;
+  let since: Buffer[] = [];
   const closed = new Promise<{ code: number; reason: string }>((resolve) => {
     socket.on("close", (code, reason) => resolve({ code, reason: reason.toString("utf8") }));
   });
   socket.on("message", (data, isBinary) => {
     const chunk = Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data as Buffer);
-    if (isBinary) bytes.push(chunk);
-    else messages.push(viewerServerMessageSchema.parse(JSON.parse(chunk.toString("utf8"))));
+    if (isBinary) {
+      bytes.push(chunk);
+      since.push(chunk);
+      return;
+    }
+    const message = viewerServerMessageSchema.parse(JSON.parse(chunk.toString("utf8")));
+    messages.push(message);
+    if (message.type === "snapshot") {
+      snapshot = message.data;
+      since = [];
+    }
   });
   return new Promise((resolve, reject) => {
     socket.once("open", () =>
@@ -48,6 +61,7 @@ export function openViewer(port: number, path: string, request: ViewerRequest = 
         bytes,
         closed,
         text: () => Buffer.concat(bytes).toString("utf8"),
+        screen: () => (snapshot === null ? null : snapshot + Buffer.concat(since).toString("utf8")),
         send: (message) => socket.send(JSON.stringify(message)),
       }),
     );
