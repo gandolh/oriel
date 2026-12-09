@@ -1,0 +1,129 @@
+---
+summary: How a page views one Rex block, as built by brief 07 on 2026-12-09. One WebSocket per block at GET /api/sessions/:sessionId/blocks/:blockId/view, protocol oriel.view.v1, behind the access gate. A hub per viewed block acquires it once from the StreamsManager and gives each viewer a shared snapshot, then every output byte past it, with no gap and no overlap. A viewer more than 4 MiB behind gets no output until its socket drains, then a fresh snapshot. Typing (input, key, paste) and size requests go to Rex through one queue per block, one call at a time; Oriel takes a block's ownership only on a resize with claim. The messages both ways, the close codes (1000, 1001, 1008, 1009, 4000, 4001, 4002), the limits and the tests.
+updated: 2026-12-09
+---
+
+# Viewers
+
+Code: `shared/src/viewer.ts` (the protocol's name, close codes, bounds and message schemas) and
+`server/src/features/viewers/`: `routes.ts` (the route), `hubs.ts` (the registry and the caps), `hub.ts` (one per
+viewed block), `viewer.ts` (one per socket), `input-queue.ts` (one per block). The stream and mirror under each
+hub are in [streams-and-mirror.md](streams-and-mirror.md); the calls Rex takes are in [rex-api.md](rex-api.md).
+The page's terminal that will use this is brief 09; until then the socket is tested from Node.
+
+## The route
+
+`GET /api/sessions/:sessionId/blocks/:blockId/view`, a WebSocket through `@fastify/websocket`, so the upgrade
+passes the access hook like any route ([access.md](access.md)): Host, Origin, the cookie, and the key from a
+`Sec-WebSocket-Protocol` entry `oriel.key.<key>`. Then the route itself:
+
+- `sessionId` and `blockId` are printable ASCII without `/`, at most 200 characters; anything else is 400.
+- The upgrade must offer `oriel.view.v1` in `Sec-WebSocket-Protocol`, or it gets 400 and no socket opens.
+- The answer echoes `oriel.view.v1` only, never the key entry.
+- A plain GET of the path, past the gate, is 404.
+
+`app.ts` registers the plugin with a 64 KiB `maxPayload`, no compression, a 1.5 s `closeTimeout` (how long a
+closing socket waits for the page's close frame) and its own `preClose`, which closes every viewer with 1001 and
+then the WebSocket server. An upgrade of any other route that passes the gate is answered 101 and closed at once:
+that is how the plugin treats a route without `websocket: true`.
+
+## Messages
+
+Text frames are JSON, one message each, a union on `type`. Binary frames go one way: the block's program bytes,
+in order, continuing the last snapshot.
+
+| Page to Oriel | Rex call |
+| --- | --- |
+| `input { data }`, 1 to 32 KiB of text | `com.superlogical.terminal.write` with `data` |
+| `key { key, prefix? }`: `key` as Rex takes it (`key`, `mods`, `consumed_mods`, `text`, `unshifted_codepoint`, `composing`, `action`), `prefix` at most 8 strings | `client.key` |
+| `paste { text }`, 1 to 32 KiB | `block.event` with `{ type: "paste", payload: { text } }` |
+| `resize { cols, rows, claim? }`, 1 to 1000 each | `com.superlogical.terminal.resize` (`columns`, `rows`), after `session.own_block` (`mode: "take"`) when `claim` is true |
+
+| Oriel to page | When |
+| --- | --- |
+| `state { state, reason? }` | On joining and on every change of the block's stream: `opening`, `live`, `closed` |
+| `snapshot { cols, rows, epoch, data, theme, exitCode }` | The serialised screen (`data`, a string); `theme` and `exitCode` may be null. The binary frames after it continue it. |
+| `resize { cols, rows }` | The block's size changed, in order with the output |
+| `theme { theme }` | Rex sent a new theme (`foreground`, `background`, `cursor`, `palette`, `scheme`, each may be null) |
+| `exited { code }` | The block's program exited |
+| `error { code, message }` | A call Rex refused (its code), `busy`, `rex_unavailable` or `internal`; the socket stays open |
+
+## Close codes
+
+| Code | Reason | The page should |
+| --- | --- | --- |
+| 1000 | The page closed | |
+| 1001 | Oriel is shutting down | reconnect |
+| 1008 | A message Oriel can't read (not JSON, not in the union, or binary) | not reconnect |
+| 1009 | A message over 64 KiB (closed by `ws` itself) | not reconnect |
+| 4000 | `block closed` | not reconnect |
+| 4001 | `stream failed` | reconnect with a backoff; a new viewer acquires the block again, which restarts the stream |
+| 4002 | `too many viewers` | not reconnect |
+
+## A hub per viewed block
+
+The first viewer of a block creates its hub, which `acquire`s the block once; the last viewer to leave releases
+it, and the registry drops the hub at once, so the next viewer starts a new one. A hub closing all its viewers
+(4000, 4001) ends the same way. Past 32 viewers on a block or 256 in all, the upgrade completes and closes with
+4002.
+
+**Joining without a gap.** A viewer joins as `joining` and gets the current `state`. Once the block is `live`, the
+hub takes one `snapshot()` for every viewer waiting (one serialise however many join at once) and sends each the
+`snapshot` message, then `since(epoch, position)` as one binary frame, then every `onOutput` chunk of that epoch
+past the viewer's position. A chunk that starts past the position (a gap), one from another epoch, or `since`
+returning null sends the viewer back to `joining`. A redraw (`onRedraw`) sends every viewer through a fresh
+shared snapshot.
+
+**Sizes, themes and exits in order.** The mirror announces a live resize when `resize()` takes it, between the
+output before and after it; during a seed the redraw that follows covers it instead. Live viewers get `resize`,
+`theme` and `exited` in that order with the bytes. A resize that lands while a snapshot is being taken makes the
+snapshot stale (`since` doesn't carry sizes), so it is taken again.
+
+**Slow viewers.** Each viewer counts the bytes queued on its socket (sent, minus those whose send callback has
+fired). Past 4 MiB, plus the size of the snapshot it was last sent, the viewer is `behind`: it gets no output and
+no `resize`. When its queue empties it joins again and gets a fresh snapshot. A fast viewer of the same block
+gets every byte meanwhile.
+
+## Typing and sizes
+
+All of a block's viewers share one queue, and the queue makes one call at a time, in arrival order, each waiting
+for Rex's answer: `client.key` and `block.event` run in order on Rex's side, `terminal.write` does not, so a key
+must not overtake text sent before it. The queue holds at most 256 entries or 1 MiB of text, not counting the
+call in flight; past that the message is dropped and its sender gets `error { code: "busy" }`. A call that fails
+is never retried, since Rex may have run it: a `RexError` sends Rex's code and message, a call the control connection
+lost (never sent, or sent with no answer) sends `rex_unavailable`, anything else is logged and sends `internal`.
+
+**Ownership.** Oriel never takes a block on its own. A `resize` asks Rex for a size, which Rex applies only while
+Oriel owns the block or no client does; otherwise Rex keeps it as Oriel's wish and the other client (Rex.app on
+another screen) keeps its size. Only `resize` with `claim: true`, which the page sends on the owner's explicit
+request, calls `session.own_block` with `take` first. All of Oriel's viewers are one Rex client, so among them
+the latest request wins. A session stays attached once a viewer opened one of its blocks, until Oriel restarts.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| A message from the page | 64 KiB (1009 past it) |
+| `input` and `paste` text | 32 KiB |
+| A `resize` | 1 to 1000 columns and rows |
+| Viewers | 32 per block, 256 in all (4002 past them) |
+| Queued on one viewer's socket | 4 MiB plus its last snapshot, then redrawn when drained |
+| The typing queue | 256 entries or 1 MiB of text per block (`busy` past them) |
+| Waiting for the page's close frame | 1.5 s |
+
+What a snapshot costs grows with the cells it holds, scrollback included: about 40 ms at 80x24 and 130 ms at
+250x60 with 5,000 lines of scrollback, 400 ms at 1000x1000 (measured 2026-12-09; the table is in
+[streams-and-mirror.md](streams-and-mirror.md)). The hub shares one snapshot among the viewers joining together.
+
+## Tests
+
+`npm run check` runs `hubs.test.ts` against a fake viewer socket and stub streams (one acquire for two viewers and
+the release after the last, one serialise for two joins, every byte end to end while output flows, a redraw, an
+in-band resize and one during a pending snapshot, a slow viewer cut off and redrawn while a fast one keeps up,
+typing in order, `busy`, a refused call, `rex_unavailable`, 1008, 4000, 4001, 4002 and 1001), and
+`routes.test.ts` over a real loopback socket with the fake Rex (each refusal at the door, the bad ids, the echoed
+protocol, the 404, two viewers seeing the screen and the output and typing reaching Rex, 4000, 4002, and 1001 on
+shutdown within 3 s). `npm run test:rex` runs `live.rex.test.ts` against the real Rex, on `127.0.0.1` only: in an
+`oriel-test-` session it creates, two viewers' screens equal Rex's text once quiet, `seq 1 50` typed with `input`
+reaches both, ctrl-c as a `key` interrupts `sleep 30`, a `resize` without a claim reaches both as `resize`, and
+destroying the session closes both with 4000. The session list is the same before and after.

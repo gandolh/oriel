@@ -1,6 +1,6 @@
 ---
-summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401). POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
-updated: 2026-12-07
+summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401); a WebSocket upgrade carries the key as a protocol entry, and the viewer route (brief 07, 2026-12-09) echoes only its own protocol. POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
+updated: 2026-12-09
 ---
 
 # Access
@@ -76,7 +76,10 @@ process) that the signed-in browser opens as `oriel.localhost:<its port>` receiv
 and could replay it. The key lives in `localStorage`, which is separate per origin and so per port: that server
 never sees it. The gate needs both. A WebSocket upgrade carries the key as a `Sec-WebSocket-Protocol` entry
 `oriel.key.<key>`, since a browser cannot set other headers on an upgrade; the gate reads it there for upgrades
-only, and a WebSocket route echoes its own protocol name (none exists yet).
+only (an `X-Oriel-Key` header, which only a non-browser client can put on an upgrade, is read first and passes
+too), and a WebSocket route echoes its own protocol name, never the key entry. The viewer route
+([viewers.md](viewers.md)) echoes `oriel.view.v1` and refuses an upgrade that doesn't offer it with 400. An
+upgrade of a route that isn't a WebSocket route, once past the gate, is answered 101 and closed at once.
 
 The cookie is named per port because the stable service (7690), the test container (7691) and `npm run dev`
 (Vite on 5190) share one jar under `oriel.localhost`, each with its own secret. 400 days is Chrome's cap on a

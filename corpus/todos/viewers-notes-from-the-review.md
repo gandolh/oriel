@@ -4,7 +4,7 @@ created: 2026-12-06
 status: promoted
 ---
 
-Promoted on 2026-12-09 into [brief 07](../briefs/todo/07-viewers.md), all but the browser's CSI bound (the last item),
+Promoted on 2026-12-09 into [brief 07](../briefs/done/07-viewers.md), all but the browser's CSI bound (the last item),
 which is brief 09's (the terminal view).
 
 Fold these into brief 07 (viewers) when it is written:

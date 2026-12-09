@@ -136,3 +136,15 @@ The rest of the 2026-12-06 review sweep, after brief 06. Commits e2f6b95 to 3d61
   - route-level-access-flags;
   - socket-activation;
   - viewers-notes-from-the-review.
+
+## [2026-12-09] done | Brief 07: viewers
+Promoted from the roadmap and two todos, with the calls the owner would have been asked written into the brief
+(the owner was away), then built. A page views a block through one WebSocket at
+`/api/sessions/:sessionId/blocks/:blockId/view` (`oriel.view.v1`, behind the gate): a hub per block shares one
+snapshot among joining viewers, then sends every byte past it; a viewer 4 MiB behind is redrawn once drained;
+typing and sizes go to Rex through one queue per block; Oriel takes a block only on `resize` with `claim`. The
+mirror announces resizes, themes and exits in stream order, and a stream starts over at most 3 times a minute.
+Measured: a snapshot with a full scrollback blocks 393 ms at 1000x1000 and the screen alone 3.9 s at 5000x5000
+(todo snapshot-cost-at-large-sizes). Built in a Linux cloud container with Rex 1.0.1 installed from its signed
+package; the container has no IPv6, so the 9 tests that bind `::1` didn't run. Commits 107a2d4 to b809a48 and
+the corpus commit after them. See wiki/viewers.md.

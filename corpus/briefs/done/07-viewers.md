@@ -147,3 +147,25 @@ Rex's side of every call is in `corpus/wiki/rex-api.md` and in Rex's document (`
   `block closed`, 4001 on an error end, 1001 on shutdown, 4002 past the viewer cap; the start-over limit.
 - `npm run test:rex` passes against Rex and leaves the session list as it was.
 - `bash corpus/lint.sh` passes.
+
+## Outcome
+
+Built 2026-12-09 (commits af12de6 to b809a48). See [viewers.md](../../wiki/viewers.md), and the measured costs in
+[streams-and-mirror.md](../../wiki/streams-and-mirror.md).
+
+- Contract in `shared/src/viewer.ts`; the feature in `server/src/features/viewers/` (`routes.ts`, `hubs.ts`,
+  `hub.ts`, `viewer.ts`, `input-queue.ts`); the mirror's `onResize`, `onTheme` and `onExit`; the start-over limit
+  in `data-stream.ts`; `ws: true` on the dev proxy; `live.rex.test.ts` for the viewers.
+- `buildApp` now needs the `StreamsManager`; tests get an idle one from `idleStreams()` in `buildTestApp.ts`.
+- Not as written: the key in an `X-Oriel-Key` header passes the gate on an upgrade too, since `access.ts` reads
+  that header first for every request (a browser can't set it on an upgrade); `access.ts` was left alone. The
+  door's refusals are tested with a `ws` client over a real socket rather than `rawRequest`.
+- Found: `@fastify/websocket` answers 101 to an upgrade of any route past the gate and closes a route without
+  `websocket: true` at once, so `access-target.test.ts` now expects 101 there. The typing queue's bound doesn't
+  count the call in flight.
+- Measured: no sequence blocks for 100 ms at 1000x1000, so no new bound; a snapshot with a full scrollback blocks
+  119 ms at 250x60 and 393 ms at 1000x1000, and 3.9 s for the screen alone at 5000x5000:
+  [todo](../../todos/snapshot-cost-at-large-sizes.md).
+- Built in a Linux cloud container against Rex 1.0.1 installed from Superlogical's signed package, not in WSL:
+  `npm run test:rex` passed 7 of 7, and `npm run check` passed but for the 9 tests that bind `::1`, which that
+  container lacks. brief-board wasn't installed there, so progress wasn't posted to it.

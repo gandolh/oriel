@@ -1,11 +1,11 @@
 ---
-summary: Where Oriel stands, as of 2026-12-07. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, and the stream mirror). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, page shell, terminal, splits, management, status, themes, README), and which are written; nothing waits on the owner.
-updated: 2026-12-07
+summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, and the viewer socket a page views a block through). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, page shell, terminal, splits, management, status, themes, README), and which are written; nothing waits on the owner.
+updated: 2026-12-09
 ---
 
 # Status
 
-Briefs 01-06 are done; 07 (viewers) is next, and nothing waits on the owner.
+Briefs 01-07 are done; 08 (page shell) is next and not written yet, and nothing waits on the owner.
 
 ## Done so far
 
@@ -29,6 +29,10 @@ Briefs 01-06 are done; 07 (viewers) is next, and nothing waits on the owner.
   checks who answers.
 - 2026-12-07: review sweep finished: writing and interface review, a second security round, code review and two
   simplify rounds; deferred work is in `corpus/todos/` (see log.md, 2026-12-07).
+- 2026-12-09: viewers built (brief 07): one WebSocket per viewed block behind the gate, a shared snapshot then
+  every byte, slow viewers redrawn, typing through one queue per block, ownership only on request, a limit on
+  start-overs, and the mirror's costs measured ([viewers.md](viewers.md)). Built in a Linux cloud container
+  against Rex 1.0.1, not in WSL.
 
 ## Briefs in order
 
@@ -42,7 +46,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 04 | Data streams and the mirror: tickets, handshake, resume, rex1 splitting, the paged format redraw, the headless mirror | done |
 | 05 | Access: the token link and cookie, Host and Origin checks | done |
 | 06 | Access: a one-time link code, a per-origin key, both loopback addresses | done |
-| 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | written |
+| 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | done |
 | 08 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
 | 09 | Terminal view: xterm.js, redraw, live output, keys and paste | later |
 | 10 | Split panes: a window's layout drawn live, focus, borders | later |
