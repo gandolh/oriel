@@ -9,11 +9,13 @@ import { RexDisconnected, RexError } from "./errors.js";
 import { silentLogger, type RexLogger } from "./types.js";
 
 export const TERMINAL_DATA_PROTOCOL = "rex.data.terminal.v1";
+export const BLOCK_CLOSED_REASON = "block closed";
 const DEFAULT_HELLO_TIMEOUT_MS = 5000;
 const MAX_PAYLOAD_BYTES = 1_048_576;
 const REJECT_ALREADY_CONNECTED = 0x02;
 const CANCELED = "data provider canceled";
 const HANDSHAKE_REJECTED = "data handshake rejected";
+const FRESH_LIMIT = { count: 3, windowMs: 60_000 };
 
 const ticketSchema = z.object({ ticket: z.string() });
 
@@ -51,6 +53,7 @@ export interface DataStreamOptions {
   helloTimeoutMs?: number;
   backoff?: Backoff;
   now?: () => number;
+  freshLimit?: { count: number; windowMs: number };
 }
 
 export class DataStream {
@@ -69,6 +72,7 @@ export class DataStream {
   private pendingFresh = false;
   private droppedAt = 0;
   private resumeFailures = 0;
+  private freshTimes: number[] = [];
   private retryTimer: NodeJS.Timeout | null = null;
   private released = false;
   private readonly unsubscribe: () => void;
@@ -176,6 +180,19 @@ export class DataStream {
       return;
     }
     this.pendingFresh = false;
+    const wait = this.freshWaitMs();
+    if (wait > 0) {
+      const { count, windowMs } = this.options.freshLimit ?? FRESH_LIMIT;
+      this.log.warn(
+        `stream of ${this.options.blockId} started over ${count} times in ${windowMs / 1000} s; ` +
+          `waiting ${Math.ceil(wait / 1000)} s before the next`,
+      );
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        if (id === this.attempt) void this.beginFresh();
+      }, wait);
+      return;
+    }
     try {
       await this.options.ensureAttached();
     } catch (err) {
@@ -202,7 +219,16 @@ export class DataStream {
       return;
     }
     this.freshTried = true;
+    this.freshTimes.push(this.now());
     this.openSocket(id, hello, "hello");
+  }
+
+  private freshWaitMs(): number {
+    const { count, windowMs } = this.options.freshLimit ?? FRESH_LIMIT;
+    const now = this.now();
+    this.freshTimes = this.freshTimes.filter((at) => now - at < windowMs);
+    const oldest = this.freshTimes[0];
+    return this.freshTimes.length < count || oldest === undefined ? 0 : oldest + windowMs - now;
   }
 
   private freshStepFailed(id: number, err: unknown, method: string, otherwise: string): void {
@@ -350,7 +376,7 @@ export class DataStream {
     } else if (code === 1013) {
       this.requestFresh("Rex asked for a new stream");
     } else if (code === 4000) {
-      this.finish({ kind: "block-closed", reason: "block closed" });
+      this.finish({ kind: "block-closed", reason: BLOCK_CLOSED_REASON });
     } else if (code === 1000) {
       this.finish({ kind: "ended", reason: "the stream ended" });
     } else if (code === 1008 || code === 1011) {
