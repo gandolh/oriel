@@ -41,6 +41,7 @@ export const viewerKeySchema = z.object({
   prefix: z.array(z.string().min(1).max(64)).max(8).optional(),
 });
 export const viewerPasteSchema = z.object({ type: z.literal("paste"), text: z.string().min(1).max(VIEWER_MAX_TEXT) });
+export const viewerFocusSchema = z.object({ type: z.literal("focus"), action: z.enum(["in", "out"]) });
 export const viewerResizeSchema = z.object({
   type: z.literal("resize"),
   cols: sizeSchema,
@@ -53,6 +54,7 @@ export const viewerClientMessageSchema = z.discriminatedUnion("type", [
   viewerKeySchema,
   viewerPasteSchema,
   viewerResizeSchema,
+  viewerFocusSchema,
 ]);
 export type ViewerClientMessage = z.infer<typeof viewerClientMessageSchema>;
 

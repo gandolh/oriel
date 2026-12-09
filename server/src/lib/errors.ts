@@ -1,12 +1,15 @@
-export type ApiErrorCode = "bad_request" | "unauthorized" | "forbidden" | "not_found" | "misdirected" | "internal";
+export type ApiErrorCode =
+  "bad_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "misdirected" | "internal" | "unavailable";
 
 export const STATUS_OF: Record<ApiErrorCode, number> = {
   bad_request: 400,
   unauthorized: 401,
   forbidden: 403,
   not_found: 404,
+  conflict: 409,
   misdirected: 421,
   internal: 500,
+  unavailable: 503,
 };
 
 export class ApiError extends Error {

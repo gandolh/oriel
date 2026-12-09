@@ -9,8 +9,9 @@ export const TEST_PORT = 7690;
 export const TEST_HOST = `oriel.localhost:${TEST_PORT}`;
 export const TEST_ORIGIN = `http://${TEST_HOST}`;
 
-export function idleStreams(rex: RexClient, socketPath: string): StreamsManager {
-  return new StreamsManager({ client: rex, sessions: new SessionModel(rex), socketPath });
+export function idleRexParts(rex: RexClient, socketPath: string): { sessions: SessionModel; streams: StreamsManager } {
+  const sessions = new SessionModel(rex);
+  return { sessions, streams: new StreamsManager({ client: rex, sessions, socketPath }) };
 }
 
 export async function buildTestApp(options: Partial<AppOptions> = {}): Promise<FastifyInstance> {
@@ -21,7 +22,7 @@ export async function buildTestApp(options: Partial<AppOptions> = {}): Promise<F
     secret: TEST_SECRET,
     webDist: "/nonexistent-web-dist",
     rex,
-    streams: idleStreams(rex, socketPath),
+    ...idleRexParts(rex, socketPath),
     ...options,
   });
 }

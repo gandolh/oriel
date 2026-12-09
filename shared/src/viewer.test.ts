@@ -26,6 +26,8 @@ describe("viewer messages from the page", () => {
       { type: "paste", text: "echo hi\n" },
       { type: "resize", cols: 80, rows: 24 },
       { type: "resize", cols: 80, rows: 24, claim: true },
+      { type: "focus", action: "in" },
+      { type: "focus", action: "out" },
     ]) {
       expect(viewerClientMessageSchema.safeParse(message).success).toBe(true);
     }
@@ -37,6 +39,7 @@ describe("viewer messages from the page", () => {
       { type: "paste", text: "x".repeat(VIEWER_MAX_TEXT + 1) },
       { type: "input", data: "" },
       { type: "focus" },
+      { type: "focus", action: "blur" },
       {},
       "input",
     ];

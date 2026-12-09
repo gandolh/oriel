@@ -99,6 +99,9 @@ export class InputQueue {
       case "paste":
         await rex.call("block.event", { ...target, event: { type: "paste", payload: { text: message.text } } });
         return;
+      case "focus":
+        await rex.call("block.event", { ...target, event: { type: "focus", payload: { action: message.action } } });
+        return;
       case "resize":
         if (message.claim)
           await rex.call("session.own_block", { session_id: sessionId, block_ids: [blockId], mode: "take" });

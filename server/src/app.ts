@@ -6,9 +6,10 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastif
 import { VIEWER_MAX_MESSAGE_BYTES, VIEWER_PROTOCOL, type ErrorBody } from "@oriel/shared";
 import type { Config } from "./config.js";
 import type { StreamsManager } from "./domain/mirror/index.js";
-import type { RexClient, RexLogger } from "./domain/rex/index.js";
+import type { RexClient, RexLogger, SessionModel } from "./domain/rex/index.js";
 import { healthRoutes } from "./features/health/index.js";
 import { sessionRoutes } from "./features/session/index.js";
+import { sessionsRoutes } from "./features/sessions/index.js";
 import { ViewerHubs, viewerRoutes, type ViewerLimits } from "./features/viewers/index.js";
 import { createCredentials } from "./lib/credentials.js";
 import { UNREADABLE_PATH } from "./lib/request-path.js";
@@ -54,6 +55,7 @@ export interface AppOptions {
   secret: string;
   webDist: string;
   rex: RexClient;
+  sessions: Pick<SessionModel, "sessions" | "attach">;
   streams: Pick<StreamsManager, "acquire" | "close">;
   viewerLimits?: Partial<ViewerLimits>;
   logger?: FastifyServerOptions["logger"];
@@ -119,6 +121,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     rexStatus: () => options.rex.getStatus(),
     credentials,
   });
+  await app.register(sessionsRoutes, { rex: options.rex, sessions: options.sessions, logger: log });
   await app.register(viewerRoutes, { hubs });
 
   return app;

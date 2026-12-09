@@ -63,12 +63,14 @@ describe("viewing a block of the real Rex through the route", () => {
     client.start();
     await waitFor(() => client.getStatus().state === "ready", "Rex to be ready", 10_000);
     before = await listSessions(client);
-    const streams = new StreamsManager({ client, sessions: new SessionModel(client), socketPath });
+    const sessions = new SessionModel(client);
+    const streams = new StreamsManager({ client, sessions, socketPath });
     app = await buildApp({
       config: { version: TEST_VERSION, publicPort: TEST_PORT },
       secret: TEST_SECRET,
       webDist: "/nonexistent-web-dist",
       rex: client,
+      sessions,
       streams,
     });
     port = await listenOnHosts(app, ["127.0.0.1"], 0, testBinders(app));
@@ -134,6 +136,8 @@ describe("viewing a block of the real Rex through the route", () => {
     await waitFor(() => viewers.every((v) => v.text().includes("oriel-42")), "the echo after the interrupt", 10_000);
     await settles(id, blockId);
 
+    a.send({ type: "focus", action: "in" });
+    a.send({ type: "focus", action: "out" });
     const resizes = (viewer: TestViewer) => viewer.messages.filter((m) => m.type === "resize");
     a.send({ type: "resize", cols: 100, rows: 30 });
     await waitFor(

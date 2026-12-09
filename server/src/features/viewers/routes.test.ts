@@ -49,6 +49,7 @@ beforeEach(async () => {
     secret: TEST_SECRET,
     webDist: "/nonexistent-web-dist",
     rex,
+    sessions: { sessions: () => [], attach: async () => ({}) as never },
     streams,
     viewerLimits: { perBlock: 2 },
   });

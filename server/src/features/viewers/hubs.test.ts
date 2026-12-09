@@ -242,7 +242,7 @@ describe("slow viewers", () => {
 });
 
 describe("typing", () => {
-  it("forwards input, keys, pastes and sizes to Rex in order, one at a time", async () => {
+  it("forwards input, keys, pastes, focus and sizes to Rex in order, one at a time", async () => {
     const r = rig();
     const viewer = r.connect();
     const key = {
@@ -259,7 +259,8 @@ describe("typing", () => {
     viewer.receive({ type: "paste", text: "echo hi\n" });
     viewer.receive({ type: "resize", cols: 100, rows: 30 });
     viewer.receive({ type: "resize", cols: 90, rows: 20, claim: true });
-    await waitFor(() => r.calls.length === 6, "six calls");
+    viewer.receive({ type: "focus", action: "out" });
+    await waitFor(() => r.calls.length === 7, "seven calls");
     const target = { session_id: SESSION, block_id: BLOCK };
     expect(r.calls).toEqual([
       { method: "com.superlogical.terminal.write", payload: { ...target, args: { data: "ls\r" } } },
@@ -268,6 +269,7 @@ describe("typing", () => {
       { method: "com.superlogical.terminal.resize", payload: { ...target, args: { columns: 100, rows: 30 } } },
       { method: "session.own_block", payload: { session_id: SESSION, block_ids: [BLOCK], mode: "take" } },
       { method: "com.superlogical.terminal.resize", payload: { ...target, args: { columns: 90, rows: 20 } } },
+      { method: "block.event", payload: { ...target, event: { type: "focus", payload: { action: "out" } } } },
     ]);
   });
 
