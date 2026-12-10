@@ -123,7 +123,7 @@ describe("the request target, over a real socket", () => {
     expect(plain.status).toBe(200);
     expect(JSON.parse(plain.body)).toEqual({ secret: "data" });
     expect((await send("GET", escaped("/api/private"), cookie)).status).toBe(200);
-    expect((await send("UPGRADE", escaped("/api/private"), cookie)).status).toBe(200);
+    expect((await send("UPGRADE", escaped("/api/private"), cookie)).status).toBe(101);
     expect((await send("DELETE", escaped("/api/session"), cookie)).status).toBe(204);
   });
 

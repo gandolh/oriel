@@ -1,6 +1,6 @@
 ---
-summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, and starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger). After the Ghostty snapshot it splits the stream into program bytes and rex1 messages. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw. It keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and it re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. The limits are 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, and 64 KiB for a rex1 message's body.
-updated: 2026-12-07
+summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, and starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger). After the Ghostty snapshot it splits the stream into program bytes and rex1 messages. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw. It keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and it re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. The limits are 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, and 64 KiB for a rex1 message's body. Brief 07 (2026-12-09) added the mirror's resize, theme and exit events in stream order, a limit of 3 start-overs a minute per block, and the measured cost of the worst sequences and of a snapshot at 80x24 to 5000x5000.
+updated: 2026-12-09
 ---
 
 # Streams and the mirror
@@ -9,8 +9,8 @@ Code: `server/src/domain/rex/data-stream.ts` (the data connection), `server/src/
 `bounded-counts.ts`, `streams.ts`), pure helpers in `server/src/lib/` (`handshake.ts`, `rex1.ts`, `screen-text.ts`), and the fake
 Rex's data side in `server/src/testing/fake-rex-data.ts`, which encodes Rex's side of the handshake and the rex1
 messages with `server/src/testing/rex-wire.ts`. Rex's side of each detail is in
-[rex-api.md](rex-api.md); the control client they build on is in [rex-client.md](rex-client.md). Nothing in a
-browser route uses any of this yet.
+[rex-api.md](rex-api.md); the control client they build on is in [rex-client.md](rex-client.md). The browser
+reaches a block through the viewers feature ([viewers.md](viewers.md)).
 
 ## The stream's life
 
@@ -31,7 +31,9 @@ browser route uses any of this yet.
 5. **Start over** with a new ticket and a HELLO (a fresh snapshot follows, so the mirror is seeded again) on 1013,
    on 1001 `data provider canceled` (without a resume, once the control client is ready), after a refused RESUME,
    and after a control `reset` with `resumed: false` (which supersedes whatever was in flight, so a cancel and a
-   reset together cost one ticket).
+   reset together cost one ticket). A block whose stream started over 3 times in the last 60 s (on the monotonic
+   clock) waits until the oldest of those is 60 s old before the next fresh HELLO, and logs the wait once: Rex
+   welcoming a stream and closing it with 1013 straight away would otherwise set the pace.
 6. **At most one fresh HELLO per trigger.** If it is refused, or its connection closes before the reply, the stream
    ends with an error and stays ended until something new happens: a control `reset` or a new `acquire`. A fresh
    HELLO refused with `0x02` resumes if a token is held; any other refusal of a HELLO ends the stream.
@@ -76,7 +78,9 @@ known to cause it, a huge repeat, is refused (see "Counts a program sends" below
   moving the position or announcing it, logs once, and redraws from Rex at the next quiet moment; a `snapshot()`
   asked for meanwhile is answered from the redraw.
 - The headless terminal's answers to queries (device attributes and status reports, DA and DSR) go nowhere: nothing subscribes to its `onData`.
-- Theme and `child_exited` are kept (`theme()`, `exitCode()`).
+- Theme and `child_exited` are kept (`theme()`, `exitCode()`) and announced (`onTheme`, `onExit`) when they
+  arrive, in order with the output. A `resize` while live is announced (`onResize`) when the mirror takes it,
+  between the output before and after it; one that arrives during a seed is covered by the redraw that follows.
 - **Counts a program sends.** xterm 6.0.0 accepts a CSI count up to 2,147,483,647, and a few sequences loop or
   copy that many times inside its parser, on its own timer, out of reach of the mirror's error handling. At that
   count, scroll up and down (`S`, `T`), insert and delete lines (`L`, `M`) and tab forward and back (`I`, `Z`)
@@ -108,6 +112,7 @@ next trigger. Output that never goes quiet is checked when it stops.
 | Output waiting for xterm to parse | 50 MB (xterm's own); past it, dropped until a redraw |
 | Quiet period | 300 ms |
 | HELLO and its reply | 5 s |
+| Fresh HELLOs per block | 3 in 60 s; the next waits |
 | A count for `S`, `T`, `L`, `M` | the screen's rows |
 | A count for `I`, `Z` | the screen's columns |
 | A repeat (`REP`) | its count times the cell's length, up to the screen's cells or 65,536; past that, refused and checked |
@@ -118,9 +123,32 @@ next trigger. Output that never goes quiet is checked when it stops.
 close in the table, the exact resume count (the fake refuses a wrong one with 0x03 or 0x05), one stream for two
 holders, restarts after a reset, the seed and the re-sync, and the counts: each oversized `S`, `T`, `L`, `M`,
 `I` and `Z` is done in under a second with the screen xterm gives any count past the screen, and the
-million-mark repeat is refused with nothing escaping and a check against Rex. `npm run test:rex` also runs a block of
+million-mark repeat is refused with nothing escaping and a check against Rex; a theme, an exit and a live resize
+announced in order with the output, a resize during a seed left to the redraw, and a fourth start-over within a
+minute waiting and logging. `npm run test:rex` also runs a block of
 `live.rex.test.ts` against the real Rex: a test session, `seq 1 300`, a mirror equal to Rex's text once quiet, a
 dropped data socket resumed with the same epoch, more output, and the stream ending as `block closed` when the
 session is destroyed.
 
-Not built: a cap on restarts when Rex welcomes a stream and closes it with 1013 straight away. Each restart needs a successful WELCOME, so Rex sets the pace.
+## Measured costs
+
+`corpus/verify/07-viewers/parse-cost.ts` (2026-12-09, Node 24.24.0, a Linux container) feeds a mirror with
+5,000 lines of scrollback. Each cell is the time until the write's callback; the event loop was blocked for
+nearly all of it.
+
+| Work | 80x24 | 250x60 | 1000x1000 | 5000x5000 |
+| --- | --- | --- | --- | --- |
+| Seed: a fresh terminal and a full-screen redraw | 6 ms | 13 ms | 24 ms | 441 ms (231 ms blocked) |
+| DECALN (`ESC # 8`) | 1 ms | 4 ms | 4 ms | 74 ms |
+| `REP` 65,535 (the bound's ceiling); a full-screen `REP` is refused at once | 2 ms | 1 ms | 2 ms | 5 ms |
+| ED 2 (erase the screen) | 1 ms | 5 ms | 6 ms | 156 ms |
+| EL 2 on every row | 1 ms | 2 ms | 6 ms | 86 ms |
+| SU by the row count (scroll the screen away) | 2 ms | 2 ms | 18 ms | 385 ms |
+| A full screen of text | 0 ms | 2 ms | 10 ms | 237 ms |
+| `snapshot()` of the screen | 3 ms | 5 ms | 77 ms | 3,880 ms, 1.3 GiB |
+| `snapshot()` with the scrollback full | 39 ms | 119 ms | 393 ms | not run |
+
+No sequence blocks for 100 ms at 1000x1000, so none needed a new bound. The snapshot does: its cost grows with
+the cells it serialises, scrollback included (6 million characters at 1000x1000). Rex sizes a block up to
+5000x5000, where one snapshot blocks for about 4 s; [a todo](../todos/snapshot-cost-at-large-sizes.md) holds the
+finding.

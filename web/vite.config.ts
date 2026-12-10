@@ -15,7 +15,7 @@ export default defineConfig({
     port: DEV_PAGE_PORT,
     strictPort: true,
     cors: false,
-    proxy: { "/api": { target: `http://${LOOPBACK}:${DEV_SERVER_PORT}` } },
+    proxy: { "/api": { target: `http://${LOOPBACK}:${DEV_SERVER_PORT}`, ws: true } },
   },
   preview: { host: LOOPBACK, port: DEV_PAGE_PORT, strictPort: true, cors: false },
 });

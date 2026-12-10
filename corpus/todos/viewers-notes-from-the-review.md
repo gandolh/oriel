@@ -1,8 +1,12 @@
 ---
 title: Notes for the viewers brief from the 2026-12-06 review
 created: 2026-12-06
-status: open
+status: promoted
 ---
+
+Promoted on 2026-12-09 into [brief 07](../briefs/done/07-viewers.md), all but the browser's CSI bound (the last item),
+which [brief 08](../briefs/done/08-terminal.md) (the terminal) closed the same day:
+`web/src/features/terminal/bounded-counts.ts`.
 
 Fold these into brief 07 (viewers) when it is written:
 

@@ -84,6 +84,9 @@ export class BlockMirror {
   private readonly outputListeners = new Set<Listener<MirrorOutput>>();
   private readonly redrawListeners = new Set<Listener<number>>();
   private readonly stateListeners = new Set<Listener<MirrorState>>();
+  private readonly resizeListeners = new Set<Listener<{ cols: number; rows: number }>>();
+  private readonly themeListeners = new Set<Listener<ThemeMessage>>();
+  private readonly exitListeners = new Set<Listener<number>>();
 
   constructor(options: BlockMirrorOptions) {
     this.options = options;
@@ -127,6 +130,21 @@ export class BlockMirror {
     return () => this.stateListeners.delete(listener);
   }
 
+  onResize(listener: Listener<{ cols: number; rows: number }>): () => void {
+    this.resizeListeners.add(listener);
+    return () => this.resizeListeners.delete(listener);
+  }
+
+  onTheme(listener: Listener<ThemeMessage>): () => void {
+    this.themeListeners.add(listener);
+    return () => this.themeListeners.delete(listener);
+  }
+
+  onExit(listener: Listener<number>): () => void {
+    this.exitListeners.add(listener);
+    return () => this.exitListeners.delete(listener);
+  }
+
   startOver(): void {
     this.seedGeneration += 1;
     this.epoch += 1;
@@ -157,15 +175,19 @@ export class BlockMirror {
     } else if (this.emulator && this.state === "live") {
       this.resizeInOrder(this.emulator.term, message.cols, message.rows);
       this.arm("check");
+      const size = { cols: message.cols, rows: message.rows };
+      for (const listener of [...this.resizeListeners]) this.notify(() => listener(size));
     }
   }
 
   setTheme(message: ThemeMessage): void {
     this.themeMessage = message;
+    for (const listener of [...this.themeListeners]) this.notify(() => listener(message));
   }
 
   childExited(exitCode: number): void {
     this.exit = exitCode;
+    for (const listener of [...this.exitListeners]) this.notify(() => listener(exitCode));
   }
 
   resumePendingWork(): void {
@@ -228,6 +250,9 @@ export class BlockMirror {
     this.outputListeners.clear();
     this.redrawListeners.clear();
     this.stateListeners.clear();
+    this.resizeListeners.clear();
+    this.themeListeners.clear();
+    this.exitListeners.clear();
   }
 
   private holdWhileOpening(data: Buffer): void {

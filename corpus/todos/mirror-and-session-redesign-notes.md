@@ -17,7 +17,8 @@ touches the mirror and the session model.
   watermark counted through write callbacks, for both, with a "redraw" mode in the check, would replace both.
   Real backpressure needs a hook in `data-stream.ts`. Also: while a redraw is pending, `apply()` still hands
   every chunk to xterm (each refused write builds an Error); counting and returning early would be cheaper.
-- **Viewers don't freeze during a live re-seed.** A live re-seed diverts output into `pending`, so viewers
+- **Viewers don't freeze during a live re-seed.** (2026-12-09: [brief 07](../briefs/done/07-viewers.md) answers a
+  re-seed with a fresh snapshot to every viewer, so this stays an optimisation.) A live re-seed diverts output into `pending`, so viewers
   stall for the format read (209-281 ms under a flood in the spike). Keep calling `apply()` and copy each chunk
   into the fresh emulator's queue; a failure then just drops the queue.
 - **One retrying state reader.** `SessionModel` retries only reads made after a reset; the list read and the

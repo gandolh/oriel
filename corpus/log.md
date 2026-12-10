@@ -136,3 +136,36 @@ The rest of the 2026-12-06 review sweep, after brief 06. Commits e2f6b95 to 3d61
   - route-level-access-flags;
   - socket-activation;
   - viewers-notes-from-the-review.
+
+## [2026-12-09] done | Brief 07: viewers
+Promoted from the roadmap and two todos, with the calls the owner would have been asked written into the brief
+(the owner was away), then built. A page views a block through one WebSocket at
+`/api/sessions/:sessionId/blocks/:blockId/view` (`oriel.view.v1`, behind the gate): a hub per block shares one
+snapshot among joining viewers, then sends every byte past it; a viewer 4 MiB behind is redrawn once drained;
+typing and sizes go to Rex through one queue per block; Oriel takes a block only on `resize` with `claim`. The
+mirror announces resizes, themes and exits in stream order, and a stream starts over at most 3 times a minute.
+Measured: a snapshot with a full scrollback blocks 393 ms at 1000x1000 and the screen alone 3.9 s at 5000x5000
+(todo snapshot-cost-at-large-sizes). Built in a Linux cloud container with Rex 1.0.1 installed from its signed
+package; the container has no IPv6, so the 9 tests that bind `::1` didn't run. Commits 107a2d4 to b809a48 and
+the corpus commit after them. See wiki/viewers.md.
+
+## [2026-12-09] decision | Grill on the briefs after 07
+Seven questions with the owner. Settled: the terminal comes before the page shell (now 08 and 09); the page
+claims a block when the owner types into it (revisits brief 07's "only on request", wiki/viewers.md); copy and
+paste follow Windows Terminal; Oriel lives in a browser tab, so the browser keeps Ctrl+W, Ctrl+T and Ctrl+N and
+Oriel's own keys are a Ctrl+B prefix (new entry in wiki/decisions.md); the shell matches Rex for Mac's look from
+its screenshots, without a design competition; status shows in the sidebar and the tab's title and icon, with no
+desktop notifications. The rest is in wiki/status.md under "Settled for the coming briefs".
+
+## [2026-12-09] done | Brief 08: the terminal
+Written from the grill's calls and built. `GET /api/sessions`, `POST /api/sessions` (one shell, an optional label,
+an idempotency key) and `POST /api/sessions/:sessionId/attach` (the active window's focused block); a `focus`
+viewer message to `block.event`. The page lists the sessions, makes one, and shows the chosen session's block in
+xterm.js 6 (WebGL, DOM fallback, lazily loaded): keys caught before xterm.js and sent as `client.key`, Ctrl+C
+copying a selection and Ctrl+V pasting through the browser's paste event, the block claimed only before typing
+when its size doesn't fit, reconnecting after 1, 2, 4, then 10 s, Rex's colours, the browser's prompt before a
+live tab closes, and the CSI counts bounded as on the server. Not as written: the counts through xterm.js's core
+parser hook, and `composing` always false. A browser check (`corpus/verify/08-terminal/`) passed 14 of 14 in
+Chromium against the real Rex; the viewers live test now covers a claim. Still the owner's to check: the Ctrl
+keys in a tab, and Firefox. Commits 474b341, eb05db7, 13e0edf and the corpus commit after them. See
+wiki/terminal.md.

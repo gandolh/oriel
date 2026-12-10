@@ -43,9 +43,10 @@ afterEach(async () => {
   await fake.stop();
 });
 
-function makeStream(now?: () => number): DataStream {
+function makeStream(now?: () => number, freshLimit?: { count: number; windowMs: number }): DataStream {
   stream = new DataStream({
     now,
+    freshLimit,
     client,
     socketPath: fake.socketPath,
     sessionId: SESSION,
@@ -187,6 +188,26 @@ describe("the stream's life", () => {
     await waitFor(() => startOvers === 2 && stream?.status().phase === "live", "a fresh stream");
     expect(fake.data.ticketsIssued).toBe(2);
     expect(resizes.map((r) => r.first)).toEqual([true, true]);
+  });
+
+  it("waits before a fourth start-over within the window, and logs the wait", async () => {
+    await fake.listen();
+    client = new RexClient({ socketPath: fake.socketPath, version: "0.0.0", logger, backoff: () => 20 });
+    client.start();
+    await waitFor(() => client.getStatus().state === "ready", "ready");
+    const s = makeStream(undefined, { count: 3, windowMs: 600 });
+    const block = fake.data.stream(BLOCK);
+    const started = performance.now();
+    s.start();
+    for (let n = 1; n <= 3; n += 1) {
+      await waitFor(() => startOvers === n && s.status().phase === "live", `fresh stream ${n}`);
+      block.closeWith(1013, "data reconnect required");
+    }
+    await waitFor(() => logs.some((line) => line.includes("started over 3 times")), "the wait to be logged");
+    expect(fake.data.ticketsIssued).toBe(3);
+    await waitFor(() => startOvers === 4 && s.status().phase === "live", "the fourth stream", 3000);
+    expect(performance.now() - started).toBeGreaterThanOrEqual(550);
+    expect(fake.data.ticketsIssued).toBe(4);
   });
 
   it("starts over after a refused RESUME", async () => {

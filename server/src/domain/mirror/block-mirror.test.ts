@@ -209,6 +209,37 @@ describe("seeding", () => {
     expect(snap).toMatchObject({ cols: 30, rows: 8 });
     expect(mirror.size()).toEqual({ cols: 30, rows: 8 });
   });
+
+  it("announces a theme, an exit and a live resize in stream order with the output", async () => {
+    const { mirror } = setup();
+    const events: string[] = [];
+    mirror.onOutput((o) => events.push(`bytes ${o.data.toString()}`));
+    mirror.onResize(({ cols, rows }) => events.push(`resize ${cols}x${rows}`));
+    mirror.onTheme((t) => events.push(`theme ${t.foreground ?? ""}`));
+    mirror.onExit((code) => events.push(`exit ${code}`));
+    mirror.resize(resize(30, 8));
+    await live(mirror);
+    mirror.bytes(buf("a"));
+    mirror.resize(resize(40, 10));
+    mirror.bytes(buf("b"));
+    mirror.setTheme({ type: "theme", foreground: "ffffff" });
+    mirror.childExited(3);
+    expect(events).toEqual(["bytes a", "resize 40x10", "bytes b", "theme ffffff", "exit 3"]);
+  });
+
+  it("leaves a resize during a seed to the redraw that follows", async () => {
+    const { mirror } = setup({ vtDelayMs: 30 });
+    const sizes: string[] = [];
+    mirror.onResize(({ cols, rows }) => sizes.push(`${cols}x${rows}`));
+    let redraws = 0;
+    mirror.onRedraw(() => (redraws += 1));
+    mirror.open(resize());
+    mirror.resize(resize(30, 8));
+    await waitFor(() => mirror.getState() === "live", "the mirror to be live");
+    expect(sizes).toEqual([]);
+    expect(redraws).toBe(1);
+    expect(await mirror.snapshot()).toMatchObject({ cols: 30, rows: 8 });
+  });
 });
 
 describe("joining without a race", () => {

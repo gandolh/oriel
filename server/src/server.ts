@@ -36,6 +36,7 @@ const app = await buildApp({
   config,
   secret,
   rex,
+  sessions,
   streams,
   webDist: webDistPath(),
   logger: true,

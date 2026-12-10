@@ -13,6 +13,7 @@ export {
   type SessionView,
 } from "./types.js";
 export {
+  BLOCK_CLOSED_REASON,
   DataStream,
   type DataStreamOptions,
   type EndKind,
