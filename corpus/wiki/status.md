@@ -5,9 +5,8 @@ updated: 2026-12-11
 
 # Status
 
-Briefs 01-09 are done (09 is `service:rollback`, built out of turn); 10 (the access gate's open routes marked on
-the routes) is written, promoted from a todo on 2026-12-11; 11 (the page shell) comes after it and is not written
-yet. Nothing blocks either; two checks of brief 08
+Briefs 01-10 are done (09 and 10 built out of turn: `service:rollback`, and the open routes marked on the routes);
+11 (the page shell) is next and not written yet. Nothing blocks it; two checks of brief 08
 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
@@ -40,6 +39,8 @@ wait for the owner's machine ([open-questions.md](open-questions.md)).
   chosen session's focused block live in xterm.js, with Rex's keys, Windows Terminal's copy and paste, claiming
   on typing and reconnecting; checked in Chromium against the real Rex ([terminal.md](terminal.md)). Built in
   the same container.
+- 2026-12-11: the open routes marked on the routes (brief 10): `config.access` and `probe` replace the access
+  gate's table of paths ([access.md](access.md)).
 
 ## Briefs in order
 
@@ -56,7 +57,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | done |
 | 08 | Terminal: a plain list of sessions and one block of the chosen one live in xterm.js (redraw, output, keys, paste, copy, reconnect) | done |
 | 09 | `npm run service:rollback`: swap the live release with the one before it | done (took number 09 out of turn on 2026-12-11; the planned briefs below moved down one) |
-| 10 | Access: the open routes marked on the routes (`config.access`), not in a table in the gate | written (promoted from a todo on 2026-12-11; the planned briefs below moved down one again) |
+| 10 | Access: the open routes marked on the routes (`config.access`), not in a table in the gate | done (promoted from a todo on 2026-12-11; the planned briefs below moved down one again) |
 | 11 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
 | 12 | Split panes: a window's layout drawn live, focus, borders | later |
 | 13 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |

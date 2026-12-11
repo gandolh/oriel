@@ -79,3 +79,16 @@ probe flag alone, or on a `POST`, fails closed. The order stays Host, Origin, th
 
 After the next `npm run service:update`: signed out, the page shows the sign-in screen and `/api/*` calls are
 refused; a link from `npm run link` signs in; `npm run link` itself still finds Oriel through the health probe.
+
+## Outcome (2026-12-11)
+
+The session routes (`GET`, its automatic `HEAD`, and `POST /api/session`) carry `config: { access: "open" }`, and
+`GET /api/health` carries `probe: true` beside it. The gate reads `request.routeOptions.config` and keeps no table of
+paths; a probe needs the open flag and a GET or HEAD, so a probe flag alone or on a POST opens nothing. The flags are
+typed by augmenting `FastifyContextConfig` in `access.ts`, and each route's literal is checked with
+`satisfies FastifyContextConfig` (Fastify infers the config type from the literal, so a misspelt key compiled
+without it; a misspelt key leaves the route gated). `server/src/plugins/access-flags.test.ts` (new, 11 cases): the
+5 open and probe cases failed on the table-based gate, the 6 controls passed. `access.test.ts`,
+`access-target.test.ts` and `server/src/testing/` are unchanged and pass. Commits 3b00095, a8426df, cde1a1d.
+`npm run check` exit 0. Owner test: after the next `service:update`, the page signed out, a sign-in link, the health
+probe.

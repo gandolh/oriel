@@ -20,4 +20,4 @@ It was left out of that review's fixes because it reshapes the gate after the la
 security check of its own: the access-target and access tests, plus the bypass cases in access.md, must pass
 unchanged.
 
-Promoted on 2026-12-11 to [brief 10](../briefs/todo/10-route-level-access-flags.md).
+Promoted on 2026-12-11 to [brief 10](../briefs/done/10-route-level-access-flags.md).

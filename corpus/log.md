@@ -175,3 +175,11 @@ Promoted from the service-rollback todo and built. `npm run service:rollback` sw
 `app.prev`, rewrites the unit, restarts and shows the status; it refuses without a previous release or an
 installed unit. Tested against a temp data folder and a fake `systemctl`, never the real install. Still the
 owner's: run it once after the next `service:update`, and again to go forward.
+
+## [2026-12-11] done | Brief 10: open routes marked on the routes
+Promoted from the route-level-access-flags todo and built. The access gate no longer keeps a table of open paths:
+the session routes carry `config: { access: "open" }`, health carries `probe: true` beside it, and the gate reads
+the matched route's config. Unknown paths and other spellings of an open path stay gated, and the existing access
+tests pass unchanged. A new test file covers the flags on test routes; its open cases failed on the old gate. The
+planned briefs moved down one (the page shell is 11). Still the owner's: after the next `service:update`, check the
+page signed out, a sign-in link and the health probe. See wiki/access.md.
