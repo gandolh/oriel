@@ -1,11 +1,11 @@
 ---
 summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, splits, management, status, themes, README), what that grill settled for them, and which are written; no decision waits on the owner, and two checks of brief 08 wait for the owner's machine.
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Status
 
-Briefs 01-08 are done; 09 (the page shell) is next and not written yet. Nothing blocks it; two checks of brief 08
+Briefs 01-09 are done (09 is `service:rollback`, built out of turn); 10 (the page shell) is next and not written yet. Nothing blocks it; two checks of brief 08
 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
@@ -53,13 +53,13 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 06 | Access: a one-time link code, a per-origin key, both loopback addresses | done |
 | 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | done |
 | 08 | Terminal: a plain list of sessions and one block of the chosen one live in xterm.js (redraw, output, keys, paste, copy, reconnect) | done |
-| 09 | `npm run service:rollback`: swap the live release with the one before it | done (took number 09 out of turn; the page shell below still says 09 and needs renumbering) |
-| 09 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
-| 10 | Split panes: a window's layout drawn live, focus, borders | later |
-| 11 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |
-| 12 | Status: working / waiting / done on sessions and tabs | later |
-| 13 | Themes: Rex's colours, theme picker, tab position | later |
-| 14 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
+| 09 | `npm run service:rollback`: swap the live release with the one before it | done (took number 09 out of turn on 2026-12-11; the planned briefs below moved down one) |
+| 10 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
+| 11 | Split panes: a window's layout drawn live, focus, borders | later |
+| 12 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |
+| 13 | Status: working / waiting / done on sessions and tabs | later |
+| 14 | Themes: Rex's colours, theme picker, tab position | later |
+| 15 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
 
 Reordered on 2026-12-06: the Rex client is split in two; Access comes before anything that puts Rex
 behind a route the browser reaches, since every `service:update` puts the stable service on 7690 in
@@ -67,6 +67,7 @@ front of the owner's sessions; the logo and icons join the page shell, whose man
 Reordered again on 2026-12-06: the security review put a second access brief (06) before the viewers, and
 the later briefs moved down one. Reordered on 2026-12-09 in a grill with the owner: the terminal (now 08) comes
 before the page shell (now 09), so Oriel is usable sooner and the shell is designed around a real terminal.
+On 2026-12-11 `service:rollback` took 09 out of turn, and the planned briefs moved down one again.
 
 ## Settled for the coming briefs (grill, 2026-12-09)
 
@@ -75,11 +76,11 @@ before the page shell (now 09), so Oriel is usable sooner and the shell is desig
   for opening or looking ([viewers.md](viewers.md)). Copy and paste follow Windows Terminal, and the page asks
   before a tab with live terminals closes ([decisions.md](decisions.md)). It records which Ctrl keys the
   browser keeps, checked on the owner's machine.
-- **09, the page shell.** Matches Rex for Mac's look from its screenshots, then one design-critique pass for
+- **10, the page shell.** Matches Rex for Mac's look from its screenshots, then one design-critique pass for
   the browser and dark mode; no design competition. The manifest and icons stay here: the owner uses a tab.
-- **11, management.** Oriel's own keys are a Ctrl+B prefix declared as its layer in Rex's keymap
+- **12, management.** Oriel's own keys are a Ctrl+B prefix declared as its layer in Rex's keymap
   ([decisions.md](decisions.md)).
-- **12, status.** From Rex's program status (`idle`, `working`, `done`, `blocked`, `error`); a session shows its
+- **13, status.** From Rex's program status (`idle`, `working`, `done`, `blocked`, `error`); a session shows its
   most urgent block (blocked, error, working, done), until a program reports another state. Shown in the
   sidebar, as a count in the tab's title and a dot on its icon; no desktop notifications.
 
