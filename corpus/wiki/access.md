@@ -1,6 +1,6 @@
 ---
 summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401); a WebSocket upgrade carries the key as a protocol entry, and the viewer route (brief 07, 2026-12-09) echoes only its own protocol. POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Access
@@ -19,9 +19,9 @@ bare `server.on("upgrade")` handler would skip every hook, so Oriel must not add
 | Target | The request target starts with `/` (no `http://host/...` absolute form) and its path, cut at `?` or `#`, decodes. | 400 |
 | Host | The header is `oriel.localhost:<public port>`; a request with none gets the same answer (Node's own 400 for it is turned off). | 421, error body. Stops DNS rebinding. |
 | Loopback names | A GET or HEAD of a page path on `127.0.0.1:<port>`, `[::1]:<port>` or `localhost:<port>` is sent to the same path on `oriel.localhost` (the browser keeps the fragment). | 308 |
-| Health | `GET /api/health` also answers on those three names, so scripts can probe `127.0.0.1`. | |
+| Health | `GET /api/health` also answers on those three names, so scripts can probe `127.0.0.1` (its `probe` flag). | |
 | Origin | Any method but GET and HEAD, and any WebSocket upgrade, carries exactly `http://oriel.localhost:<public port>`. | 403 |
-| Cookie and key | Every `/api/*` path needs the cookie and the key, except `POST` and `GET /api/session` and `GET /api/health`. | 401 |
+| Cookie and key | Every `/api/*` path needs the cookie and the key, except the routes marked open: `POST` and `GET /api/session` and `GET /api/health`. | 401 |
 
 An API path on a loopback name (other than health) gets 421, not a redirect: a script should not follow
 one.
@@ -31,11 +31,22 @@ The gate trusts the route Fastify matched, not the target as sent. Fastify's rou
 check that reads the raw target can disagree with the route that runs. Until 2026-12-06 it did:
 `DELETE http://x/api/session` and `DELETE /%61pi/session#%` reached the route without the cookie. Now a
 request counts as an API request when its decoded path or `request.routeOptions.url` starts with `/api`
-(the path in any case), and the open routes are picked by `routeOptions.url` alone. So `/%61pi/...` is
+(the path in any case), and only the matched route's flags open it (below). So `/%61pi/...` is
 gated, and an unknown API path answers 401 rather than 404, which keeps the route list private. Every data
 route must live under `/api`. The page's static files load without the cookie (they hold no data), so the
 page can do the exchange. `inject()` rewrites the URL and can't send these targets, so
 `server/src/plugins/access-target.test.ts` sends them over a real socket.
+
+**Open routes are marked on the route.** A route that needs no sign-in carries `config: { access: "open" }`,
+and one that also answers GET and HEAD on the loopback names carries `probe: true` beside it (only
+`/api/health` does). The gate reads `request.routeOptions.config` and keeps no list of paths, so a new open
+route doesn't touch the gate. Fastify copies a route's config into the automatic HEAD of a GET, and the 404
+handler has none, so an unknown path, `/API/session` and `/%41PI/session` stay gated. A probe flag without
+`access: "open"`, or on a method other than GET and HEAD, opens nothing, and an open route still needs Oriel's
+Origin for anything but GET and HEAD. The flags are typed in `access.ts` by augmenting `FastifyContextConfig`.
+Write each route's config with `satisfies FastifyContextConfig`: Fastify infers the config type from the
+literal, so without it a misspelt key compiles (and leaves the route gated). Until 2026-12-11 the gate held the
+open paths in a table of its own. `server/src/plugins/access-flags.test.ts` covers the flags on test routes.
 
 **No GET changes state anywhere in Oriel.** That is what makes the Origin check on non-GET requests enough;
 a new route that changes state on a GET breaks the model.
