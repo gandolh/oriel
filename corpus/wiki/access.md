@@ -1,5 +1,5 @@
 ---
-summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401); a WebSocket upgrade carries the key as a protocol entry, and the viewer route (brief 07, 2026-12-09) echoes only its own protocol. POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1, and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
+summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401); a WebSocket upgrade carries the key as a protocol entry, and the viewer route (brief 07, 2026-12-09) echoes only its own protocol. POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1 (the stable service on sockets `oriel.socket` holds across restarts, since 2026-12-11), and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
 updated: 2026-12-11
 ---
 
@@ -104,6 +104,12 @@ listening, and refuses to start (exit 1, one line naming the port and the addres
 (`server.ts` and `server/src/listen.ts`). `ORIEL_HOST` set keeps one binding, and anything but `127.0.0.1` or `::1` needs `ORIEL_CONTAINER=1` (the test container's `0.0.0.0`);
 compose publishes the container on `127.0.0.1:7691` and `[::1]:7691`.
 
+The stable service binds nothing itself (2026-12-11): `oriel.socket` holds both addresses and systemd passes the
+sockets in (`LISTEN_PID`, `LISTEN_FDS`, read in `config.ts` and then unset). Oriel serves them only if each is
+exactly `127.0.0.1` or `::1` on `ORIEL_PORT`; a wildcard, another port or a non-IP socket stops it with exit 1 and
+one line naming the fd and the address, before anything is served on it (`listenOnInherited` in
+`server/src/listen.ts`).
+
 Before it prints, `npm run link` sends `GET /api/health` with a random `X-Oriel-Challenge` to `127.0.0.1:<port>`
 and `[::1]:<port>` (Host `localhost:<port>`, which the Host check lets through for health). Oriel answers
 `X-Oriel-Proof` = base64url(HMAC-SHA256(secret, "oriel-identity:" + challenge + ":" + public port + ":" +
@@ -160,12 +166,16 @@ containers, web pages and other users, not the owner's own programs. Also:
   memory).
 - A copied cookie and key together work until the secret is rotated, but the key never leaves Oriel's origin
   unless script runs in Oriel's page (the CSP allows only Oriel's own scripts).
-- While Oriel is down its port is free, and whatever binds it is served the signed-in browser's requests. When
-  a signed-in tab reloads or a new one opens, that process's page runs on Oriel's origin: it receives the cookie
-  and reads the key from `localStorage`, and the two keep working against Oriel after it is back, until the
-  secret is rotated. (Something that binds the port after the link's check and before the browser opens a link
-  also gets its 5-minute code.) Rotating the secret is the remedy;
-  [socket activation](../todos/socket-activation.md) would keep the port held across restarts and crashes.
+- The stable service's port stays held while the service restarts, updates or crashes: systemd keeps
+  `oriel.socket` bound, and a connection made in between waits for the new process. Nothing holds the port while
+  that socket is not active: before `service:install` or after `service:remove`, while the user's systemd is not
+  running, on an install from before 2026-12-11 until its next `service:update` moves it onto the socket, and while
+  `oriel.socket` is stopped or failed. The dev server and the test container bind their own ports, so theirs are
+  free whenever they are down. In any of those windows whatever binds the port is served the signed-in browser's
+  requests. When a signed-in tab reloads or a new one opens, that process's page runs on Oriel's origin: it
+  receives the cookie and reads the key from `localStorage`, and the two keep working against Oriel after it is
+  back, until the secret is rotated. (Something that binds the port after the link's check and before the browser
+  opens a link also gets its 5-minute code.) Rotating the secret is the remedy.
 - Whether a Windows process can take the port on Windows' own loopback ahead of WSL's relay is untested (the
   owner's check).
 - `npm run dev`: Vite binds `127.0.0.1` only, so `::1` on 5190 is not covered there.
