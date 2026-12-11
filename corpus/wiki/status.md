@@ -5,9 +5,9 @@ updated: 2026-12-11
 
 # Status
 
-Briefs 01-10 are done (09 and 10 built out of turn: `service:rollback`, and the open routes marked on the routes);
-11 (socket activation for the stable service) is written, promoted from a todo on 2026-12-11; 12 (the page shell)
-comes after it and is not written yet. Nothing blocks either; two checks of brief 08
+Briefs 01-11 are done (09, 10 and 11 built out of turn: `service:rollback`, the open routes marked on the routes,
+and socket activation for the stable service, which waits for the owner's test after a `service:update`); 12 (the
+page shell) is next and not written yet. Nothing blocks it; two checks of brief 08
 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
@@ -42,6 +42,8 @@ wait for the owner's machine ([open-questions.md](open-questions.md)).
   the same container.
 - 2026-12-11: the open routes marked on the routes (brief 10): `config.access` and `probe` replace the access
   gate's table of paths ([access.md](access.md)).
+- 2026-12-11: socket activation (brief 11): `oriel.socket` holds 127.0.0.1 and [::1] on the stable port across
+  restarts and crashes, and the server serves the sockets systemd passes in ([access.md](access.md)).
 
 ## Briefs in order
 
@@ -59,7 +61,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 08 | Terminal: a plain list of sessions and one block of the chosen one live in xterm.js (redraw, output, keys, paste, copy, reconnect) | done |
 | 09 | `npm run service:rollback`: swap the live release with the one before it | done (took number 09 out of turn on 2026-12-11; the planned briefs below moved down one) |
 | 10 | Access: the open routes marked on the routes (`config.access`), not in a table in the gate | done (promoted from a todo on 2026-12-11; the planned briefs below moved down one again) |
-| 11 | Socket activation: `oriel.socket` holds the stable service's port across restarts and crashes | written (promoted from a todo on 2026-12-11; the planned briefs below moved down one again) |
+| 11 | Socket activation: `oriel.socket` holds the stable service's port across restarts and crashes | done (promoted from a todo on 2026-12-11; the planned briefs below moved down one again) |
 | 12 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
 | 13 | Split panes: a window's layout drawn live, focus, borders | later |
 | 14 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |

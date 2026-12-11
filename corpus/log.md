@@ -183,3 +183,13 @@ the matched route's config. Unknown paths and other spellings of an open path st
 tests pass unchanged. A new test file covers the flags on test routes; its open cases failed on the old gate. The
 planned briefs moved down one (the page shell is 11). Still the owner's: after the next `service:update`, check the
 page signed out, a sign-in link and the health probe. See wiki/access.md.
+
+## [2026-12-11] done | Brief 11: socket activation for the stable service
+Promoted from the socket-activation todo and built. `service.mjs` writes an `oriel.socket` unit beside the service,
+holding 127.0.0.1 and [::1] on the service unit's `ORIEL_PORT`; install starts the socket, then the service; update
+moves an install without the socket onto it; remove takes both down. The server serves the sockets systemd passes in
+and refuses any that is not loopback on its port. Tested with a fake `systemctl` and with the built server under
+`systemd-socket-activate` on free ports, never the real install. The planned briefs moved down one (the page shell
+is 12). Still the owner's: `npm run service:update`, then the port held during a restart, the page, sign-in and a
+terminal; the first rollback after that update fails to start the old release (a question on the board). See
+wiki/access.md.

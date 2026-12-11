@@ -112,3 +112,32 @@ Run `npm run service:update`; it moves the service onto the socket. `systemctl -
 oriel.service` shows both active. Run `systemctl --user restart oriel` and, during it, `ss -ltn` still lists the port
 on `127.0.0.1` and `[::1]`. Afterwards `curl http://127.0.0.1:7690/api/health` and `curl 'http://[::1]:7690/api/health'`
 answer, and the page, sign-in (`npm run link`) and a terminal work at `http://oriel.localhost:7690/`.
+
+## Outcome (2026-12-11)
+
+`scripts/service.mjs` writes `oriel.socket` from the new `scripts/oriel.socket` template beside `oriel.service`, on the
+port of the service unit's `Environment=ORIEL_PORT=` line; the service unit requires the socket and starts after it.
+`install` starts the socket, then the service; `update` restarts the service, or on an install without the socket
+stops it, enables and starts the socket, then starts it; `rollback` rewrites both units and keeps brief 09's calls;
+`remove` disables both in one call and deletes both units. The server takes the sockets when `LISTEN_PID` names it:
+the first goes to Fastify's `http.Server` (`app.server.listen({ fd })` after `app.ready()`), the others hand their
+connections to it. Each must be `127.0.0.1` or `::1` on `ORIEL_PORT`, or it is closed and the server exits 1 naming
+the fd and the address.
+
+Not as written: the `LISTEN_*` reading (`takeInheritedSockets`) and its tests are in `server/src/config.ts` and
+`config.test.ts`, not `listen.ts`, because house-style's `n/no-process-env` allows the environment only there; the fd
+`listen` call is passed in from `server.ts` (`Adopt`), as `bind` is, because check-structure's rule 1 keeps every
+`listen()` in `server.ts`; `knip.config.js` lists `systemd-socket-activate` under `ignoreBinaries` (knip flags a
+binary no npm package provides); `corpus/index.md` was regenerated for access.md's summary. One more test: a second
+socket on another port is refused as fd 4.
+
+Tests: `scripts/service.test.ts` (5 new cases on a copy of the scripts in a temp checkout with a fake `npm` and
+`systemctl`; the 4 socket cases failed on the old script, the remove-without-socket control passed); 3 cases for
+`takeInheritedSockets` in `config.test.ts` (failed: no such export); `server/src/socket-activation.test.ts` builds
+the server with `tsc -b server` and runs it under `systemd-socket-activate` on free ports (HTTP and an upgrade on
+both addresses; a wildcard, a wrong port and a later wrong socket refused; the first three failed on the old
+server). The three access test files pass unchanged. Commits 5256850, 46e5127, a41d4f9, de95ac0, 5f5e097.
+`npm run check` exit 0. Owner test: `npm run service:update`, both units active, the port held during a restart, the
+page, sign-in and a terminal afterwards. Known limit: the first `service:rollback` after the migrating update goes
+to a release that binds the port itself and fails to start; a second one goes forward (a question for the owner on
+the board).
