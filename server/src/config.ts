@@ -89,3 +89,24 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     version: readVersion(),
   };
 }
+
+const FIRST_INHERITED_FD = 3;
+const FD_COUNT = /^[1-9][0-9]{0,2}$/;
+
+/**
+ * The listening sockets systemd passed in (fds 3 and up), read as sd_listen_fds reads them: only when LISTEN_PID
+ * names this process. LISTEN_PID, LISTEN_FDS and LISTEN_FDNAMES are unset either way, so children never see them.
+ */
+export function takeInheritedSockets(
+  env: NodeJS.ProcessEnv = process.env,
+  pid: number = process.pid,
+): [number, ...number[]] | undefined {
+  const { LISTEN_PID: owner, LISTEN_FDS: count } = env;
+  delete env["LISTEN_PID"];
+  delete env["LISTEN_FDS"];
+  delete env["LISTEN_FDNAMES"];
+  if (owner !== String(pid) || count === undefined || !FD_COUNT.test(count)) return undefined;
+  const fds: [number, ...number[]] = [FIRST_INHERITED_FD];
+  for (let fd = FIRST_INHERITED_FD + 1; fd < FIRST_INHERITED_FD + Number(count); fd += 1) fds.push(fd);
+  return fds;
+}

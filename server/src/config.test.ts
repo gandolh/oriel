@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, loadConfig, webDistPath } from "./config.js";
+import { ConfigError, loadConfig, takeInheritedSockets, webDistPath } from "./config.js";
 
 describe("loadConfig", () => {
   it("defaults to loopback on 7690 and the socket under the runtime folder", () => {
@@ -62,5 +62,28 @@ describe("loadConfig, access settings", () => {
 describe("webDistPath", () => {
   it("returns a file path, not a percent-encoded one, for a checkout with a space in its path", () => {
     expect(webDistPath("file:///opt/my%20checkout/server/src/config.ts")).toBe("/opt/my checkout/web/dist");
+  });
+});
+
+describe("takeInheritedSockets", () => {
+  const passed = () => ({ LISTEN_PID: "4242", LISTEN_FDS: "2", LISTEN_FDNAMES: "v4:v6", PATH: "/bin" });
+
+  it("takes fds 3 and up when LISTEN_PID names this process, and unsets the three variables", () => {
+    const env: NodeJS.ProcessEnv = passed();
+    expect(takeInheritedSockets(env, 4242)).toEqual([3, 4]);
+    expect(env).toEqual({ PATH: "/bin" });
+  });
+
+  it("takes nothing when LISTEN_PID names another process, and still unsets the variables", () => {
+    const env: NodeJS.ProcessEnv = passed();
+    expect(takeInheritedSockets(env, 4243)).toBeUndefined();
+    expect(env).toEqual({ PATH: "/bin" });
+  });
+
+  it("takes nothing when LISTEN_FDS is missing, zero or not a count", () => {
+    for (const count of [undefined, "0", "two", "-1"]) {
+      const env: NodeJS.ProcessEnv = { ...passed(), LISTEN_FDS: count };
+      expect(takeInheritedSockets(env, 4242)).toBeUndefined();
+    }
   });
 });

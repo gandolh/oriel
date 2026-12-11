@@ -2,8 +2,8 @@ import closeWithGrace from "close-with-grace";
 import { buildApp } from "./app.js";
 import { StreamsManager } from "./domain/mirror/index.js";
 import { RexClient, SessionModel, type RexLogger } from "./domain/rex/index.js";
-import { ConfigError, loadConfig, webDistPath, type Config } from "./config.js";
-import { ListenError, listenOnHosts, type Bind } from "./listen.js";
+import { ConfigError, loadConfig, takeInheritedSockets, webDistPath, type Config } from "./config.js";
+import { ListenError, listenOnHosts, listenOnInherited, type Adopt, type Bind } from "./listen.js";
 import { loadSecret, SecretError } from "./lib/secret.js";
 
 let config: Config;
@@ -16,6 +16,7 @@ try {
   console.error(`Oriel cannot start:\n${err.message}`);
   process.exit(1);
 }
+const inherited = takeInheritedSockets();
 
 const CONNECTION_TIMEOUT_MS = 45_000;
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -63,11 +64,24 @@ const bind: Bind = (server, host, port) =>
     });
   });
 
-try {
-  await listenOnHosts(app, config.hosts, config.port, {
-    first: (host, port) => app.listen({ host, port }),
-    extra: bind,
+const adopt: Adopt = (server, fd) =>
+  new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen({ fd }, () => {
+      resolve();
+    });
   });
+
+try {
+  if (inherited === undefined) {
+    await listenOnHosts(app, config.hosts, config.port, {
+      first: (host, port) => app.listen({ host, port }),
+      extra: bind,
+    });
+  } else {
+    await listenOnInherited(app, inherited, config.port, adopt);
+    app.log.info(`Serving the ${inherited.length} sockets systemd holds on port ${config.port}`);
+  }
 } catch (err) {
   if (!(err instanceof ListenError)) throw err;
   console.error(err.message);
