@@ -48,3 +48,12 @@ All settled, none open. The controller's:
 
 After the next `npm run service:update`, run `npm run service:rollback` and check the previous release is served;
 run it again to go forward.
+
+## Outcome (2026-12-11)
+
+`npm run service:rollback` swaps `app` and `app.prev` (through a temporary `app.swap`), rewrites the unit,
+restarts and prints the status; a second run goes forward again. It refuses with exit 1, changing nothing, when
+the unit is not installed or `app.prev` is missing. `scripts/service.test.ts` runs the real script against a temp
+data and config folder with a fake `systemctl`; it failed before the action existed. Commits af04d49, d38ad55,
+5fd9547 (ESLint's default project covers `scripts/*.test.ts`). `npm run check` exit 0. Owner test: after the next
+`service:update`, run `service:rollback` twice.

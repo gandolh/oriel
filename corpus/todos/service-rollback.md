@@ -8,4 +8,4 @@ status: promoted
 `npm run service:rollback`: swap `app.prev` and `app`, rewrite the unit, restart, print the status. From the
 2026-12-06 review (improve, watch list).
 
-Promoted to [brief 09](../briefs/todo/09-service-rollback.md) on 2026-12-11.
+Promoted to [brief 09](../briefs/done/09-service-rollback.md) on 2026-12-11.

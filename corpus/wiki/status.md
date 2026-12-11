@@ -53,6 +53,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 06 | Access: a one-time link code, a per-origin key, both loopback addresses | done |
 | 07 | Viewers: the browser protocol, first screen from the mirror, fan-out, resize, typing | done |
 | 08 | Terminal: a plain list of sessions and one block of the chosen one live in xterm.js (redraw, output, keys, paste, copy, reconnect) | done |
+| 09 | `npm run service:rollback`: swap the live release with the one before it | done |
 | 09 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
 | 10 | Split panes: a window's layout drawn live, focus, borders | later |
 | 11 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |

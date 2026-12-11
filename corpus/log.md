@@ -169,3 +169,9 @@ parser hook, and `composing` always false. A browser check (`corpus/verify/08-te
 Chromium against the real Rex; the viewers live test now covers a claim. Still the owner's to check: the Ctrl
 keys in a tab, and Firefox. Commits 474b341, eb05db7, 13e0edf and the corpus commit after them. See
 wiki/terminal.md.
+
+## [2026-12-11] done | Brief 09: service:rollback
+Promoted from the service-rollback todo and built. `npm run service:rollback` swaps the live release with
+`app.prev`, rewrites the unit, restarts and shows the status; it refuses without a previous release or an
+installed unit. Tested against a temp data folder and a fake `systemctl`, never the real install. Still the
+owner's: run it once after the next `service:update`, and again to go forward.
