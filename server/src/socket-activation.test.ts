@@ -153,4 +153,17 @@ describe("the server under socket activation", () => {
       `as fd 3: it is 127.0.0.1:${port}, and Oriel serves only 127.0.0.1 and ::1 on port ${configured}`,
     );
   }, 30_000);
+
+  it("refuses a later socket on another port, after taking the first", async () => {
+    const port = await freePort();
+    let other = await freePort();
+    while (other === port) other = await freePort();
+    const server = await activate([`127.0.0.1:${port}`, `[::1]:${other}`], port);
+
+    await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(STARTUP_MS) }).catch(() => null);
+    expect(await server.exited).toBe(1);
+    expect(server.output()).toContain(
+      `as fd 4: it is [::1]:${other}, and Oriel serves only 127.0.0.1 and ::1 on port ${port}`,
+    );
+  }, 30_000);
 });
