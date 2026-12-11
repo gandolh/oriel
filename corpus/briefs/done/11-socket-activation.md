@@ -141,3 +141,15 @@ server). The three access test files pass unchanged. Commits 5256850, 46e5127, a
 page, sign-in and a terminal afterwards. Known limit: the first `service:rollback` after the migrating update goes
 to a release that binds the port itself and fails to start; a second one goes forward (a question for the owner on
 the board).
+
+## Addendum (2026-12-11, the controller's follow-ups)
+
+- **Rollback across the migration** (the board's question 1, ruled by the controller as a technical call):
+  install and update write `release.json` (`{ "inheritedSockets": true }`) into each release they stage, and
+  `service:rollback` refuses with exit 1, changing nothing, when `app.prev` lacks it, saying to run
+  `service:update` once more first. The new rollback case and the marker check in the install case failed on the
+  script before the change; brief 09's swap case now gives both releases the marker. Commit cb58026.
+- **No tool, no test:** `socket-activation.test.ts` skips, hooks included, when `systemd-socket-activate` is not on
+  `PATH` (checked with `PATH` holding only Node's folder: 4 skipped, exit 0). Commit 4a9c8ab.
+- `npm run check` exit 0 (432 tests) after both. Owner test: right after the migrating update `service:rollback`
+  refuses; after a second update it rolls back and forward again.

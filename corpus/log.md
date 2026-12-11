@@ -193,3 +193,9 @@ and refuses any that is not loopback on its port. Tested with a fake `systemctl`
 is 12). Still the owner's: `npm run service:update`, then the port held during a restart, the page, sign-in and a
 terminal; the first rollback after that update fails to start the old release (a question on the board). See
 wiki/access.md.
+
+## [2026-12-11] change | Brief 11 follow-ups: rollback refusal, test skip
+`service:rollback` refuses, changing nothing, when the release before is one from before socket activation (no
+`release.json`, which install and update now write): it would bind the port itself and could not start while
+`oriel.socket` holds it. The socket activation test skips on a machine without `systemd-socket-activate`. Still the
+owner's: right after the migrating update rollback refuses; after a second update it works. See wiki/architecture.md.
