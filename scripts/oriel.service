@@ -2,6 +2,8 @@
 Description=Oriel, Rex as a web app
 Wants=rex.socket
 After=rex.socket
+Requires=oriel.socket
+After=oriel.socket
 
 [Service]
 Type=simple

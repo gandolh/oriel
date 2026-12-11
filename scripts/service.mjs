@@ -5,8 +5,10 @@ import { dirname, join } from "node:path";
 import { BUILD_DIRS, checkout } from "./build-dirs.mjs";
 
 const UNIT = "oriel.service";
+const SOCKET = "oriel.socket";
 const unitDir = join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "systemd", "user");
 const unitPath = join(unitDir, UNIT);
+const socketPath = join(unitDir, SOCKET);
 const releases = join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "oriel");
 const live = join(releases, "app");
 const next = join(releases, "app.next");
@@ -63,12 +65,18 @@ function swap() {
   renameSync(next, live);
 }
 
-function writeUnit() {
-  step(`Writing ${unitPath} for ${live} and ${process.execPath}`);
-  const template = readFileSync(join(checkout, "scripts", UNIT), "utf8");
-  const unit = template.replaceAll("@APP@", live).replaceAll("@NODE@", process.execPath);
+function template(name) {
+  return readFileSync(join(checkout, "scripts", name), "utf8");
+}
+
+function writeUnits() {
+  const unit = template(UNIT).replaceAll("@APP@", live).replaceAll("@NODE@", process.execPath);
+  const port = /^Environment=ORIEL_PORT=(\d+)$/m.exec(unit)?.[1];
+  if (port === undefined) throw new Error(`scripts/${UNIT} sets no ORIEL_PORT, so ${SOCKET} has no port to hold`);
+  step(`Writing ${unitPath} for ${live} and ${process.execPath}, and ${socketPath} for port ${port}`);
   mkdirSync(unitDir, { recursive: true });
   writeFileSync(unitPath, unit);
+  writeFileSync(socketPath, template(SOCKET).replaceAll("@PORT@", port));
   systemctl("daemon-reload");
 }
 
@@ -82,20 +90,29 @@ const actions = {
     build();
     stage();
     swap();
-    writeUnit();
-    step("Enabling and starting the service");
+    writeUnits();
+    step("Enabling and starting the socket, then the service");
+    systemctl("enable", "--now", SOCKET);
     systemctl("enable", "--now", UNIT);
-    systemctl("status", UNIT, "--no-pager");
+    systemctl("status", SOCKET, UNIT, "--no-pager");
     console.log("\nSign in with: npm run link");
   },
   update() {
+    const hadSocket = existsSync(socketPath);
     build();
     stage();
     swap();
-    writeUnit();
-    step("Restarting the service");
-    systemctl("restart", UNIT);
-    systemctl("status", UNIT, "--no-pager");
+    writeUnits();
+    if (hadSocket) {
+      step("Restarting the service (the socket holds the port meanwhile)");
+      systemctl("restart", UNIT);
+    } else {
+      step("Moving the service onto the socket: stopping it, starting the socket, then the service");
+      systemctl("stop", UNIT);
+      systemctl("enable", "--now", SOCKET);
+      systemctl("start", UNIT);
+    }
+    systemctl("status", SOCKET, UNIT, "--no-pager");
     console.log("\nSign in with: npm run link");
   },
   rollback() {
@@ -106,17 +123,20 @@ const actions = {
     if (existsSync(live)) renameSync(live, swapping);
     renameSync(previous, live);
     if (existsSync(swapping)) renameSync(swapping, previous);
-    writeUnit();
+    writeUnits();
     step("Restarting the service");
     systemctl("restart", UNIT);
     systemctl("status", UNIT, "--no-pager");
   },
   remove() {
-    step("Stopping and disabling the service");
-    systemctl("disable", "--now", UNIT);
-    if (existsSync(unitPath)) {
-      step(`Removing ${unitPath}`);
-      rmSync(unitPath);
+    const units = existsSync(socketPath) ? [SOCKET, UNIT] : [UNIT];
+    step(`Stopping and disabling ${units.join(" and ")}`);
+    systemctl("disable", "--now", ...units);
+    for (const path of [socketPath, unitPath]) {
+      if (existsSync(path)) {
+        step(`Removing ${path}`);
+        rmSync(path);
+      }
     }
     systemctl("daemon-reload");
     step(`Removing the releases in ${releases}`);

@@ -1,0 +1,11 @@
+[Unit]
+Description=Oriel's sockets, held while the service restarts
+
+[Socket]
+ListenStream=127.0.0.1:@PORT@
+ListenStream=[::1]:@PORT@
+BindIPv6Only=ipv6-only
+Accept=no
+
+[Install]
+WantedBy=sockets.target
