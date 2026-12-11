@@ -26,9 +26,12 @@ function unitPath(): string {
   return join(config, "systemd", "user", "oriel.service");
 }
 
-function release(name: string, marker: string): void {
+const RELEASE_INFO = "release.json";
+
+function release(name: string, marker: string, takesSockets = false): void {
   mkdirSync(join(data, "oriel", name), { recursive: true });
   writeFileSync(join(data, "oriel", name, "marker"), marker);
+  if (takesSockets) writeFileSync(join(data, "oriel", name, RELEASE_INFO), '{ "inheritedSockets": true }\n');
 }
 
 function marker(name: string): string {
@@ -77,8 +80,8 @@ afterEach(() => {
 
 describe("service rollback", () => {
   it("swaps app and app.prev, rewrites the unit, restarts and shows the status", () => {
-    release("app", "new");
-    release("app.prev", "old");
+    release("app", "new", true);
+    release("app.prev", "old", true);
     installUnit();
 
     const first = rollback();
@@ -188,6 +191,23 @@ function installSocket(): void {
   writeFileSync(socketPath(), "stale socket\n");
 }
 
+describe("service rollback across socket activation", () => {
+  it("refuses, touching nothing, when app.prev predates socket activation", () => {
+    release("app", "new", true);
+    release("app.prev", "old");
+    installUnit();
+
+    const result = rollback();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("predates socket activation");
+    expect(result.output).toContain("npm run service:update");
+    expect(marker("app")).toBe("new");
+    expect(marker("app.prev")).toBe("old");
+    expect(readFileSync(unitPath(), "utf8")).toBe("stale unit\n");
+    expect(recordedCalls()).toEqual([]);
+  });
+});
+
 describe("service units with a socket", () => {
   it("install writes both units on the configured port and starts the socket before the service", () => {
     const result = service(fakeCheckout(), "install");
@@ -206,6 +226,9 @@ describe("service units with a socket", () => {
     expect(socket).toContain("WantedBy=sockets.target");
     expect(socket.filter((line) => line.startsWith("ListenStream="))).toHaveLength(2);
     expect(readFileSync(join(data, "oriel", "app", "server", "dist", "marker"), "utf8")).toBe("built");
+    expect(JSON.parse(readFileSync(join(data, "oriel", "app", RELEASE_INFO), "utf8"))).toEqual({
+      inheritedSockets: true,
+    });
     expect(recordedCalls()).toEqual([
       "--user daemon-reload",
       "--user enable --now oriel.socket",

@@ -14,6 +14,8 @@ const live = join(releases, "app");
 const next = join(releases, "app.next");
 const previous = join(releases, "app.prev");
 const swapping = join(releases, "app.swap");
+// Written into every release this script stages: a release without it binds the port itself.
+const RELEASE_INFO = "release.json";
 
 const RELEASE_FILES = [
   "package.json",
@@ -51,6 +53,7 @@ function stage() {
     cpSync(join(checkout, file), join(next, file));
   }
   for (const folder of BUILD_DIRS) cpSync(join(checkout, folder), join(next, folder), { recursive: true });
+  writeFileSync(join(next, RELEASE_INFO), `${JSON.stringify({ inheritedSockets: true })}\n`);
   run(
     "npm",
     ["ci", "--omit=dev", "--ignore-scripts", "--workspace", "@oriel/server", "--include-workspace-root=false"],
@@ -78,6 +81,14 @@ function writeUnits() {
   writeFileSync(unitPath, unit);
   writeFileSync(socketPath, template(SOCKET).replaceAll("@PORT@", port));
   systemctl("daemon-reload");
+}
+
+function takesInheritedSockets(release) {
+  try {
+    return JSON.parse(readFileSync(join(release, RELEASE_INFO), "utf8")).inheritedSockets === true;
+  } catch {
+    return false;
+  }
 }
 
 function refuse(reason) {
@@ -118,6 +129,13 @@ const actions = {
   rollback() {
     if (!existsSync(unitPath)) refuse(`${UNIT} is not installed (run npm run service:install first)`);
     if (!existsSync(previous)) refuse(`${previous} is missing, so there is nothing to roll back to`);
+    if (!takesInheritedSockets(previous)) {
+      refuse(
+        `${previous} predates socket activation: it would bind the port itself and fail to start while ${SOCKET} ` +
+          "holds it. Run npm run service:update once more; after that, service:rollback goes back to the release " +
+          "live now",
+      );
+    }
     step(`Swapping ${live} and ${previous}`);
     rmSync(swapping, { recursive: true, force: true });
     if (existsSync(live)) renameSync(live, swapping);
