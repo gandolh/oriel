@@ -1,8 +1,10 @@
 ---
 title: Hold the stable service's port with systemd socket activation
 created: 2026-12-07
-status: open
+status: promoted
 ---
+
+Promoted on 2026-12-11 to [brief 11](../briefs/todo/11-socket-activation.md).
 
 While the stable service is down (a restart, `service:update`, a crash) its port is free, and a process that
 binds it is served the signed-in browser's requests: its page runs on Oriel's origin, gets the cookie and reads
