@@ -199,3 +199,7 @@ wiki/access.md.
 `release.json`, which install and update now write): it would bind the port itself and could not start while
 `oriel.socket` holds it. The socket activation test skips on a machine without `systemd-socket-activate`. Still the
 owner's: right after the migrating update rollback refuses; after a second update it works. See wiki/architecture.md.
+
+## [2026-12-11] done | Task 12: dependency install scripts run only when approved
+
+abdb94a. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. root: denied `esbuild`. See [the brief](briefs/done/12-house-style-1-7-0-install-scripts-run-only-when-approved.md).

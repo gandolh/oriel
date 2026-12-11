@@ -43,3 +43,14 @@ The image installs with `npm ci --ignore-scripts`, so it runs no dependency scri
 - [ ] `npm run check` at the root: each passes.
 - [ ] `vendor/house-style/` at 1.7.0.
 - [ ] The outcome names each image's npm version; the controller's image build passes.
+
+## Outcome (2026-12-11)
+
+Built in abdb94a. `vendor/house-style/` is at 1.7.0. Each folder with a lockfile has
+`strict-allow-scripts=true`:
+
+- root: denied `esbuild`
+
+The image is built from `node:24-slim` (npm 11.21.3) with `npm ci --ignore-scripts`; its build stage passes with the change. No lockfile moved.
+
+**Checks run:** `npm ci` in each folder and `npm run check` (exit 0). **Owner steps:** none; the next image build or install picks it up.
