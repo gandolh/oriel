@@ -8,5 +8,6 @@ export default [
     server: "server/src",
     console: ["server/src/server.ts"],
     ignores: ["design/**", "corpus/**"],
+    typed: { allowDefaultProject: ["scripts/*.test.ts"] },
   }),
 ];
