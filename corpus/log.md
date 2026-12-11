@@ -203,3 +203,11 @@ owner's: right after the migrating update rollback refuses; after a second updat
 ## [2026-12-11] done | Task 12: dependency install scripts run only when approved
 
 abdb94a. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. root: denied `esbuild`. See [the brief](briefs/done/12-house-style-1-7-0-install-scripts-run-only-when-approved.md).
+
+## [2026-12-12] verify | Briefs 08-11 tried on this machine
+
+The controller ran the stable service's migrating update and the checks in the test notes: 09 (rollback swaps and
+swaps back), 10 (signed-out refusals, the sign-in screen in Chromium and Firefox) and 11 (the port held through a
+restart) passed and closed. Brief 08 passed in Chromium and Firefox on the test container; which Ctrl keys a real
+Chrome or Edge tab keeps, and the clipboard, stay the owner's. See wiki/open-questions.md.
+
