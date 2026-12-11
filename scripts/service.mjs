@@ -11,6 +11,7 @@ const releases = join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "sh
 const live = join(releases, "app");
 const next = join(releases, "app.next");
 const previous = join(releases, "app.prev");
+const swapping = join(releases, "app.swap");
 
 const RELEASE_FILES = [
   "package.json",
@@ -71,6 +72,11 @@ function writeUnit() {
   systemctl("daemon-reload");
 }
 
+function refuse(reason) {
+  console.error(`Cannot roll back: ${reason}. Nothing was changed.`);
+  process.exit(1);
+}
+
 const actions = {
   install() {
     build();
@@ -92,6 +98,19 @@ const actions = {
     systemctl("status", UNIT, "--no-pager");
     console.log("\nSign in with: npm run link");
   },
+  rollback() {
+    if (!existsSync(unitPath)) refuse(`${UNIT} is not installed (run npm run service:install first)`);
+    if (!existsSync(previous)) refuse(`${previous} is missing, so there is nothing to roll back to`);
+    step(`Swapping ${live} and ${previous}`);
+    rmSync(swapping, { recursive: true, force: true });
+    if (existsSync(live)) renameSync(live, swapping);
+    renameSync(previous, live);
+    if (existsSync(swapping)) renameSync(swapping, previous);
+    writeUnit();
+    step("Restarting the service");
+    systemctl("restart", UNIT);
+    systemctl("status", UNIT, "--no-pager");
+  },
   remove() {
     step("Stopping and disabling the service");
     systemctl("disable", "--now", UNIT);
@@ -101,7 +120,7 @@ const actions = {
     }
     systemctl("daemon-reload");
     step(`Removing the releases in ${releases}`);
-    for (const folder of [live, next, previous]) rmSync(folder, { recursive: true, force: true });
+    for (const folder of [live, next, previous, swapping]) rmSync(folder, { recursive: true, force: true });
   },
 };
 

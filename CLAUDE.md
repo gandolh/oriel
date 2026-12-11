@@ -25,7 +25,8 @@ browser on the same machine. A fork of lexlapax/rweb, being rewritten in TypeScr
   scripts run it before they build, so a release never carries output whose source is gone.
 - `npm run link` (`--dev`, `--test`, `--port N`): prints the one-time sign-in link (it works once, for 5 minutes) after checking who answers; the only command that prints one.
   Set `ORIEL_SECRET_FILE` to a temp file for any server or test you run yourself, never the owner's secret.
-- `npm run service:install`, `service:update`, `service:remove`: the stable systemd user service.
+- `npm run service:install`, `service:update`, `service:rollback`, `service:remove`: the stable systemd user service.
+  `service:rollback` swaps the live release with the one before it (a second one goes forward again).
 - `npm run test:up`, `test:down`: a test build as a Docker container on 127.0.0.1:7691 and [::1]:7691.
 - `npm run house-style:sync`: refreshes `vendor/house-style/`; never edit that copy by hand.
 

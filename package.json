@@ -31,6 +31,7 @@
     "link": "node scripts/link.mjs",
     "service:install": "node scripts/service.mjs install",
     "service:update": "node scripts/service.mjs update",
+    "service:rollback": "node scripts/service.mjs rollback",
     "service:remove": "node scripts/service.mjs remove",
     "test:up": "docker compose up -d --build && echo \"Sign in with: npm run link -- --test\"",
     "test:down": "docker compose down"
