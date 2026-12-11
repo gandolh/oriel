@@ -1,6 +1,6 @@
 ---
 summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (read every 5 s, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The sessions routes, the key mapping, what the browser keeps, the tests and the browser check.
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # The terminal
@@ -73,7 +73,7 @@ from the code for letters, digits and space, else the unshifted key, else 0. `co
 page never sends half a composition. A key other than a modifier scrolls the terminal to the bottom.
 
 **What the browser keeps.** In a Chrome or Edge tab, Ctrl+W, Ctrl+T and Ctrl+N never reach the page
-([decisions.md](decisions.md)); Oriel's own keys will be a Ctrl+B prefix (brief 11). Which other Ctrl keys
+([decisions.md](decisions.md)); Oriel's own keys will be a Ctrl+B prefix (brief 13). Which other Ctrl keys
 reach the terminal in a tab, and whether Ctrl+Shift+C copies or opens the browser's inspector, is the owner's
 check on their machine ([open-questions.md](open-questions.md)).
 

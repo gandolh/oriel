@@ -1,6 +1,6 @@
 ---
 summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, Base UI and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the six settings the server reads (ORIEL_PORT, ORIEL_HOST, ORIEL_CONTAINER, REX_SOCKET, ORIEL_PUBLIC_PORT, ORIEL_SECRET_FILE). Brief 03 added the Rex control client (see rex-client.md); brief 05 the access checks (see access.md); brief 07 (2026-12-09) the viewers feature, a WebSocket per viewed block through @fastify/websocket (see viewers.md); brief 08 (2026-12-09) the sessions routes and the page's session list and terminal on xterm.js 6 (see terminal.md).
-updated: 2026-12-09
+updated: 2026-12-11
 ---
 
 # Architecture
@@ -62,7 +62,7 @@ Oriel is served at `http://oriel.localhost:<port>/`. `npm run link` prints the s
 
 ## Not built yet
 
-The page shell (Rex for Mac's look, tabs, the manifest) is brief 10, split panes brief 11. The page shows one block
+The page shell (Rex for Mac's look, tabs, the manifest) is brief 11, split panes brief 12. The page shows one block
 of one session ([terminal.md](terminal.md)) over the viewer socket ([viewers.md](viewers.md)); the control client
 ([rex-client.md](rex-client.md)), the streams ([streams-and-mirror.md](streams-and-mirror.md)) and the access
 checks ([access.md](access.md)) are built.

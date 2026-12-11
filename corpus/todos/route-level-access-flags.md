@@ -1,7 +1,7 @@
 ---
 title: Mark open routes on the routes instead of in the access gate
 created: 2026-12-07
-status: open
+status: promoted
 ---
 
 The access gate (`server/src/plugins/access.ts`) keeps its own table of the routes that need no sign-in:
@@ -19,3 +19,5 @@ handler carries no config, so unknown paths stay gated. The router's match would
 It was left out of that review's fixes because it reshapes the gate after the last security round. Do it with a
 security check of its own: the access-target and access tests, plus the bypass cases in access.md, must pass
 unchanged.
+
+Promoted on 2026-12-11 to [brief 10](../briefs/todo/10-route-level-access-flags.md).
