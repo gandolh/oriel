@@ -1,7 +1,7 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { KEY_PROTOCOL_PREFIX, VIEWER_PROTOCOL } from "@oriel/shared";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
@@ -12,6 +12,10 @@ import { freePort } from "./testing/listenTestApp.js";
 const repo = join(import.meta.dirname, "..", "..");
 const serverEntry = join(repo, "server", "dist", "server.js");
 const STARTUP_MS = 20_000;
+const ACTIVATOR = "systemd-socket-activate";
+const hasActivator = (process.env["PATH"] ?? "")
+  .split(delimiter)
+  .some((dir) => dir !== "" && existsSync(join(dir, ACTIVATOR)));
 
 interface Activated {
   child: ChildProcess;
@@ -21,27 +25,6 @@ interface Activated {
 
 let folder = "";
 const started: Activated[] = [];
-
-beforeAll(() => {
-  execFileSync(process.execPath, [join(repo, "node_modules", "typescript", "bin", "tsc"), "-b", "server"], {
-    cwd: repo,
-    stdio: "pipe",
-  });
-  folder = mkdtempSync(join(tmpdir(), "oriel-activation-"));
-  writeFileSync(join(folder, "secret"), TEST_SECRET, { mode: 0o600 });
-}, 120_000);
-
-afterEach(async () => {
-  for (const server of started.splice(0)) {
-    if (server.child.exitCode === null && server.child.signalCode === null) server.child.kill("SIGTERM");
-    const stopped = await Promise.race([server.exited.then(() => true), wait(5_000).then(() => false)]);
-    if (!stopped) server.child.kill("SIGKILL");
-  }
-});
-
-afterAll(() => {
-  rmSync(folder, { recursive: true, force: true });
-});
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -116,7 +99,28 @@ function upgrade(host: string, port: number): Promise<string> {
   });
 }
 
-describe("the server under socket activation", () => {
+describe.skipIf(!hasActivator)(`the server under socket activation (skipped without ${ACTIVATOR} on PATH)`, () => {
+  beforeAll(() => {
+    execFileSync(process.execPath, [join(repo, "node_modules", "typescript", "bin", "tsc"), "-b", "server"], {
+      cwd: repo,
+      stdio: "pipe",
+    });
+    folder = mkdtempSync(join(tmpdir(), "oriel-activation-"));
+    writeFileSync(join(folder, "secret"), TEST_SECRET, { mode: 0o600 });
+  }, 120_000);
+
+  afterEach(async () => {
+    for (const server of started.splice(0)) {
+      if (server.child.exitCode === null && server.child.signalCode === null) server.child.kill("SIGTERM");
+      const stopped = await Promise.race([server.exited.then(() => true), wait(5_000).then(() => false)]);
+      if (!stopped) server.child.kill("SIGKILL");
+    }
+  });
+
+  afterAll(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
   it("serves HTTP and WebSocket upgrades on the 127.0.0.1 and [::1] sockets systemd passed in", async () => {
     const port = await freePort();
     const server = await activate([`127.0.0.1:${port}`, `[::1]:${port}`], port);
