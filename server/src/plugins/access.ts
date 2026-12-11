@@ -5,14 +5,19 @@ import { headerValue, type Credentials } from "../lib/credentials.js";
 import { describeAddress, LOOPBACK_HOSTS } from "../lib/loopback.js";
 import { decodedPath, isApiPath } from "../lib/request-path.js";
 
+declare module "fastify" {
+  interface FastifyContextConfig {
+    access?: "open";
+    probe?: true;
+  }
+}
+
 export interface AccessOptions {
   publicPort: number;
   credentials: Credentials;
 }
 
 const PAGE_HOST = "oriel.localhost";
-const HEALTH_PATH = "/api/health";
-const SESSION_PATH = "/api/session";
 
 function readsOnly(method: string): boolean {
   return method === "GET" || method === "HEAD";
@@ -26,12 +31,13 @@ export const accessPlugin = fp<AccessOptions>(
 
     app.addHook("onRequest", async (request, reply) => {
       const { method, headers } = request;
-      const route = request.routeOptions.url;
+      const { url: route, config } = request.routeOptions;
       const isApi = isApiPath(decodedPath(request.url)) || isApiPath(route);
+      const open = config.access === "open";
 
       if (headers.host !== pageHost) {
         if (headers.host !== undefined && loopbackHosts.has(headers.host)) {
-          if (route === HEALTH_PATH && readsOnly(method)) return;
+          if (open && config.probe === true && readsOnly(method)) return;
           if (readsOnly(method) && !isApi) return reply.redirect(`${pageOrigin}${request.url}`, 308);
         }
         throw new ApiError("misdirected", `Open Oriel at ${pageOrigin}/`);
@@ -42,11 +48,7 @@ export const accessPlugin = fp<AccessOptions>(
         throw new ApiError("forbidden", "The Origin header is not Oriel's page");
       }
 
-      if (!isApi) return;
-      const open =
-        (route === SESSION_PATH && (readsOnly(method) || method === "POST")) ||
-        (route === HEALTH_PATH && readsOnly(method));
-      if (open) return;
+      if (!isApi || open) return;
       const key =
         headerValue(headers[KEY_HEADER]) ??
         (upgrading ? credentials.keyFromProtocols(headers["sec-websocket-protocol"]) : undefined);

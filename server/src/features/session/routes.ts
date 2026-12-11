@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
+import type { FastifyContextConfig } from "fastify";
 import { KEY_HEADER, sessionKeySchema, sessionRequestSchema, sessionResponseSchema } from "@oriel/shared";
 import { z } from "zod";
 import { ApiError } from "../../lib/errors.js";
@@ -11,9 +12,14 @@ export interface SessionRoutesOptions {
 }
 
 export const sessionRoutes: FastifyPluginAsyncZod<SessionRoutesOptions> = async (app, { credentials }) => {
+  const open = { access: "open" } satisfies FastifyContextConfig;
   app.post(
     "/api/session",
-    { bodyLimit: MAX_BODY_BYTES, schema: { body: sessionRequestSchema, response: { 200: sessionKeySchema } } },
+    {
+      bodyLimit: MAX_BODY_BYTES,
+      config: open,
+      schema: { body: sessionRequestSchema, response: { 200: sessionKeySchema } },
+    },
     async (request, reply) => {
       if (!credentials.redeemCode(request.body.code)) {
         throw new ApiError("unauthorized", "That sign-in link is not valid");
@@ -23,7 +29,7 @@ export const sessionRoutes: FastifyPluginAsyncZod<SessionRoutesOptions> = async 
     },
   );
 
-  app.get("/api/session", { schema: { response: { 200: sessionResponseSchema } } }, async (request) => ({
+  app.get("/api/session", { config: open, schema: { response: { 200: sessionResponseSchema } } }, async (request) => ({
     signedIn: credentials.signedIn(request.headers.cookie, headerValue(request.headers[KEY_HEADER])),
   }));
 
