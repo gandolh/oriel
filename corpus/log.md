@@ -218,3 +218,7 @@ Chrome or Edge tab keeps, and the clipboard, stay the owner's. See wiki/open-que
 ## [2026-12-12] todo | Task 16 filed: security updates: Node 24.24.0 and the dev tools
 
 The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. `npm audit` reports 11 findings here. [Task 16](briefs/todo/16-security-updates-node-24-24-0-and-the-dev-tools.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here. The planned briefs in [status.md](wiki/status.md) move down one: the page shell is 17.
+
+## [2026-12-12] todo | Task 17 filed: Node 26.15.0 and npm 11.21.3
+
+The owner asked to move every repo to Node 26, and npm with it. [Task 17](briefs/todo/17-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 16. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. In a trial run in a container, 12 web tests failed over Node's own `localStorage`; the brief has the cure. No code or version changed here.

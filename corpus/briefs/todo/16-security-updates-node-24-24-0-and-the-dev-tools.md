@@ -22,7 +22,7 @@ In the running server: `glob` and `minimatch` under the static files plugin, whi
 |---|---|---|
 | root | 11 (2 critical, 9 moderate) | 0 |
 
-The After column was tested on a copy of each lockfile only. No install, test or image build has run with the new versions yet; that is this brief's job.
+The After column was tested on a copy of each lockfile. On 2026-12-12 that lockfile also went through an install, the typecheck, the tests and a build in a container on Node 26.15.0; Task 17 has the result. No lint, no image build and no run on Node 24 yet; that is this brief's job.
 
 | Package | Now | To | Where | Why |
 |---|---|---|---|---|
@@ -40,6 +40,7 @@ These follow inside the ranges the lockfile already allows: `glob` 14.0.9, `mini
 All settled. None is open.
 
 - **The image names an exact Node version** from now on, as the other repos do. `node:24-slim` takes whatever the build machine has cached.
+- **Node 26 comes next, in Task 17.** 24.24.0 is the safe stop on the way, and the fallback. Built in one run, the two need one image build, after Task 17.
 - **If one new version breaks something a small change can't fix, leave that one at its old version**, finish the rest, and say so in the outcome and in a todo. Nothing here is worth a rewrite.
 - **Never `npm audit fix --force`.** What it offers here are downgrades.
 
@@ -47,7 +48,7 @@ All settled. None is open.
 
 1. House-style first, as its own commit: `npm run house-style:sync -- house-style-v1.9.0`, then `eslint` 10.17.0 and `typescript-eslint` 8.75.0 in the `package.json` beside it. Fix what the newer lint finds without lowering a rule.
 2. Set the versions above. Then `npm install --ignore-scripts`, and `npm update --ignore-scripts minimatch glob`, because a plain install keeps the old copies the lockfile already holds. Then `npm audit fix --ignore-scripts`.
-3. In the outcome, name the owner step: install Node 24.24.0 on the machine, switch to it, and run `npm run service:install`. The unit file holds the path of the Node that installed it, so the service stays on the old one until then.
+3. In the outcome, name the owner step: the stable service runs on the machine's own Node, not on the image's. vps-deploy's Task 66 moves the machine to Node 26.15.0, and `npm run service:update` then points the service's unit at it. Until then the service stays on 24.22.1.
 4. The image, as its own commit: the new Node in the files named above. Then `grep -rn '24\.22\.1\|bookworm' --include='*.md' docs corpus/wiki README.md`: change the lines that say what runs today, and leave the dated ones.
 5. Run `npm run check` at the root.
 6. Don't build the image: the controller does that after the hand-back.
