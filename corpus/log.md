@@ -233,3 +233,18 @@ it and follow the stream with no redraw; it runs before 13 and 14, which harden 
 [Task 19](briefs/todo/19-spike-kitty-images-and-what-rex-tells-programs.md) checks what Rex tells programs (Kitty
 images above all) and what Oriel's xterm.js drops. The browser keeps xterm.js until those answer. decisions.md is
 unchanged. The planned page shell is now 20.
+
+## [2026-12-12] todo | Tasks 20 to 23 filed: session status, avatar art, a message box, avatars
+
+The owner asked for small pixel avatars, one per Rex session, that walk along the bottom of the page, show what the
+session's program is doing, open the session on a click and can be dragged; then for a message box under the terminal
+to type commands or messages in, which the avatars treat as their floor. Compared against a terminal program in a Rex
+pane (leaf's way) and Rex's Lua, only the page can drag, hover, open and walk across panes: Rex's Lua has no way to
+draw, as its `rex` table, read through `rex config check`, shows. Claude Code 2.1.337 reports its status with OSC 7501,
+and the server already receives every block event, so
+[20](briefs/todo/20-session-status-reaches-the-page.md) keeps status on the server and pushes it to the page;
+[21](briefs/todo/21-avatar-art-three-pixel-characters-and-their-marks.md) draws three original characters with an owner
+look stop; [22](briefs/todo/22-a-message-box-under-the-terminal.md) is the box; and
+[23](briefs/todo/23-avatars-on-the-message-box.md) the avatars, on a strip between the terminal and the box (the owner's
+pick). The planned page shell is now 24, and the status brief shows what 20 feeds.
+

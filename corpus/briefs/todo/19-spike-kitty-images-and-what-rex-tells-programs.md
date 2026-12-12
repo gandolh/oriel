@@ -10,7 +10,7 @@
 
 Oriel's page draws terminals with xterm.js, which has no Kitty graphics and no OSC 133 prompt marks. Rex is built on Ghostty and answers the programs in its sessions itself. If Rex tells a program it can show pictures, the program sends them, and Oriel draws nothing in their place. leaf, a terminal reader for PDFs, Markdown and diffs that hooks into Rex's command palette, says its custom fonts work "when the terminal supports direct Kitty graphics, including Rex and Ghostty".
 
-[open-questions.md](../../wiki/open-questions.md) lists the wider question as unchecked: what Rex answers a program that asks, and what a shell or editor in Rex prints that xterm.js drops. This spike answers it with probes in a test session. If programs do send pictures Oriel loses, showing them needs libghostty in the browser as well, which would be a later spike. The page shell (planned brief 20) also needs these answers.
+[open-questions.md](../../wiki/open-questions.md) lists the wider question as unchecked: what Rex answers a program that asks, and what a shell or editor in Rex prints that xterm.js drops. This spike answers it with probes in a test session. If programs do send pictures Oriel loses, showing them needs libghostty in the browser as well, which would be a later spike. The planned page shell brief also needs these answers.
 
 ## What is known (checked 2026-12-12)
 

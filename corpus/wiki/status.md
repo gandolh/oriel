@@ -1,5 +1,5 @@
 ---
-summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening since 2026-12-12, splits, management, status, themes, README), what that grill settled for them, and which are written; no decision waits on the owner, and two checks of brief 08 wait for the owner's machine.
+summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) since 2026-12-12, splits, management, status, themes, README), what that grill settled for them, and which are written; no decision waits on the owner, and two checks of brief 08 wait for the owner's machine.
 updated: 2026-12-12
 ---
 
@@ -7,8 +7,8 @@ updated: 2026-12-12
 
 Briefs 01-11 are done (09, 10 and 11 built out of turn: `service:rollback`, the open routes marked on the routes,
 and socket activation for the stable service, which waits for the owner's test after a `service:update`), and so is
-12 (house-style 1.7.0). 13 to 19 are written, and the two spikes, 18 and 19, run before 13; the page shell, 20, comes
-after them and is not written yet. Nothing blocks it; two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
+12 (house-style 1.7.0). 13 to 23 are written: the two spikes, 18 and 19, run before 13, and 20 to 23 bring the avatars;
+the page shell, 24, comes after them and is not written yet. Nothing blocks it; two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
 
@@ -70,12 +70,16 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 17 | Node 26.15.0 and npm 11.21.3, in the image and locally | written (todo, 2026-12-12) |
 | 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | written (todo, 2026-12-12); runs before 13 |
 | 19 | Spike: Kitty images, and what Rex tells programs | written (todo, 2026-12-12); after 18 |
-| 20 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
-| 21 | Split panes: a window's layout drawn live, focus, borders | later |
-| 22 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |
-| 23 | Status: working / waiting / done on sessions and tabs | later |
-| 24 | Themes: Rex's colours, theme picker, tab position | later |
-| 25 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
+| 20 | Session status reaches the page: Rex's program status and titles kept on the server, pushed over an events socket | written (todo, 2026-12-12); after 13 |
+| 21 | Avatar art: three pixel characters and their marks (owner look stop) | written (todo, 2026-12-12) |
+| 22 | A message box under the terminal | written (todo, 2026-12-12); after 15 |
+| 23 | Avatars on the message box | written (todo, 2026-12-12); after 20, 21, 22 |
+| 24 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
+| 25 | Split panes: a window's layout drawn live, focus, borders | later |
+| 26 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |
+| 27 | Status shown: working / waiting / done in the sidebar, the tab's title and its icon, from 20's feed | later |
+| 28 | Themes: Rex's colours, theme picker, tab position | later |
+| 29 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
 
 Reordered on 2026-12-06: the Rex client is split in two; Access comes before anything that puts Rex
 behind a route the browser reaches, since every `service:update` puts the stable service on 7690 in
@@ -90,6 +94,9 @@ House-style 1.7.0 took 12, and on 2026-12-12 three todos became 13 to 15 and the
 dependency audit took 16 and Node 26 took 17, so the page shell is now 18 and the ones after it follow.
 Later on 2026-12-12 two spikes took 18 and 19: Ghostty now ships a prebuilt `ghostty-vt.wasm`, which may let the
 mirror decode Rex's own snapshot, so 18 runs before 13 and 14 and says whether they stand. The page shell is now 20.
+The same evening the owner asked for pixel avatars, one per session, walking on a message box under the terminal:
+20 to 23 are the status feed, the art, the box and the avatars, and the page shell is now 24. Other pages name the
+planned briefs by name, not number, since the numbers keep moving.
 
 ## Settled for the coming briefs (grill, 2026-12-09)
 
@@ -98,11 +105,12 @@ mirror decode Rex's own snapshot, so 18 runs before 13 and 14 and says whether t
   for opening or looking ([viewers.md](viewers.md)). Copy and paste follow Windows Terminal, and the page asks
   before a tab with live terminals closes ([decisions.md](decisions.md)). It records which Ctrl keys the
   browser keeps, checked on the owner's machine.
-- **20, the page shell.** Matches Rex for Mac's look from its screenshots, then one design-critique pass for
-  the browser and dark mode; no design competition. The manifest and icons stay here: the owner uses a tab.
-- **22, management.** Oriel's own keys are a Ctrl+B prefix declared as its layer in Rex's keymap
+- **24, the page shell.** Matches Rex for Mac's look from its screenshots, then one design-critique pass for
+  the browser and dark mode; no design competition. The manifest and icons stay here: the owner uses a tab. It keeps
+  the message box (22) and the avatars' strip between it and the terminal (23).
+- **26, management.** Oriel's own keys are a Ctrl+B prefix declared as its layer in Rex's keymap
   ([decisions.md](decisions.md)).
-- **23, status.** From Rex's program status (`idle`, `working`, `done`, `blocked`, `error`); a session shows its
+- **27, status.** From brief 20's feed of Rex's program status (`idle`, `working`, `done`, `blocked`, `error`); a session shows its
   most urgent block (blocked, error, working, done), until a program reports another state. Shown in the
   sidebar, as a count in the tab's title and a dot on its icon; no desktop notifications.
 
