@@ -62,7 +62,7 @@ Oriel is served at `http://oriel.localhost:<port>/`. `npm run link` prints the s
 
 ## Not built yet
 
-The page shell (Rex for Mac's look, tabs, the manifest) is brief 12, split panes brief 13. The page shows one block
+The page shell (Rex for Mac's look, tabs, the manifest) is brief 17, split panes brief 18. The page shows one block
 of one session ([terminal.md](terminal.md)) over the viewer socket ([viewers.md](viewers.md)); the control client
 ([rex-client.md](rex-client.md)), the streams ([streams-and-mirror.md](streams-and-mirror.md)) and the access
 checks ([access.md](access.md)) are built.

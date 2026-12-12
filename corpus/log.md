@@ -214,3 +214,7 @@ Chrome or Edge tab keeps, and the clipboard, stay the owner's. See wiki/open-que
 ## [2026-12-12] todo | Tasks 13 to 15 filed from the three open todos
 
 [13](briefs/todo/13-the-mirror-has-one-way-to-fail.md), [14](briefs/todo/14-a-large-terminal-does-not-stall-the-others.md), [15](briefs/todo/15-the-mouse-and-the-wheel-in-the-terminal.md): the mirror's one way to fail, the snapshot bounded by cells, and the mouse and the wheel. Rex's `rex api describe block.event` names the two events and refuses a wrong payload, so the mouse brief starts with a probe in a test session and has a fallback. The planned briefs move down: the page shell is 16.
+
+## [2026-12-12] todo | Task 16 filed: security updates: Node 24.24.0 and the dev tools
+
+The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. `npm audit` reports 11 findings here. [Task 16](briefs/todo/16-security-updates-node-24-24-0-and-the-dev-tools.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here. The planned briefs in [status.md](wiki/status.md) move down one: the page shell is 17.

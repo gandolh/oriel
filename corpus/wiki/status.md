@@ -7,7 +7,7 @@ updated: 2026-12-11
 
 Briefs 01-11 are done (09, 10 and 11 built out of turn: `service:rollback`, the open routes marked on the routes,
 and socket activation for the stable service, which waits for the owner's test after a `service:update`), and so is
-12 (house-style 1.7.0). 13 to 15 are written; the page shell, 16, comes after them and is not written yet. Nothing
+12 (house-style 1.7.0). 13 to 16 are written; the page shell, 17, comes after them and is not written yet. Nothing
 blocks it; two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
@@ -66,12 +66,13 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 13 | The mirror: one fault boundary, one overflow rule, retries for the state reads | written (todo, 2026-12-12) |
 | 14 | A large terminal doesn't stall the others: the snapshot bounded by cells | written (todo, 2026-12-12) |
 | 15 | The mouse and the wheel in the terminal | written (todo, 2026-12-12) |
-| 16 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
-| 17 | Split panes: a window's layout drawn live, focus, borders | later |
-| 18 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |
-| 19 | Status: working / waiting / done on sessions and tabs | later |
-| 20 | Themes: Rex's colours, theme picker, tab position | later |
-| 21 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
+| 16 | Security updates: Node 24.24.0 and the dev tools | written (todo, 2026-12-12) |
+| 17 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
+| 18 | Split panes: a window's layout drawn live, focus, borders | later |
+| 19 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |
+| 20 | Status: working / waiting / done on sessions and tabs | later |
+| 21 | Themes: Rex's colours, theme picker, tab position | later |
+| 22 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
 
 Reordered on 2026-12-06: the Rex client is split in two; Access comes before anything that puts Rex
 behind a route the browser reaches, since every `service:update` puts the stable service on 7690 in
@@ -82,8 +83,8 @@ before the page shell (now 09), so Oriel is usable sooner and the shell is desig
 On 2026-12-11 `service:rollback` took 09 out of turn, and the planned briefs moved down one again.
 Later that day the route flags todo took 10, and they moved down one more.
 The socket activation todo then took 11, and they moved down one again.
-House-style 1.7.0 took 12, and on 2026-12-12 three todos became 13 to 15, so the page shell is now 16 and the
-ones after it follow.
+House-style 1.7.0 took 12, and on 2026-12-12 three todos became 13 to 15 and the
+dependency audit took 16, so the page shell is now 17 and the ones after it follow.
 
 ## Settled for the coming briefs (grill, 2026-12-09)
 
@@ -92,11 +93,11 @@ ones after it follow.
   for opening or looking ([viewers.md](viewers.md)). Copy and paste follow Windows Terminal, and the page asks
   before a tab with live terminals closes ([decisions.md](decisions.md)). It records which Ctrl keys the
   browser keeps, checked on the owner's machine.
-- **16, the page shell.** Matches Rex for Mac's look from its screenshots, then one design-critique pass for
+- **17, the page shell.** Matches Rex for Mac's look from its screenshots, then one design-critique pass for
   the browser and dark mode; no design competition. The manifest and icons stay here: the owner uses a tab.
-- **18, management.** Oriel's own keys are a Ctrl+B prefix declared as its layer in Rex's keymap
+- **19, management.** Oriel's own keys are a Ctrl+B prefix declared as its layer in Rex's keymap
   ([decisions.md](decisions.md)).
-- **19, status.** From Rex's program status (`idle`, `working`, `done`, `blocked`, `error`); a session shows its
+- **20, status.** From Rex's program status (`idle`, `working`, `done`, `blocked`, `error`); a session shows its
   most urgent block (blocked, error, working, done), until a program reports another state. Shown in the
   sidebar, as a count in the tab's title and a dot on its icon; no desktop notifications.
 

@@ -73,7 +73,7 @@ from the code for letters, digits and space, else the unshifted key, else 0. `co
 page never sends half a composition. A key other than a modifier scrolls the terminal to the bottom.
 
 **What the browser keeps.** In a Chrome or Edge tab, Ctrl+W, Ctrl+T and Ctrl+N never reach the page
-([decisions.md](decisions.md)); Oriel's own keys will be a Ctrl+B prefix (brief 18). Which other Ctrl keys
+([decisions.md](decisions.md)); Oriel's own keys will be a Ctrl+B prefix (brief 19). Which other Ctrl keys
 reach the terminal in a tab, and whether Ctrl+Shift+C copies or opens the browser's inspector, is the owner's
 check on their machine ([open-questions.md](open-questions.md)).
 
