@@ -248,3 +248,7 @@ look stop; [22](briefs/todo/22-a-message-box-under-the-terminal.md) is the box; 
 [23](briefs/todo/23-avatars-on-the-message-box.md) the avatars, on a strip between the terminal and the box (the owner's
 pick). The planned page shell is now 24, and the status brief shows what 20 feeds.
 
+
+## [2026-12-12] todo | Task 24 filed: ui-sdk in place of Base UI, with the agent bridge
+
+The owner asked to try Vercel's ui-sdk in three apps, Oriel, Lectern and Orangery, to learn whether it helps before anything changes elsewhere, and to include its agent bridge in all three. [Task 24](briefs/todo/24-ui-sdk-in-place-of-base-ui-with-the-agent-bridge.md) moves the wrappers to `0.1.0-beta.25` after Task 22, so the message box moves too and the page shell is built on ui-sdk. An agent may open and make sessions, never close anything or type into a terminal; the message box is hidden from it. Tried first in a copy: the web tests pass once `TextField` uses ui-sdk's `Input`, and the bridge runs in jsdom. The page shell is now 25. No code changed here.
