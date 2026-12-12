@@ -1,8 +1,10 @@
 ---
 title: The mouse and the wheel in the page's terminal
 created: 2026-12-09
-status: open
+status: promoted
 ---
+
+**Promoted on 2026-12-12 to [brief 15](../briefs/todo/15-the-mouse-and-the-wheel-in-the-terminal.md).**
 
 Brief 08 left the mouse out. Rex's `block.event` takes `mouse` and `wheel` events, but neither Rex's document
 (`/llms.txt`) nor `/api/help` describes their payloads, so the page sends none: a program that turns on mouse

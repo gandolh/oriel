@@ -211,3 +211,6 @@ swaps back), 10 (signed-out refusals, the sign-in screen in Chromium and Firefox
 restart) passed and closed. Brief 08 passed in Chromium and Firefox on the test container; which Ctrl keys a real
 Chrome or Edge tab keeps, and the clipboard, stay the owner's. See wiki/open-questions.md.
 
+## [2026-12-12] todo | Tasks 13 to 15 filed from the three open todos
+
+[13](briefs/todo/13-the-mirror-has-one-way-to-fail.md), [14](briefs/todo/14-a-large-terminal-does-not-stall-the-others.md), [15](briefs/todo/15-the-mouse-and-the-wheel-in-the-terminal.md): the mirror's one way to fail, the snapshot bounded by cells, and the mouse and the wheel. Rex's `rex api describe block.event` names the two events and refuses a wrong payload, so the mouse brief starts with a probe in a test session and has a fallback. The planned briefs move down: the page shell is 16.
