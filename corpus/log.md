@@ -222,3 +222,14 @@ The owner asked for an audit of every dependency, not only npm's, with upgrades 
 ## [2026-12-12] todo | Task 17 filed: Node 26.15.0 and npm 11.21.3
 
 The owner asked to move every repo to Node 26, and npm with it. [Task 17](briefs/todo/17-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 16. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. In a trial run in a container, 12 web tests failed over Node's own `localStorage`; the brief has the cure. No code or version changed here.
+
+## [2026-12-12] todo | Tasks 18 and 19 filed: two libghostty spikes
+
+The owner asked whether libghostty could improve Oriel. Ghostty now ships a prebuilt `ghostty-vt.wasm`: the file
+fetched on 2026-12-12 has no imports, compiles in Node 24 and exports the snapshot decoder, the formatter, Kitty
+graphics and a render state. That answers the "needs Zig to build" half of the decision against decoding Rex's
+snapshot, so [Task 18](briefs/todo/18-spike-libghostty-vt-for-the-mirror.md) measures whether the mirror can decode
+it and follow the stream with no redraw; it runs before 13 and 14, which harden the xterm mirror.
+[Task 19](briefs/todo/19-spike-kitty-images-and-what-rex-tells-programs.md) checks what Rex tells programs (Kitty
+images above all) and what Oriel's xterm.js drops. The browser keeps xterm.js until those answer. decisions.md is
+unchanged. The planned page shell is now 20.

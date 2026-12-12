@@ -1,6 +1,6 @@
 # Task 13: The mirror has one way to fail
 
-**Depends on:** nothing. Runs before [14](14-a-large-terminal-does-not-stall-the-others.md), which changes the same file.
+**Depends on:** [18](18-spike-libghostty-vt-for-the-mirror.md), a spike whose verdict says whether this brief stands, needs rewriting or is superseded: read its outcome first. Runs before [14](14-a-large-terminal-does-not-stall-the-others.md), which changes the same file.
 
 **Builder:** Opus: errors here stop the server or leave a wrong screen.
 
