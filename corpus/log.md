@@ -217,7 +217,7 @@ Chrome or Edge tab keeps, and the clipboard, stay the owner's. See wiki/open-que
 
 ## [2026-12-12] todo | Task 16 filed: security updates: Node 24.24.0 and the dev tools
 
-The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. `npm audit` reports 11 findings here. [Task 16](briefs/todo/16-security-updates-node-24-24-0-and-the-dev-tools.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here. The planned briefs in [status.md](wiki/status.md) move down one: the page shell is 17.
+The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. `npm audit` reports 11 findings here. [Task 16](briefs/done/16-security-updates-node-24-24-0-and-the-dev-tools.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here. The planned briefs in [status.md](wiki/status.md) move down one: the page shell is 17.
 
 ## [2026-12-12] todo | Task 17 filed: Node 26.15.0 and npm 11.21.3
 
@@ -252,3 +252,7 @@ pick). The planned page shell is now 24, and the status brief shows what 20 feed
 ## [2026-12-12] todo | Task 24 filed: ui-sdk in place of Base UI, with the agent bridge
 
 The owner asked to try Vercel's ui-sdk in three apps, Oriel, Lectern and Orangery, to learn whether it helps before anything changes elsewhere, and to include its agent bridge in all three. [Task 24](briefs/todo/24-ui-sdk-in-place-of-base-ui-with-the-agent-bridge.md) moves the wrappers to `0.1.0-beta.25` after Task 22, so the message box moves too and the page shell is built on ui-sdk. An agent may open and make sessions, never close anything or type into a terminal; the message box is hidden from it. Tried first in a copy: the web tests pass once `TextField` uses ui-sdk's `Input`, and the bridge runs in jsdom. The page shell is now 25. No code changed here.
+
+## [2026-12-14] done | Task 16: security updates, Node 24.24.0 and the dev tools
+
+`npm audit` went from 11 findings (2 critical) to 0: `concurrently` 10.1.0, `@fastify/static` 10.1.10 with `glob` 14 and `minimatch` 11, `eslint` 10.17.0 and `typescript-eslint` 8.75.0 on house-style 1.9.0. The `Dockerfile` names `node:24.24.0-slim`. The full check passes (51 files, 432 tests). The image build is the controller's step. [Task 16](briefs/done/16-security-updates-node-24-24-0-and-the-dev-tools.md).

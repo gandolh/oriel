@@ -72,3 +72,17 @@ All settled. None is open.
 - The Docker test build serves the page and lists sessions from a Rex started for the test. Never print the stable service's secret.
 - The controller's image build passes, its container answers its health check, and `node --version` in it says v24.24.0.
 - `bash corpus/lint.sh` is clean.
+
+## Outcome (2026-12-14)
+
+Built in c8102aa (house-style 1.9.0, `eslint` 10.17.0, `typescript-eslint` 8.75.0; the lint found nothing to fix), 3a291c1
+(`concurrently` 10.1.0, `@fastify/static` 10.1.10, `glob` 14.0.9 and `minimatch` 11.0.12 by `npm update`) and f559abc
+(`Dockerfile` on `node:24.24.0-slim`, and the version in `architecture.md`). No source file changed.
+
+- `npm audit`: 0 (was 11) in the root lockfile. `npm audit fix` changed nothing further. `npm ci` passes with install
+  scripts blocked.
+- `npm run check`: exit 0, 51 test files and 432 tests (Task 17 compares to this count).
+
+**Checks skipped:** the image build, its health check, `node --version` in it, and the Docker test build serving the page
+and listing sessions: the controller's step. **Owner steps:** `npm run service:update` after the machine's Node has moved
+(vps-deploy Task 66); the stable service stays on 24.22.1 until then.
