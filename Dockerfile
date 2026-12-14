@@ -1,4 +1,4 @@
-FROM node:24-slim AS build
+FROM node:24.24.0-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc tsconfig.base.json tsconfig.json ./
 COPY vendor/house-style/tsconfig.base.json vendor/house-style/tsconfig.base.json
@@ -11,7 +11,7 @@ COPY server server
 COPY web web
 RUN npm run build
 
-FROM node:24-slim
+FROM node:24.24.0-slim
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 COPY shared/package.json shared/
