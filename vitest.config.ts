@@ -7,6 +7,7 @@ export default defineConfig({
     include: ["*/src/**/*.test.{ts,tsx}", "scripts/*.test.ts"],
     exclude: ["**/*.rex.test.ts", "**/node_modules/**"],
     pool: "forks",
+    execArgv: ["--no-experimental-webstorage"],
     css: { include: [/\.css\?inline$/] },
   },
 });
