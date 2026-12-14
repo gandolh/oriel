@@ -77,3 +77,20 @@ All settled. None is open.
 - The controller's image build passes, the container answers its health check, and `node --version` in it says v26.15.0.
 - The outcome names the owner step: `npm run service:update` after the machine's Node has moved.
 - `bash corpus/lint.sh` is clean.
+
+## Outcome (2026-12-14)
+
+Built in 1daf3e9 and c585ce0. `.nvmrc` says 26.15.0; `nvm exec npm --version` at the root runs Node v26.15.0 with npm
+11.21.3. The `Dockerfile` names `node:26.15.0-slim` in both stages; `engines` is `node >=26` and `npm >=11.21.3`;
+`@types/node` is 26.6.12; `execArgv: ["--no-experimental-webstorage"]` is under `test` in the root `vitest.config.ts`
+(the one config that runs the web tests). No source file or test changed.
+
+- `npm install --ignore-scripts` and `npm ci` on 26.15.0: exit 0, audit 0. The lockfile moved only for `@types/node` and
+  `engines`.
+- `npm run check` on 26.15.0: exit 0, 51 test files and 432 tests, the same count as Task 16.
+- The README and `docs/` name no Node version. `architecture.md` now says Node 26 and the image's 26.15.0. The spike pages
+  and older briefs keep their dated Node 24 lines.
+
+**Checks skipped:** the image build, its health check and `node --version` in it: the controller's step. **Owner steps:**
+`npm run service:update` after the machine's Node has moved (vps-deploy Task 66); the stable service keeps running on the
+old Node until then.

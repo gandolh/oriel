@@ -221,7 +221,7 @@ The owner asked for an audit of every dependency, not only npm's, with upgrades 
 
 ## [2026-12-12] todo | Task 17 filed: Node 26.15.0 and npm 11.21.3
 
-The owner asked to move every repo to Node 26, and npm with it. [Task 17](briefs/todo/17-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 16. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. In a trial run in a container, 12 web tests failed over Node's own `localStorage`; the brief has the cure. No code or version changed here.
+The owner asked to move every repo to Node 26, and npm with it. [Task 17](briefs/done/17-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) has the files and the versions; it comes after Task 16. npm 11.21.3 comes with Node 26, and npm 12 waits for Node 27. In a trial run in a container, 12 web tests failed over Node's own `localStorage`; the brief has the cure. No code or version changed here.
 
 ## [2026-12-12] todo | Tasks 18 and 19 filed: two libghostty spikes
 
@@ -256,3 +256,7 @@ The owner asked to try Vercel's ui-sdk in three apps, Oriel, Lectern and Oranger
 ## [2026-12-14] done | Task 16: security updates, Node 24.24.0 and the dev tools
 
 `npm audit` went from 11 findings (2 critical) to 0: `concurrently` 10.1.0, `@fastify/static` 10.1.10 with `glob` 14 and `minimatch` 11, `eslint` 10.17.0 and `typescript-eslint` 8.75.0 on house-style 1.9.0. The `Dockerfile` names `node:24.24.0-slim`. The full check passes (51 files, 432 tests). The image build is the controller's step. [Task 16](briefs/done/16-security-updates-node-24-24-0-and-the-dev-tools.md).
+
+## [2026-12-14] done | Task 17: Node 26.15.0 and npm 11.21.3
+
+`.nvmrc`, the `Dockerfile` (`node:26.15.0-slim`), `engines` and `@types/node` 26.6.12 move to Node 26; Vitest turns Node's own `localStorage` off so the web tests see the test environment's. The full check passes on 26.15.0 with the same 432 tests. The image build is the controller's step; the stable service moves with `npm run service:update` after the machine's Node does. [Task 17](briefs/done/17-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md).

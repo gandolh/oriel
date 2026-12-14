@@ -67,7 +67,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 14 | A large terminal doesn't stall the others: the snapshot bounded by cells | written (todo, 2026-12-12) |
 | 15 | The mouse and the wheel in the terminal | written (todo, 2026-12-12) |
 | 16 | Security updates: Node 24.24.0 and the dev tools | done |
-| 17 | Node 26.15.0 and npm 11.21.3, in the image and locally | written (todo, 2026-12-12) |
+| 17 | Node 26.15.0 and npm 11.21.3, in the image and locally | done |
 | 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | written (todo, 2026-12-12); runs before 13 |
 | 19 | Spike: Kitty images, and what Rex tells programs | written (todo, 2026-12-12); after 18 |
 | 20 | Session status reaches the page: Rex's program status and titles kept on the server, pushed over an events socket | written (todo, 2026-12-12); after 13 |
