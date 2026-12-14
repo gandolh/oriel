@@ -11,7 +11,7 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
-    "@fastify/static": "10.1.5",
+    "@fastify/static": "10.1.10",
     "@fastify/swagger": "9.9.3",
     "@fastify/type-provider-zod": "1.0.3",
     "@fastify/websocket": "11.3.8",
