@@ -228,7 +228,7 @@ The owner asked to move every repo to Node 26, and npm with it. [Task 17](briefs
 The owner asked whether libghostty could improve Oriel. Ghostty now ships a prebuilt `ghostty-vt.wasm`: the file
 fetched on 2026-12-12 has no imports, compiles in Node 24 and exports the snapshot decoder, the formatter, Kitty
 graphics and a render state. That answers the "needs Zig to build" half of the decision against decoding Rex's
-snapshot, so [Task 18](briefs/todo/18-spike-libghostty-vt-for-the-mirror.md) measures whether the mirror can decode
+snapshot, so [Task 18](briefs/done/18-spike-libghostty-vt-for-the-mirror.md) measures whether the mirror can decode
 it and follow the stream with no redraw; it runs before 13 and 14, which harden the xterm mirror.
 [Task 19](briefs/todo/19-spike-kitty-images-and-what-rex-tells-programs.md) checks what Rex tells programs (Kitty
 images above all) and what Oriel's xterm.js drops. The browser keeps xterm.js until those answer. decisions.md is
@@ -269,3 +269,7 @@ The owner picked walker c2, hopper c1 and flyer c3 at the look stop (2026-12-15)
 ## [2026-12-16] done | Task 15: the mouse and the wheel in the terminal
 
 A probe in an `oriel-test-` session found Rex's `mouse` and `wheel` payloads (candidate field names tried one at a time against a program printing what it reads), so the page sends events and the fallback wasn't needed; `rex-api.md` has the shapes and what Rex refuses or ignores. The viewer protocol gains `mouse` and `wheel`, sent as `block.event` through the typing queue; the page gives clicks, drags and notches to a program that asks for the mouse, three arrow keys a notch to a full-screen program that doesn't, and leaves Shift, the prompt and Ctrl+wheel to the page and the browser. The live test's cleanup now destroys its session before the app closes the Rex connection. `npm run check` passes (53 files, 461 tests; 52 and 438 before), `npm run test:rex` passes, and `corpus/verify/15-mouse/browser-check.mjs` passed 10 of 10 in Chromium against the real Rex. [Task 15](briefs/done/15-the-mouse-and-the-wheel-in-the-terminal.md).
+
+## [2026-12-16] done | Task 18: spike, libghostty-vt for the mirror
+
+Ghostty's prebuilt `ghostty-vt.wasm` (`tip`, commit `5d1dc62`; no tagged release ships it), bound by hand in TypeScript, decoded Rex 1.0.1's snapshot with no row differing from `format` text (a shell, `vi` with the main screen behind it, a 96,000-row history, 250x60, 1000x1000) and followed the stream with no redraw and no row differing (20 steady runs, 20 floods of `seq 1 3000000`, `vi`, live resizes). Its VT formatter gives xterm.js the same screen, history, cursor, alternate screen and modes; it costs less than xterm in every measured case but one, bounds every hostile count itself, and refused 1,551 damaged snapshots cleanly. Verdict: replace the xterm mirror with libghostty, one instance per block, the wasm vendored and pinned by hash; brief 13 needs rewriting (its retries half stands) and 14 is superseded. `decisions.md` is unchanged until the owner decides. `npm run check` passes (53 files, 461 tests). [Task 18](briefs/done/18-spike-libghostty-vt-for-the-mirror.md), [spike-libghostty-mirror.md](wiki/spike-libghostty-mirror.md).

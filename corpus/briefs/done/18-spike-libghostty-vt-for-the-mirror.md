@@ -1,6 +1,6 @@
 # Task 18: Spike: libghostty-vt for the mirror
 
-**Depends on:** nothing. Runs before [13](13-the-mirror-has-one-way-to-fail.md) and [14](14-a-large-terminal-does-not-stall-the-others.md): its verdict says whether they stand as written.
+**Depends on:** nothing. Runs before [13](../todo/13-the-mirror-has-one-way-to-fail.md) and [14](../todo/14-a-large-terminal-does-not-stall-the-others.md): its verdict says whether they stand as written.
 
 **Builder:** Opus: a wasm binding written by hand, and a verdict that may reopen a decision.
 
@@ -72,3 +72,28 @@ All settled. None is open.
 ## Owner steps
 
 None.
+
+## Outcome (2026-12-16)
+
+Verdict: replace the xterm mirror with libghostty, one wasm instance per block, the wasm vendored and pinned by its
+sha256, the vt redraw kept only as a fallback seed for a snapshot that doesn't decode. Brief 13 needs rewriting (its
+mirror half is superseded, its retries for the session reads stand); brief 14 is superseded (libghostty meets its
+targets without the cut by cells; its `too_large` rule moves into the replacement). `decisions.md` is unchanged until
+the owner decides. Everything is in [spike-libghostty-mirror.md](../../wiki/spike-libghostty-mirror.md).
+
+- **The wasm:** no tagged release ships it, so `tip`: commit `5d1dc62`, 1.1.1-dev+5d1dc62, sha256 `baf1c9f6…`, built
+  ReleaseFast without Kitty graphics. `tip` is replaced in place (the file of 2026-12-12 had another hash).
+- **Decode (step 2):** zero rows differing from `format` text in every case, the 96,000-row history of `seq 1 300000`
+  (870,885 bytes, 39.5 ms) included. The decoder ends exactly at the nonce-marked `resize`.
+- **Follow (step 3):** zero rows differing in 20 steady runs, 20 floods, 5 `vi` runs and 5 live resizes. The decoded
+  parser already holds the continuation, so it is not written again (a deviation from the step's wording: writing
+  it again would double it); a snapshot cut inside `ESC [ 3` showed that.
+- **Viewer (step 4):** the formatter's VT gives xterm the same screen, history, cursor, alternate screen (the
+  primary from a decoded copy) and modes. Not carried: the title, the cursor shape; the palette is left off.
+- **Costs (step 5):** lower than xterm's in every case but `REP` 65,535 at 80x24 (2 to 4.8 ms); 5000x5000 written out
+  in 504 ms and 50 MB (xterm 3.9 s, 1.3 GiB). Ghostty bounds every hostile count itself. 0.6 MiB an instance; Rex's
+  full history costs 66 MiB, a staged decode to 5,000 lines 5.9 MiB.
+- **Faults (step 6):** 1,551 damaged snapshots, all clean errors (one `OUT_OF_MEMORY`), no trap, no hang; the
+  instance kept working, after a trap made on purpose too.
+- Scripts and how to re-run them: `corpus/verify/18-libghostty-mirror/`. Every `oriel-test-18-` session was killed;
+  `rex ls` showed none afterwards. `npm run check` passed (53 files, 461 tests, as before).

@@ -1,6 +1,6 @@
 # Task 19: Spike: Kitty images, and what Rex tells programs
 
-**Depends on:** [18](18-spike-libghostty-vt-for-the-mirror.md), for step 4 only: its binding reads the snapshot.
+**Depends on:** [18](../done/18-spike-libghostty-vt-for-the-mirror.md), for step 4 only: its binding reads the snapshot.
 
 **Builder:** Opus: Kitty protocol probes, a browser check and brief 18's hand-written wasm binding.
 

@@ -1,5 +1,5 @@
 ---
-summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; no decision waits on the owner, and two checks of brief 08 wait for the owner's machine.
+summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; brief 18's spike recommends moving the mirror to libghostty, which waits on the owner (decisions.md unchanged), and two checks of brief 08 wait for the owner's machine.
 updated: 2026-12-16
 ---
 
@@ -7,9 +7,10 @@ updated: 2026-12-16
 
 Briefs 01-11 are done (09, 10 and 11 built out of turn: `service:rollback`, the open routes marked on the routes,
 and socket activation for the stable service, which waits for the owner's test after a `service:update`), and so is
-12 (house-style 1.7.0), 15 (the mouse and the wheel), 16 and 17 (security updates, Node 26) and 21 (the avatar art).
-The rest of 13 to 24 are written: the two spikes, 18 and 19, run before 13, 20 to 23 bring the avatars,
-and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the page shell, 25, comes after them and is not written yet. Nothing blocks it; two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
+12 (house-style 1.7.0), 15 (the mouse and the wheel), 16 and 17 (security updates, Node 26), 18 (the libghostty spike) and
+21 (the avatar art). The rest of 13 to 24 are written: 18's verdict says 13 needs rewriting and 14 is superseded once
+the owner takes it, the spike 19 runs before 13, 20 to 23 bring the avatars,
+and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the page shell, 25, comes after them and is not written yet. Brief 18's verdict waits on the owner; two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
 
@@ -49,6 +50,9 @@ and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the
   ([rex-api.md](rex-api.md)); the page sends clicks, drags and notches to a program that asks for the mouse, three
   arrow keys a notch in a full-screen program that doesn't, and leaves Shift and the prompt to the page
   ([terminal.md](terminal.md)); checked in Chromium against the real Rex.
+- 2026-12-16: the libghostty spike (brief 18): Ghostty's prebuilt `ghostty-vt.wasm`, bound by hand, decodes Rex's
+  snapshot and follows the stream with no row differing, floods included, costs less than xterm in all but one case
+  and fails cleanly; the verdict recommends replacing the mirror ([spike-libghostty-mirror.md](spike-libghostty-mirror.md)).
 
 ## Briefs in order
 
@@ -73,7 +77,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 15 | The mouse and the wheel in the terminal | done |
 | 16 | Security updates: Node 24.24.0 and the dev tools | done |
 | 17 | Node 26.15.0 and npm 11.21.3, in the image and locally | done |
-| 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | written (todo, 2026-12-12); runs before 13 |
+| 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | done (2026-12-16): replace the xterm mirror with libghostty; 13 needs rewriting, 14 is superseded, once the owner agrees |
 | 19 | Spike: Kitty images, and what Rex tells programs | written (todo, 2026-12-12); after 18 |
 | 20 | Session status reaches the page: Rex's program status and titles kept on the server, pushed over an events socket | written (todo, 2026-12-12); after 13 |
 | 21 | Avatar art: three pixel characters and their marks | done |
@@ -124,5 +128,6 @@ planned briefs by name, not number, since the numbers keep moving.
 
 ## Waiting on the owner
 
-No decision. Brief 08's two checks need the owner's machine: which Ctrl keys reach the terminal in a Chrome or
+Brief 18's verdict: whether the mirror moves from `@xterm/headless` to Ghostty's prebuilt wasm, a revisit of
+[decisions.md](decisions.md)'s "No Ghostty on the server" ([spike-libghostty-mirror.md](spike-libghostty-mirror.md)). Brief 08's two checks need the owner's machine: which Ctrl keys reach the terminal in a Chrome or
 Edge tab, and whether Firefox opens `oriel.localhost` and runs it ([open-questions.md](open-questions.md)).
