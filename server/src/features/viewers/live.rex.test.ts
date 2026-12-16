@@ -30,6 +30,14 @@ const CTRL_C = {
   action: "press",
 } as const;
 
+async function until(check: () => Promise<boolean>, what: string, timeoutMs = 15_000): Promise<void> {
+  const deadline = performance.now() + timeoutMs;
+  while (!(await check())) {
+    if (performance.now() > deadline) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
 async function listSessions(client: RexClient): Promise<string[]> {
   const result = (await client.call("session.list")) as {
     sessions: Array<{ session_id: string; label: string }> | null;
@@ -79,12 +87,12 @@ describe("viewing a block of the real Rex through the route", () => {
   afterAll(async () => {
     try {
       for (const viewer of viewers) viewer.socket.terminate();
-      await app?.close();
       if (sessionId) {
         await client.call("session.destroy", { session_id: sessionId }).catch((err: unknown) => {
           if (!(err instanceof RexError && err.code === "session_not_found")) throw err;
         });
       }
+      await app?.close();
     } finally {
       client.close();
     }
@@ -160,6 +168,47 @@ describe("viewing a block of the real Rex through the route", () => {
     sessionId = null;
     const closes = await Promise.all(viewers.map((v) => v.closed));
     expect(closes.map((c) => c.code)).toEqual([VIEWER_CLOSE.blockClosed, VIEWER_CLOSE.blockClosed]);
+  });
+
+  it("sends a click and a notch of the wheel to a program that asked for the mouse, as it asked", async () => {
+    const created = (await client.call("session.create", {
+      label,
+      initial_windows: [{ window_label: "main", layout: { block: { flavor: SHELL, label: "shell" } } }],
+    })) as { session_id: string; initial_windows: Array<{ block_ids: string[] }> };
+    const id = created.session_id;
+    sessionId = id;
+    const blockId = created.initial_windows[0]?.block_ids[0];
+    if (!blockId) throw new Error("the new session has no block");
+    const viewer = await openViewer(port, viewerPath(id, blockId));
+    viewers.push(viewer);
+    await waitFor(() => viewer.messages.some((m) => m.type === "snapshot"), "the snapshot", 15_000);
+    await until(async () => {
+      const screen = await viewerLines(viewer);
+      return /[$#] ?$/.test(screen?.lines.filter((line) => line !== "").at(-1) ?? "");
+    }, "the prompt");
+
+    viewer.send({ type: "input", data: "printf '\\033[?1000h\\033[?1006h'; stty raw -echo; cat -v\r" });
+    await until(async () => {
+      const { modes } = (await client.callBlock(id, blockId, "modes")) as {
+        modes: Array<{ number: number; set: boolean }>;
+      };
+      return modes.some((mode) => mode.number === 1006 && mode.set);
+    }, "the program to ask for the mouse");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    viewer.send({ type: "mouse", action: "press", button: "left", buttons: ["left"], x: 10, y: 2, mods: [] });
+    viewer.send({ type: "mouse", action: "release", button: "left", buttons: [], x: 10, y: 2, mods: [] });
+    viewer.send({ type: "wheel", direction: "down", x: 3, y: 4, mods: ["ctrl"] });
+    await waitFor(
+      () => viewer.text().includes("^[[<0;11;3M^[[<0;11;3m^[[<81;4;5M"),
+      "the reports, written as SGR",
+      10_000,
+    );
+    expect(viewer.messages.filter((m) => m.type === "error")).toEqual([]);
+
+    await client.call("session.destroy", { session_id: id });
+    sessionId = null;
+    expect((await viewer.closed).code).toBe(VIEWER_CLOSE.blockClosed);
   });
 
   it("leaves the same sessions behind", async () => {

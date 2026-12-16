@@ -49,12 +49,50 @@ export const viewerResizeSchema = z.object({
   claim: z.boolean().optional(),
 });
 
+export const MOUSE_BUTTONS = ["left", "middle", "right"] as const;
+export const MOUSE_MODS = ["shift", "ctrl", "alt", "super"] as const;
+export type MouseButton = (typeof MOUSE_BUTTONS)[number];
+export type MouseMod = (typeof MOUSE_MODS)[number];
+
+const cellSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(VIEWER_MAX_SIZE - 1);
+const mouseButtonSchema = z.enum(MOUSE_BUTTONS);
+const mouseModsSchema = z.array(z.enum(MOUSE_MODS)).max(MOUSE_MODS.length);
+
+/** A press or release names its button; a motion names none. `buttons` are those held after the event. */
+export const viewerMouseSchema = z
+  .object({
+    type: z.literal("mouse"),
+    action: z.enum(["press", "release", "motion"]),
+    button: mouseButtonSchema.optional(),
+    buttons: z.array(mouseButtonSchema).max(MOUSE_BUTTONS.length),
+    x: cellSchema,
+    y: cellSchema,
+    mods: mouseModsSchema,
+  })
+  .refine((mouse) => (mouse.action === "motion") === (mouse.button === undefined), {
+    message: "a press or a release names its button, a motion none",
+  });
+/** One notch of the wheel. */
+export const viewerWheelSchema = z.object({
+  type: z.literal("wheel"),
+  direction: z.enum(["up", "down"]),
+  x: cellSchema,
+  y: cellSchema,
+  mods: mouseModsSchema,
+});
+
 export const viewerClientMessageSchema = z.discriminatedUnion("type", [
   viewerInputSchema,
   viewerKeySchema,
   viewerPasteSchema,
   viewerResizeSchema,
   viewerFocusSchema,
+  viewerMouseSchema,
+  viewerWheelSchema,
 ]);
 export type ViewerClientMessage = z.infer<typeof viewerClientMessageSchema>;
 

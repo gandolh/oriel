@@ -67,6 +67,50 @@ describe("viewer messages from the page", () => {
   });
 });
 
+describe("the mouse and the wheel from the page", () => {
+  const press = { type: "mouse", action: "press", button: "left", buttons: ["left"], x: 0, y: 0, mods: [] };
+  const wheel = { type: "wheel", direction: "down", x: 999, y: 999, mods: ["ctrl", "alt"] };
+  const reads = (message: unknown) => viewerClientMessageSchema.safeParse(message).success;
+
+  it("reads a press, a release, a drag, a plain motion and a notch either way", () => {
+    expect(reads(press)).toBe(true);
+    expect(reads({ ...press, action: "release", buttons: [] })).toBe(true);
+    expect(reads({ ...press, action: "motion", button: undefined, buttons: ["left", "right"] })).toBe(true);
+    expect(reads({ ...press, action: "motion", button: undefined, buttons: [] })).toBe(true);
+    expect(reads(wheel)).toBe(true);
+    expect(reads({ ...wheel, direction: "up" })).toBe(true);
+  });
+
+  it("refuses a press or release without its button, and a motion that names one", () => {
+    expect(reads({ ...press, button: undefined })).toBe(false);
+    expect(reads({ ...press, action: "release", button: undefined })).toBe(false);
+    expect(reads({ ...press, action: "motion" })).toBe(false);
+  });
+
+  it("takes only the three buttons and the four modifiers", () => {
+    expect(reads({ ...press, button: "four" })).toBe(false);
+    expect(reads({ ...press, buttons: ["back"] })).toBe(false);
+    expect(reads({ ...press, buttons: ["left", "middle", "right", "left"] })).toBe(false);
+    expect(reads({ ...press, mods: ["hyper"] })).toBe(false);
+    expect(reads({ ...press, mods: "shift" })).toBe(false);
+    expect(reads({ ...press, action: "click" })).toBe(false);
+    expect(reads({ ...wheel, direction: "left" })).toBe(false);
+  });
+
+  it("bounds the cell to whole numbers 0..999", () => {
+    for (const [x, y] of [
+      [-1, 0],
+      [0, -1],
+      [VIEWER_MAX_SIZE, 0],
+      [0, VIEWER_MAX_SIZE],
+      [1.5, 0],
+    ]) {
+      expect(reads({ ...press, x, y })).toBe(false);
+      expect(reads({ ...wheel, x, y })).toBe(false);
+    }
+  });
+});
+
 describe("viewer route parameters", () => {
   it("take Rex's ids and refuse a slash, a space or an empty id", () => {
     expect(viewerParamsSchema.safeParse({ sessionId: "session:0a-1", blockId: "block:0b-2" }).success).toBe(true);

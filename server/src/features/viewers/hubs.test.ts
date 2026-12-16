@@ -273,6 +273,57 @@ describe("typing", () => {
     ]);
   });
 
+  it("sends the mouse and the wheel to Rex as block events in Rex's shapes", async () => {
+    const r = rig();
+    const viewer = r.connect();
+    viewer.receive({ type: "mouse", action: "press", button: "left", buttons: ["left"], x: 10, y: 2, mods: [] });
+    viewer.receive({ type: "mouse", action: "motion", buttons: ["left", "right"], x: 12, y: 2, mods: ["alt"] });
+    viewer.receive({ type: "mouse", action: "release", button: "left", buttons: [], x: 12, y: 3, mods: [] });
+    viewer.receive({ type: "wheel", direction: "down", x: 3, y: 4, mods: ["alt", "ctrl", "shift"] });
+    viewer.receive({ type: "wheel", direction: "up", x: 0, y: 0, mods: [] });
+    await waitFor(() => r.calls.length === 5, "five calls");
+    const target = { session_id: SESSION, block_id: BLOCK };
+    const event = (type: string, payload: unknown) => ({
+      method: "block.event",
+      payload: { ...target, event: { type, payload } },
+    });
+    expect(r.calls).toEqual([
+      event("mouse", { action: "press", button: "left", buttons: { left: true }, x: 10, y: 2, mods: "" }),
+      event("mouse", {
+        action: "motion",
+        button: "unknown",
+        buttons: { left: true, right: true },
+        x: 12,
+        y: 2,
+        mods: "alt",
+      }),
+      event("mouse", { action: "release", button: "left", buttons: null, x: 12, y: 3, mods: "" }),
+      event("wheel", { delta_x: 0, delta_y: 1, delta_mode: "line", x: 3, y: 4, mods: "shift+ctrl+alt" }),
+      event("wheel", { delta_x: 0, delta_y: -1, delta_mode: "line", x: 0, y: 0, mods: "" }),
+    ]);
+  });
+
+  it("keeps only the newest of the moves waiting, and drops moves past the bound without an error", async () => {
+    const r = rig({ inputEntries: 2 });
+    const viewer = r.connect();
+    const move = (x: number) => ({ type: "mouse", action: "motion", buttons: ["left"], x, y: 0, mods: [] });
+    viewer.receive({ type: "input", data: "a" });
+    viewer.receive(move(1));
+    viewer.receive(move(2));
+    viewer.receive(move(3));
+    viewer.receive({ type: "mouse", action: "release", button: "left", buttons: [], x: 3, y: 0, mods: [] });
+    viewer.receive(move(4));
+    viewer.receive({ type: "input", data: "b" });
+    await waitFor(() => r.calls.length === 3, "three calls");
+    await tick(10);
+    const sent = r.calls.map((c) => {
+      const payload = c.payload as { args?: { data: string }; event?: { payload: { action: string; x: number } } };
+      return payload.args?.data ?? `${payload.event?.payload.action} ${payload.event?.payload.x}`;
+    });
+    expect(sent).toEqual(["a", "motion 3", "release 3"]);
+    expect(viewer.ofType("error").map((e) => e.code)).toEqual(["busy"]);
+  });
+
   it("answers busy past the queue's bound, counting what waits behind the call in flight", async () => {
     const r = rig({ inputEntries: 2 });
     const viewer = r.connect();
