@@ -53,8 +53,8 @@ All settled. None is open.
 
 The probe found the shapes in about ten minutes (14:57 to 15:06, the format check included), so the page sends events and the fallback (xterm.js's reports through
 `input`, mode 1006 in the snapshot) was not needed. Neither `/llms.txt` nor `/api/help` gives the payloads and
-`rex events --json` on the session shows no input; the field names came from the Go struct tags in Rex's binary, each
-then tried in an `oriel-test-` session against a program printing what it reads ([rex-api.md](../../wiki/rex-api.md)).
+`rex events --json` on the session shows no input; the field names were found by
+trial in an `oriel-test-` session against a program printing what it reads ([rex-api.md](../../wiki/rex-api.md)).
 Rex writes one report per wheel event whatever its delta, writes nothing for the wheel in a full-screen program without
 mouse reporting, and accepts an unknown button or modifier silently, so the page counts notches, sends the arrows
 itself, and the schema bounds every field.

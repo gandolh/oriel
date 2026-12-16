@@ -109,8 +109,8 @@ Bytes flow only from Rex in a data connection. Typing goes over the control conn
 
 `block.event` takes `mouse` and `wheel` events, but neither `/llms.txt` nor `/api/help` gives their payloads, and
 `rex events --json` on the session shows no input events. Found on 2026-12-16 (Rex 1.0.1, API revision 31) in an
-`oriel-test-` session running a program that turns on mouse reporting and prints what it reads, with the field
-names and their descriptions read from the strings of Rex's binary (its Go struct tags), then each one tried:
+`oriel-test-` session running a program that turns on mouse reporting and prints what it reads, with candidate
+field names tried one at a time until Rex accepted them and the program printed the report:
 
 - `mouse`: `{ action, button, buttons, x, y, pixel, mods }`. `action` is `press`, `release` or `motion`;
   `button` is `left`, `right`, `middle` or `four` to `eleven` (`unknown` for motion); `buttons` maps each button
@@ -124,8 +124,8 @@ names and their descriptions read from the strings of Rex's binary (its Go struc
 - Rex writes a report the way the program asked: SGR with mode 1006, the old `ESC [ M` bytes without it, and
   nothing for an event the program's mode doesn't take (motion with no button held under 1002).
 - **The wheel in a full-screen program without mouse reporting reaches nothing**, though `modes` shows 1007
-  (alternate scroll) on: a sender turns it into arrow keys itself. A `wheel` at a shell prompt wasn't tried (the
-  binary names a viewport scroll); Oriel's page keeps the wheel there.
+  (alternate scroll) on: a sender turns it into arrow keys itself. A `wheel` at a shell prompt wasn't tried;
+  Oriel's page keeps the wheel there.
 - Refused with `bad_request`: an unknown `action` (`unknown mouse action "bogus"`), an unknown `delta_mode`, a
   string for `x`. Accepted and ignored: an unknown `button` or modifier, and any other field. A negative `x` is
   accepted and writes nothing; a cell past the screen is moved to its edge. So Rex's refusals don't catch a
