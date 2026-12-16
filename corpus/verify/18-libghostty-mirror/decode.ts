@@ -73,7 +73,7 @@ async function runCase(c: Control, name: string): Promise<void> {
   } else if (name === "vi") {
     typeText(s, "seq 1 40");
     await sleep(300);
-    typeText(s, "vi -u NONE -N");
+    typeText(s, "vi -u NONE -N -n");
     await sleep(800);
     typeText(s, "ihello from vi 日本", false);
     await sleep(200);

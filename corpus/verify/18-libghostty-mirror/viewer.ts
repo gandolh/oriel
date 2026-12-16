@@ -184,7 +184,7 @@ async function rex(): Promise<void> {
     await sleep(500);
     type(s, "seq 1 60");
     await sleep(300);
-    type(s, "vi -u NONE -N");
+    type(s, "vi -u NONE -N -n");
     await sleep(800);
     type(s, "ihello from vi 日本", false);
     type(s, "\x1b", false);

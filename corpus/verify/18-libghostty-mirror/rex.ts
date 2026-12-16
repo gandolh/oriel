@@ -2,6 +2,7 @@
 // split at the snapshot's end, and the format reads. Touches no session it did not make.
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { tmpdir } from "node:os";
 import WebSocket from "ws";
 import { Rex1Splitter, type Rex1Message } from "../../../server/src/lib/rex1.ts";
 
@@ -16,7 +17,7 @@ const made: string[] = [];
 export function newSession(name: string): Session {
   const label = `oriel-test-18-${name}-${randomBytes(3).toString("hex")}`;
   const out = JSON.parse(
-    rex("new", label, "--json", "--shell", "none", "--env", "PS1=$ ", "--env", "TERM=xterm-256color", "--", "bash", "--noprofile", "--norc", "-i"),
+    rex("new", label, "--json", "--cwd", tmpdir(), "--shell", "none", "--env", "PS1=$ ", "--env", "TERM=xterm-256color", "--", "bash", "--noprofile", "--norc", "-i"),
   ) as { session_id: string; initial_windows: { block_ids: string[] }[] };
   made.push(label);
   return { label, sessionId: out.session_id, blockId: out.initial_windows[0]!.block_ids[0]! };

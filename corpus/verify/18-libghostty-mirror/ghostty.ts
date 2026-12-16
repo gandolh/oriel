@@ -59,6 +59,8 @@ const ARITY: Record<string, number> = {
   ghostty_snapshot_decoder_set: 3,
   ghostty_snapshot_decoder_get: 3,
   ghostty_snapshot_decoder_decode: 2,
+  ghostty_snapshot_decoder_ready: 2,
+  ghostty_snapshot_decoder_next: 1,
   ghostty_snapshot_decoder_free: 1,
   ghostty_formatter_terminal_new: 3,
   ghostty_formatter_set: 3,
@@ -72,6 +74,8 @@ export type DecodeOptions = {
   retainContinuation?: boolean;
   compressHistory?: boolean;
   kittyImageStorageLimit?: bigint;
+  // Staged decode: the screen first (ready), then these scrollback limits, then the history a page at a time.
+  limits?: { lines?: number; bytes?: number };
 };
 export type Decoded = { term: Terminal; sourceOffset: number; ms: number };
 
@@ -216,8 +220,22 @@ export class Ghostty {
         set("COMPRESS_HISTORY", (v) => v.setUint8(value, options.compressHistory ? 1 : 0));
       if (options.kittyImageStorageLimit !== undefined)
         set("KITTY_IMAGE_STORAGE_LIMIT", (v) => v.setBigUint64(value, options.kittyImageStorageLimit!, true));
-      this.check("decoder_decode", this.x.ghostty_snapshot_decoder_decode!(decoder, this.slotPtr));
-      const term = new Terminal(this, this.takeOpaque());
+      let term: Terminal;
+      if (options.limits) {
+        this.check("decoder_ready", this.x.ghostty_snapshot_decoder_ready!(decoder, this.slotPtr));
+        term = new Terminal(this, this.takeOpaque());
+        if (options.limits.bytes !== undefined) term.setSize("SCROLLBACK_MAX_BYTES", options.limits.bytes);
+        if (options.limits.lines !== undefined) term.setSize("SCROLLBACK_MAX_LINES", options.limits.lines);
+        const noValue = this.enumValue("GhosttyResult", "NO_VALUE");
+        for (;;) {
+          const result = this.x.ghostty_snapshot_decoder_next!(decoder);
+          if (result === noValue) break;
+          this.check("decoder_next", result);
+        }
+      } else {
+        this.check("decoder_decode", this.x.ghostty_snapshot_decoder_decode!(decoder, this.slotPtr));
+        term = new Terminal(this, this.takeOpaque());
+      }
       const key = this.enumValue("GhosttySnapshotDecoderData", "SOURCE_OFFSET");
       this.check("decoder_get SOURCE_OFFSET", this.x.ghostty_snapshot_decoder_get!(decoder, key, value));
       const sourceOffset = this.view().getUint32(value, true);
