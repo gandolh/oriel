@@ -243,7 +243,7 @@ pane (leaf's way) and Rex's Lua, only the page can drag, hover, open and walk ac
 draw, as its `rex` table, read through `rex config check`, shows. Claude Code 2.1.337 reports its status with OSC 7501,
 and the server already receives every block event, so
 [20](briefs/todo/20-session-status-reaches-the-page.md) keeps status on the server and pushes it to the page;
-[21](briefs/todo/21-avatar-art-three-pixel-characters-and-their-marks.md) draws three original characters with an owner
+[21](briefs/done/21-avatar-art-three-pixel-characters-and-their-marks.md) draws three original characters with an owner
 look stop; [22](briefs/todo/22-a-message-box-under-the-terminal.md) is the box; and
 [23](briefs/todo/23-avatars-on-the-message-box.md) the avatars, on a strip between the terminal and the box (the owner's
 pick). The planned page shell is now 24, and the status brief shows what 20 feeds.
@@ -260,3 +260,8 @@ The owner asked to try Vercel's ui-sdk in three apps, Oriel, Lectern and Oranger
 ## [2026-12-14] done | Task 17: Node 26.15.0 and npm 11.21.3
 
 `.nvmrc`, the `Dockerfile` (`node:26.15.0-slim`), `engines` and `@types/node` 26.6.12 move to Node 26; Vitest turns Node's own `localStorage` off so the web tests see the test environment's. The full check passes on 26.15.0 with the same 432 tests. The image build is the controller's step; the stable service moves with `npm run service:update` after the machine's Node does. [Task 17](briefs/done/17-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md).
+
+## [2026-12-16] done | Task 21: avatar art, three pixel characters and their marks
+
+The owner picked walker c2, hopper c1 and flyer c3 at the look stop (2026-12-15). `design/avatars/` holds every frame's grid and render (9 per character, 11 marks), and `node design/avatars/pack.mjs` writes `web/src/features/avatars/sprites.generated.ts` (idempotent) with a test beside it; the candidates folder is removed. Frames beyond the idle and the walk cycle were derived by hand from the picked grids after the model's draws failed its gates. The full check passes (52 files, 438 tests). [Task 21](briefs/done/21-avatar-art-three-pixel-characters-and-their-marks.md).
+

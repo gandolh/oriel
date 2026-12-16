@@ -8,7 +8,7 @@
 
 ## Context
 
-Oriel will show a small pixel avatar for each Rex session, walking on top of the message box ([23](23-avatars-on-the-message-box.md)). This brief draws the art: three characters, each with a few animation frames, and the small marks shown over their heads for a session's status. It draws them the way Oriel's logo was drawn, with sprite-gen's `pixel-draw`, and packs them into a module the page can import.
+Oriel will show a small pixel avatar for each Rex session, walking on top of the message box ([23](../todo/23-avatars-on-the-message-box.md)). This brief draws the art: three characters, each with a few animation frames, and the small marks shown over their heads for a session's status. It draws them the way Oriel's logo was drawn, with sprite-gen's `pixel-draw`, and packs them into a module the page can import.
 
 ## What is known (checked 2026-12-12)
 
@@ -60,3 +60,24 @@ All settled. None is open.
 ## Owner steps
 
 - The look stop in step 2: pick one candidate per character.
+
+## Outcome (2026-12-16)
+
+The owner's picks at the look stop (2026-12-15): walker c2, hopper c1, flyer c3. `design/avatars/` holds a grid and a
+PNG render of each frame: 9 per character (idle, idle2, move1-4, held1-2, land) and 11 marks (think1-3, check, alert,
+ask, key, error, sleep1-2, heart), with `palette.json` (the logo's 8 colours and a terracotta ramp), `pack.mjs` and a
+README. `node design/avatars/pack.mjs` writes `web/src/features/avatars/sprites.generated.ts` (palette, body ramp
+indexes, four tint ramps, every frame as rows of palette indexes; -1 is transparent); a second run changes nothing
+(same checksum). Its test, `sprites.generated.test.ts`, checks frame counts and sizes, palette indexes, clear corners,
+the body ramp in every idle frame and the tints. `knip.config.js` ignores `design/**`. The candidates folder is gone.
+
+How the frames were made: the idle grids, the walker's walk cycle and the think and check marks came from pixel-draw.
+The model drew the other sets once yesterday and failed its gates (frames off the floor row; widths), so the rest were
+derived by hand from the picked idle grids and rendered with `--grid` (no more model calls): eyes closed for idle2,
+the move frames of the hopper as squash and stretch on the floor row, the flyer's flap by moving its wing, held as the
+body hung from the top with the move frames' legs or the hopper sheared, land as a squash, and seven marks drawn by hand.
+pixel-draw's checks pass on every set (G6 with `--motion` for the hop and the separate marks). The flyer's wing
+moves a few pixels and reads weakly; redrawing it is a follow-up if brief 23 shows it badly.
+
+- `npm run check` on Node 26.15.0: exit 0, 52 test files and 438 tests (Task 17 left 51 files, 432 tests; this adds one
+  file and six tests).

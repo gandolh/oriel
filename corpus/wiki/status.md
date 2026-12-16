@@ -71,7 +71,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | written (todo, 2026-12-12); runs before 13 |
 | 19 | Spike: Kitty images, and what Rex tells programs | written (todo, 2026-12-12); after 18 |
 | 20 | Session status reaches the page: Rex's program status and titles kept on the server, pushed over an events socket | written (todo, 2026-12-12); after 13 |
-| 21 | Avatar art: three pixel characters and their marks (owner look stop) | written (todo, 2026-12-12) |
+| 21 | Avatar art: three pixel characters and their marks | done |
 | 22 | A message box under the terminal | written (todo, 2026-12-12); after 15 |
 | 23 | Avatars on the message box | written (todo, 2026-12-12); after 20, 21, 22 |
 | 24 | ui-sdk in place of Base UI, with the agent bridge (a trial the owner started in Oriel, Lectern and Orangery) | written (todo, 2026-12-12); after 17 and 22 |

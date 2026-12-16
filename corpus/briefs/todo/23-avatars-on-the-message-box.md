@@ -1,6 +1,6 @@
 # Task 23: Avatars on the message box
 
-**Depends on:** [20](20-session-status-reaches-the-page.md) (status on the page), [21](21-avatar-art-three-pixel-characters-and-their-marks.md) (the art) and [22](22-a-message-box-under-the-terminal.md) (the box they walk on).
+**Depends on:** [20](20-session-status-reaches-the-page.md) (status on the page), [21](../done/21-avatar-art-three-pixel-characters-and-their-marks.md) (the art) and [22](22-a-message-box-under-the-terminal.md) (the box they walk on).
 
 **Builder:** Opus: animation, pointer handling over a live terminal, and a browser check.
 
