@@ -7,6 +7,7 @@ import { viewerProtocols, viewerUrl } from "../../lib/api";
 import { cn } from "../../lib/cn";
 import { boundCounts } from "./bounded-counts";
 import { TerminalInput } from "./input";
+import { TerminalMouse } from "./mouse";
 import { SizeKeeper, type Size } from "./sizes";
 import { pageTheme, xtermTheme } from "./theme";
 import { ViewerConnection, type ConnectionStatus } from "./viewer-connection";
@@ -159,6 +160,17 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange }: Term
       sizes,
     );
 
+    const mouse = new TerminalMouse(
+      {
+        send: (message) => connection.send(message),
+        tracking: () => term.modes.mouseTrackingMode,
+        alternate: () => term.buffer.active.type === "alternate",
+        size: () => ({ cols: term.cols, rows: term.rows }),
+        screen: () => term.element?.querySelector(".xterm-screen")?.getBoundingClientRect() ?? null,
+      },
+      sizes,
+    );
+
     function askForPane(): void {
       sizes.setFitted(fittedSize(fit));
       const resize = sizes.request();
@@ -178,12 +190,32 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange }: Term
     const onFocusOut = (event: FocusEvent) => {
       if (fromTerminal(event)) input.focus(false);
     };
+    // xterm.js still sees a button go down: it focuses the terminal, and selects when the page has the mouse.
+    const onMouseDown = (event: MouseEvent) => mouse.down(event);
+    const onMouseMove = (event: MouseEvent) => mouse.move(event);
+    const onMouseUp = (event: MouseEvent) => mouse.up(event);
+    const onWheel = (event: WheelEvent) => {
+      const route = mouse.wheel(event);
+      if (route === "page") return; // xterm.js scrolls the page's history
+      event.stopPropagation();
+      if (route !== "browser") event.preventDefault();
+    };
+    const onContextMenu = (event: MouseEvent) => {
+      if (!mouse.menuBelongsToProgram()) return;
+      event.stopPropagation();
+      event.preventDefault();
+    };
     pane.addEventListener("keydown", onKeyDown, { capture: true });
     pane.addEventListener("keyup", onKeyUp, { capture: true });
     pane.addEventListener("paste", onPaste, { capture: true });
     pane.addEventListener("compositionend", onCompositionEnd);
     pane.addEventListener("focusin", onFocusIn);
     pane.addEventListener("focusout", onFocusOut);
+    pane.addEventListener("mousedown", onMouseDown, { capture: true });
+    pane.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    pane.addEventListener("contextmenu", onContextMenu, { capture: true });
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
 
     let measuring = 0;
     const observer = new ResizeObserver(() => {
@@ -212,6 +244,12 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange }: Term
       pane.removeEventListener("compositionend", onCompositionEnd);
       pane.removeEventListener("focusin", onFocusIn);
       pane.removeEventListener("focusout", onFocusOut);
+      pane.removeEventListener("mousedown", onMouseDown, { capture: true });
+      pane.removeEventListener("wheel", onWheel, { capture: true });
+      pane.removeEventListener("contextmenu", onContextMenu, { capture: true });
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+      mouse.stop();
       term.dispose();
     };
   }, [sessionId, blockId]);
