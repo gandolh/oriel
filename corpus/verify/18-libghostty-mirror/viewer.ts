@@ -1,6 +1,7 @@
 // Step 4: a screen for a viewer. Writes libghostty's VT output into @xterm/headless at the same size and compares
 // text, history, the screen behind the alternate screen, the cursor, modes and a few styled cells. Cases:
-// synthetic (built here), rex (a real snapshot of vi from an oriel-test- session), reflow. See README.md.
+// synthetic (built here), rex (a real snapshot of vi from an oriel-test- session), reflow (raw bytes into both),
+// wrapped (soft-wrapped lines through the formatter). See README.md.
 import xtermHeadless from "@xterm/headless";
 import { compileGhostty, EXTRAS_ALL, Ghostty, type Terminal } from "./ghostty.ts";
 
@@ -8,15 +9,16 @@ const { Terminal: XTerm } = xtermHeadless;
 type XT = InstanceType<typeof XTerm>;
 
 const [wasmPath, ...caseArgs] = process.argv.slice(2);
-if (!wasmPath) throw new Error("usage: viewer.ts <path to ghostty-vt.wasm> [synthetic|rex|reflow...]");
+if (!wasmPath) throw new Error("usage: viewer.ts <path to ghostty-vt.wasm> [synthetic|rex|reflow|wrapped...]");
 const mod = compileGhostty(wasmPath);
-const cases = caseArgs.length ? caseArgs : ["synthetic", "rex", "reflow"];
+const cases = caseArgs.length ? caseArgs : ["synthetic", "rex", "reflow", "wrapped"];
 const PALETTE = 1 << 0;
 
 // What a joining viewer is sent. The formatter draws only the active screen, so while the alternate screen is up
-// the primary is drawn first from a copy that left it (encoded and decoded through a snapshot).
+// the primary is drawn first from a copy that left it (encoded and decoded through a snapshot). Soft-wrapped rows
+// go out joined, so the viewer marks them wrapped itself and reflows them on a resize (the wrapped case).
 export function viewerData(g: Ghostty, term: Terminal, extras = EXTRAS_ALL & ~PALETTE): Buffer {
-  const options = { emit: "vt" as const, extras, trim: false };
+  const options = { emit: "vt" as const, extras, trim: false, unwrap: true };
   if (!term.state().alternate) return term.format(options);
   const copy = g.decodeSnapshot(term.encodeSnapshot()).term;
   copy.write(Buffer.from("\x1b[?1049l"));
@@ -162,6 +164,21 @@ async function synthetic(): Promise<void> {
       ]
     : [{ check: "styled row found", ok: false }];
   report(styleChecks);
+  // What xterm holds afterwards, read from its internals (no public API for these).
+  const core = (x as unknown as { _core: Record<string, any> })._core;
+  // String offsets and columns part at the wide characters, so the link's first column is found by its cells.
+  const linkCol = Array.from({ length: cells!.length }, (_, c) => c).find((c) =>
+    [0, 1, 2, 3].every((i) => cells!.getCell(c + i)?.getChars() === "link"[i]),
+  );
+  const linkCell = cells!.getCell(linkCol ?? 0) as unknown as { extended?: { urlId?: number } };
+  report([
+    { check: "xterm: scrolling region 5;25", ok: core.buffer.scrollTop === 4 && core.buffer.scrollBottom === 24 },
+    { check: "xterm: tab stops at 5 and 13 only", ok: Object.keys(core.buffer.tabs).join(",") === "4,12" },
+    { check: "xterm: SGR mouse encoding (1006)", ok: core.coreMouseService.activeEncoding === "SGR" },
+    { check: "xterm: G1 is the line-drawing set", ok: Boolean(core._charsetService._charsets[1]?.["q"]) },
+    { check: "xterm: the hyperlink on its cells", ok: (linkCell.extended?.urlId ?? 0) > 0 },
+    { check: "xterm: protected attribute for new text", ok: core._inputHandler._curAttrData.isProtected() !== 0 },
+  ]);
   console.log("  carried in the VT output:");
   for (const line of carried(primary.data)) console.log(`    ${line}`);
   const withPalette = term.format({ emit: "vt", extras: EXTRAS_ALL, trim: false }).length;
@@ -240,8 +257,49 @@ async function reflow(): Promise<void> {
   term.free();
 }
 
+// Soft-wrapped lines through the formatter, written out with and without UNWRAP: does xterm get the wrap marks
+// that let it reflow on a resize the way libghostty does? Checked against an xterm fed the raw bytes.
+async function wrapped(): Promise<void> {
+  const text = Buffer.from(
+    Array.from({ length: 30 }, (_, i) => `${i}: ${"word ".repeat(2 + (i % 7) * 6)}end`).join("\r\n") + "\r\n$ ",
+  );
+  const flags = (x: XT): string =>
+    Array.from({ length: x.buffer.active.length }, (_, y) => (x.buffer.active.getLine(y)?.isWrapped ? "1" : "0")).join("");
+  for (const unwrap of [false, true]) {
+    const g = new Ghostty(mod);
+    const term = g.newTerminal(40, 10);
+    term.setSize("SCROLLBACK_MAX_BYTES", Infinity);
+    term.write(text);
+    const raw = new XTerm({ cols: 40, rows: 10, scrollback: 1000, allowProposedApi: true });
+    await new Promise<void>((resolve) => raw.write(text, resolve));
+    const data = term.format({ emit: "vt", extras: EXTRAS_ALL & ~PALETTE, trim: false, unwrap });
+    const x = await toXterm(data, 40, 10);
+    const at = (label: string): void => {
+      const gr = ghosttyRows(term);
+      const xr = xtermRows(x, "active");
+      const st = term.state();
+      console.log(
+        `wrapped, unwrap ${unwrap}, ${label}: screen ${differing(gr.screen, xr.screen)} rows differ, history ${gr.history.length} vs ${xr.history.length} rows (${differing(gr.history, xr.history)} differ), cursor ghostty ${st.cursorX},${st.cursorY} xterm ${x.buffer.active.cursorX},${x.buffer.active.cursorY}, wrap marks ${flags(x) === flags(raw) ? "same as" : "DIFFER from"} an xterm fed the raw bytes`,
+      );
+    };
+    at("40x10");
+    for (const [cols, rows] of [
+      [25, 10],
+      [60, 12],
+    ] as const) {
+      term.resize(cols, rows);
+      x.resize(cols, rows);
+      raw.resize(cols, rows);
+      await new Promise<void>((resolve) => x.write("", resolve));
+      at(`resized to ${cols}x${rows}`);
+    }
+    term.free();
+  }
+}
+
 for (const name of cases) {
   if (name === "synthetic") await synthetic();
   else if (name === "rex") await rex();
   else if (name === "reflow") await reflow();
+  else if (name === "wrapped") await wrapped();
 }

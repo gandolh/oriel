@@ -1,7 +1,7 @@
 // Step 5: what libghostty costs for the cases corpus/verify/07-viewers/parse-cost.ts measures for the xterm mirror,
 // the hostile counts the xterm mirror bounds, and memory per instance. No Rex. Each hostile sequence runs in a child
 // process with a time limit, so a hang or a runaway memory shows as a kill, not a stuck run. See README.md.
-//   cost.ts <wasm> table <size...>     the timing table (5,000 lines of history allowed)
+//   cost.ts <wasm> table <size...>     the timing table (5,000 lines of history allowed); table-cold: no warm-up
 //   cost.ts <wasm> hostile <size...>   the hostile counts, one child process each
 //   cost.ts <wasm> memory              memory per instance
 import { spawnSync } from "node:child_process";
@@ -64,11 +64,11 @@ function table(size: Size, warmUp = false): void {
   measure(g, "EL 2 on every row", feed(Array.from({ length: size.rows }, (_, y) => `\x1b[${y + 1};1H\x1b[2K`).join("")));
   measure(g, "SU by the row count (scroll the screen away)", feed(`\x1b#8\x1b[${size.rows}S`));
   measure(g, "a full screen of text", feed(`\x1b[H${redraw.toString()}`));
-  measure(g, "the screen written out as VT (all extras)", () => `${term.format({ emit: "vt", extras: EXTRAS_ALL, trim: false }).length.toLocaleString("en")} bytes`);
+  measure(g, "the screen written out as VT (all extras)", () => `${term.format({ emit: "vt", extras: EXTRAS_ALL, trim: false, unwrap: true }).length.toLocaleString("en")} bytes`);
   if (size.cols <= 1000) {
     measure(g, "5,000 lines of text into the history", feed(`\r\n${screenOfText(size, 5000 + size.rows)}`));
     measure(g, "the screen and history written out as VT", () => {
-      const out = term.format({ emit: "vt", extras: EXTRAS_ALL, trim: false });
+      const out = term.format({ emit: "vt", extras: EXTRAS_ALL, trim: false, unwrap: true });
       return `${out.length.toLocaleString("en")} bytes, ${term.state().scrollbackRows} history rows`;
     });
     measure(g, "a snapshot encoded (screen and history)", () => `${term.encodeSnapshot().length.toLocaleString("en")} bytes`);
@@ -152,10 +152,11 @@ function memory(): void {
 
 // V8 compiles the module's functions on first use and again when they run hot; one small pass first, so the table
 // shows the steady cost (the compiled code is shared by every instance of the module in a process).
-if (mode === "table") {
+// `table-cold` skips that pass, to show what the first calls in a process cost.
+if (mode === "table" || mode === "table-cold") {
   const t = performance.now();
-  table({ cols: 40, rows: 10 }, true);
-  console.log(`warm-up pass at 40x10: ${(performance.now() - t).toFixed(0)} ms`);
+  if (mode === "table") table({ cols: 40, rows: 10 }, true);
+  console.log(mode === "table" ? `warm-up pass at 40x10: ${(performance.now() - t).toFixed(0)} ms` : "no warm-up pass");
   for (const arg of args.length ? args : ["80x24", "250x60", "1000x1000"]) table(parse(arg));
 }
 else if (mode === "hostile") for (const arg of args.length ? args : ["80x24", "1000x1000"]) hostile(parse(arg));

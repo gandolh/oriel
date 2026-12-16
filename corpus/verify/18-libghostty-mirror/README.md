@@ -46,8 +46,8 @@ npx tsx corpus/verify/18-libghostty-mirror/follow.ts $W flood 5 5000        # st
 npx tsx corpus/verify/18-libghostty-mirror/follow.ts $W vi 5
 npx tsx corpus/verify/18-libghostty-mirror/follow.ts $W resize 5            # resizes while output flows
 npx tsx corpus/verify/18-libghostty-mirror/follow.ts $W continuation        # no Rex: a snapshot cut inside a sequence
-npx tsx corpus/verify/18-libghostty-mirror/viewer.ts $W                     # step 4: synthetic, rex, reflow
-npx tsx corpus/verify/18-libghostty-mirror/cost.ts $W table 80x24 250x60 1000x1000   # step 5
+npx tsx corpus/verify/18-libghostty-mirror/viewer.ts $W                     # step 4: synthetic, rex, reflow, wrapped
+npx tsx corpus/verify/18-libghostty-mirror/cost.ts $W table 80x24 250x60 1000x1000   # step 5 (table-cold: no warm-up pass)
 npx tsx corpus/verify/18-libghostty-mirror/cost.ts $W table 5000x5000       # about 600 MiB
 npx tsx corpus/verify/18-libghostty-mirror/cost.ts $W hostile 80x24 1000x1000
 npx tsx corpus/verify/18-libghostty-mirror/cost.ts $W memory

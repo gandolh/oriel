@@ -157,6 +157,7 @@ finding.
 
 Brief 18's spike (2026-12-16, [spike-libghostty-mirror.md](spike-libghostty-mirror.md)) decoded Rex's snapshot with
 Ghostty's prebuilt `ghostty-vt.wasm` and followed the stream with no redraw: no row differed from `format` in any
-case, floods included. Every cost in the table above but one was lower (`REP` 65,535 at 80x24 took 4.8 ms), the 5000x5000 screen written out in 504 ms and 50 MB,
-and Ghostty bounded every count listed above by itself. Its verdict is to replace this mirror; the code above is
-unchanged, and so is [decisions.md](decisions.md) until the owner decides.
+case, floods included. Against xterm measured the same day on the same machine, every cost was lower once warm; the
+5000x5000 screen was written out in 250 ms and 50 MB (3.9 s and 1.3 GiB above). Ghostty bounded every count listed
+above by itself. Its verdict is to replace this mirror; the code above is unchanged, and so is
+[decisions.md](decisions.md) until the owner decides.

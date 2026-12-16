@@ -89,9 +89,10 @@ the owner decides. Everything is in [spike-libghostty-mirror.md](../../wiki/spik
   parser already holds the continuation, so it is not written again (a deviation from the step's wording: writing
   it again would double it); a snapshot cut inside `ESC [ 3` showed that.
 - **Viewer (step 4):** the formatter's VT gives xterm the same screen, history, cursor, alternate screen (the
-  primary from a decoded copy) and modes. Not carried: the title, the cursor shape; the palette is left off.
-- **Costs (step 5):** lower than xterm's in every case but `REP` 65,535 at 80x24 (2 to 4.8 ms); 5000x5000 written out
-  in 504 ms and 50 MB (xterm 3.9 s, 1.3 GiB). Ghostty bounds every hostile count itself. 0.6 MiB an instance; Rex's
+  primary from a decoded copy) and modes, with soft-wrapped rows joined (`UNWRAP`): without it xterm can't reflow
+  them on a resize. Not carried: the title, the cursor shape; the palette is left off.
+- **Costs (step 5):** lower than xterm's in every case, both measured warm on the same machine the same day;
+  5000x5000 written out in 250 ms and 50 MB (xterm 3.9 s, 1.3 GiB, on 2026-12-09). Ghostty bounds every hostile count itself. 0.6 MiB an instance; Rex's
   full history costs 66 MiB, a staged decode to 5,000 lines 5.9 MiB.
 - **Faults (step 6):** 1,551 damaged snapshots, all clean errors (one `OUT_OF_MEMORY`), no trap, no hang; the
   instance kept working, after a trap made on purpose too.

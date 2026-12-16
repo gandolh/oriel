@@ -51,8 +51,8 @@ and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the
   arrow keys a notch in a full-screen program that doesn't, and leaves Shift and the prompt to the page
   ([terminal.md](terminal.md)); checked in Chromium against the real Rex.
 - 2026-12-16: the libghostty spike (brief 18): Ghostty's prebuilt `ghostty-vt.wasm`, bound by hand, decodes Rex's
-  snapshot and follows the stream with no row differing, floods included, costs less than xterm in all but one case
-  and fails cleanly; the verdict recommends replacing the mirror ([spike-libghostty-mirror.md](spike-libghostty-mirror.md)).
+  snapshot and follows the stream with no row differing, floods included, costs less than xterm in every case measured
+  warm and fails cleanly; the verdict recommends replacing the mirror ([spike-libghostty-mirror.md](spike-libghostty-mirror.md)).
 
 ## Briefs in order
 
