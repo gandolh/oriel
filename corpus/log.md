@@ -273,3 +273,8 @@ A probe in an `oriel-test-` session found Rex's `mouse` and `wheel` payloads (ca
 ## [2026-12-16] done | Task 18: spike, libghostty-vt for the mirror
 
 Ghostty's prebuilt `ghostty-vt.wasm` (`tip`, commit `5d1dc62`; no tagged release ships it), bound by hand in TypeScript, decoded Rex 1.0.1's snapshot with no row differing from `format` text (a shell, `vi` with the main screen behind it, a 96,000-row history, 250x60, 1000x1000) and followed the stream with no redraw and no row differing (20 steady runs, 20 floods of `seq 1 3000000`, `vi`, live resizes). Its VT formatter gives xterm.js the same screen, history, cursor, alternate screen and modes; soft-wrapped rows must go out joined (`UNWRAP`) for xterm to reflow them; it costs no more than xterm in any case measured warm on the same machine, bounds every hostile count itself, and refused 1,551 damaged snapshots cleanly. Verdict: replace the xterm mirror with libghostty, one instance per block, the wasm vendored and pinned by hash; brief 13 needs rewriting (its retries half stands) and 14 is superseded. `decisions.md` is unchanged until the owner decides. `npm run check` passes (53 files, 461 tests). [Task 18](briefs/done/18-spike-libghostty-vt-for-the-mirror.md), [spike-libghostty-mirror.md](wiki/spike-libghostty-mirror.md).
+
+## [2026-12-16] todo | A large paste closes the viewer socket for good
+
+Seen while reading the terminal code for brief 22: `paste()` sends the clipboard with no size check, and a text over
+the viewer's limits closes the socket with no reconnect. [todo](todos/a-large-paste-closes-the-viewer-socket.md)
