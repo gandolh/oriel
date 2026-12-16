@@ -213,7 +213,7 @@ Chrome or Edge tab keeps, and the clipboard, stay the owner's. See wiki/open-que
 
 ## [2026-12-12] todo | Tasks 13 to 15 filed from the three open todos
 
-[13](briefs/todo/13-the-mirror-has-one-way-to-fail.md), [14](briefs/todo/14-a-large-terminal-does-not-stall-the-others.md), [15](briefs/todo/15-the-mouse-and-the-wheel-in-the-terminal.md): the mirror's one way to fail, the snapshot bounded by cells, and the mouse and the wheel. Rex's `rex api describe block.event` names the two events and refuses a wrong payload, so the mouse brief starts with a probe in a test session and has a fallback. The planned briefs move down: the page shell is 16.
+[13](briefs/todo/13-the-mirror-has-one-way-to-fail.md), [14](briefs/todo/14-a-large-terminal-does-not-stall-the-others.md), [15](briefs/done/15-the-mouse-and-the-wheel-in-the-terminal.md): the mirror's one way to fail, the snapshot bounded by cells, and the mouse and the wheel. Rex's `rex api describe block.event` names the two events and refuses a wrong payload, so the mouse brief starts with a probe in a test session and has a fallback. The planned briefs move down: the page shell is 16.
 
 ## [2026-12-12] todo | Task 16 filed: security updates: Node 24.24.0 and the dev tools
 
@@ -265,3 +265,7 @@ The owner asked to try Vercel's ui-sdk in three apps, Oriel, Lectern and Oranger
 
 The owner picked walker c2, hopper c1 and flyer c3 at the look stop (2026-12-15). `design/avatars/` holds every frame's grid and render (9 per character, 11 marks), and `node design/avatars/pack.mjs` writes `web/src/features/avatars/sprites.generated.ts` (idempotent) with a test beside it; the candidates folder is removed. Frames beyond the idle and the walk cycle were derived by hand from the picked grids after the model's draws failed its gates. The full check passes (52 files, 438 tests). [Task 21](briefs/done/21-avatar-art-three-pixel-characters-and-their-marks.md).
 
+
+## [2026-12-16] done | Task 15: the mouse and the wheel in the terminal
+
+A probe in an `oriel-test-` session found Rex's `mouse` and `wheel` payloads (field names from the Go struct tags in Rex's binary, each tried against a program printing what it reads), so the page sends events and the fallback wasn't needed; `rex-api.md` has the shapes and what Rex refuses or ignores. The viewer protocol gains `mouse` and `wheel`, sent as `block.event` through the typing queue; the page gives clicks, drags and notches to a program that asks for the mouse, three arrow keys a notch to a full-screen program that doesn't, and leaves Shift, the prompt and Ctrl+wheel to the page and the browser. The live test's cleanup now destroys its session before the app closes the Rex connection. `npm run check` passes (53 files, 461 tests; 52 and 438 before), `npm run test:rex` passes, and `corpus/verify/15-mouse/browser-check.mjs` passed 10 of 10 in Chromium against the real Rex. [Task 15](briefs/done/15-the-mouse-and-the-wheel-in-the-terminal.md).

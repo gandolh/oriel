@@ -1,6 +1,6 @@
 # Task 22: A message box under the terminal
 
-**Depends on:** [15](15-the-mouse-and-the-wheel-in-the-terminal.md), which changes `Terminal.tsx` too.
+**Depends on:** [15](../done/15-the-mouse-and-the-wheel-in-the-terminal.md), which changes `Terminal.tsx` too.
 
 **Builder:** Opus: it sends text to the owner's live terminals.
 

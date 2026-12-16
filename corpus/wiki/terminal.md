@@ -1,6 +1,6 @@
 ---
-summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (read every 5 s, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The sessions routes, the key mapping, what the browser keeps, the tests and the browser check.
-updated: 2026-12-11
+summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (read every 5 s, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks.
+updated: 2026-12-16
 ---
 
 # The terminal
@@ -77,6 +77,29 @@ page never sends half a composition. A key other than a modifier scrolls the ter
 reach the terminal in a tab, and whether Ctrl+Shift+C copies or opens the browser's inspector, is the owner's
 check on their machine ([open-questions.md](open-questions.md)).
 
+## The mouse and the wheel
+
+Built by brief 15 on 2026-12-16 (`mouse.ts`), on Rex's `mouse` and `wheel` events ([rex-api.md](rex-api.md)). Whether a
+program asks for the mouse is xterm.js's `term.modes.mouseTrackingMode`, read from the same output as the screen (a
+reload gets it back from the snapshot); Rex writes each report the way the program asked, so the page never encodes one.
+
+| What | Goes |
+| --- | --- |
+| A press while a program asks for the mouse, Shift not held | `mouse` `press` at the cell under the pointer, after a claim if the sizes differ (as a key's); its drag and release follow to the program wherever the pointer goes, even if Shift goes down meanwhile |
+| A press with Shift, or with no program asking | Left to xterm.js, which selects; nothing is sent, nothing claimed |
+| A move | Only during a drag the program owns and asks for (1002 or 1003), or over the screen under 1003; one per cell, at most 60 a second, the newest waiting one sent at the next slot and dropped when the button comes up |
+| A right click the program got | The browser's menu stays shut |
+| Back, forward and other buttons | Left to the browser |
+| The wheel while a program asks for the mouse | One `wheel` a notch, at the cell under the pointer |
+| The wheel in a full-screen program that doesn't ask | Three `arrow_up` or `arrow_down` keys a notch, as `key` messages (press and release), so Rex writes them as the program set its cursor keys |
+| The wheel at a prompt | Left to xterm.js, which scrolls the page's history |
+| The wheel with Shift held | Left to xterm.js and the browser; nothing goes to the program |
+| Ctrl and the wheel | Left to the browser, which zooms |
+
+A notch is a wheel event of 50 pixels or more (Chrome sends about 100), 3 lines (Firefox) or a page; each such event
+counts one notch at least and five at most, and a trackpad's smaller pixel deltas add up to 100 a notch. Scrolling and
+selecting never claim. The buttons are left, middle and right; the modifiers Shift, Ctrl, Alt and Meta (`super`).
+
 ## Focus, sizes and leaving
 
 **Focus.** The textarea's focus and blur send `focus { action: "in" | "out" }`, which Oriel forwards to
@@ -97,9 +120,7 @@ browser's `beforeunload` prompt).
 
 ## Not built
 
-- The mouse: Rex's document and `/api/help` don't describe the `mouse` and `wheel` payloads of `block.event`.
-  The wheel scrolls xterm.js's own scrollback; a program that turns on mouse reporting gets nothing
-  (`corpus/todos/mouse-and-wheel.md`).
+- Touch gestures: a phone isn't a target of this page. The horizontal wheel and buttons past the third aren't sent.
 - What Rex's programs print that xterm.js drops (Kitty graphics, OSC 133) is still unchecked
   ([open-questions.md](open-questions.md)).
 
@@ -111,8 +132,11 @@ a composition and a dead key, a release only after a sent press), the input glue
 first key when the sizes differ and not when they match, paste from the paste event, focus), the size rules,
 the close policy, the connection against a fake socket (messages, backoff, stop), the theme mapping, the
 bounded counts (`ESC[2147483647S` finishes at once), the session list, the form's idempotency key, opening, the
-polling, and the three routes against the fake Rex. `npm run test:rex` runs the routes against the real Rex in
-an `oriel-test-` session.
+polling, and the three routes against the fake Rex. Brief 15 added `mouse.test.ts`: the buttons, held buttons and
+modifiers, the cell at the screen's edges, the notches (a wheel, lines, a page, a trackpad adding up, the cap), the
+move limit with fake timers, and the routes (selection with Shift or no program, a click with its cell and claim,
+drags only under 1002, motion only under 1003, the three wheel cases, Ctrl to the browser). `npm run test:rex` runs
+the routes against the real Rex in an `oriel-test-` session.
 
 `corpus/verify/08-terminal/browser-check.mjs` runs the page in Chromium against the real Rex: it builds and starts
 Oriel on `127.0.0.1` with a temporary secret, signs in with a link code, makes an `oriel-test-` session from the
@@ -121,3 +145,8 @@ the window and reads `stty size`, reloads (the tab asks first) and sees the same
 second page with WebGL and types from it, destroys the session and sees "This block closed.", and checks Rex's
 session list is unchanged. It reads the screen from the DOM renderer, so its first browser has WebGL turned off.
 All 14 checks passed on 2026-12-09 in a Linux container with Rex 1.0.1. See the README beside it.
+
+`corpus/verify/15-mouse/browser-check.mjs` does the same for the mouse: in an `oriel-test-` session it runs `cat -v`
+after turning on drag reporting in SGR form, then a click, a drag and a notch reach it at the right cells, again after
+a reload; Shift and drag copies `printf` and the program hears nothing; one notch moves `less` from line 1 to line 4
+and back; the wheel scrolls the history at a prompt. All 10 checks passed on 2026-12-16 in WSL with Rex 1.0.1.

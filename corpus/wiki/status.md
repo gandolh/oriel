@@ -1,13 +1,14 @@
 ---
 summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; no decision waits on the owner, and two checks of brief 08 wait for the owner's machine.
-updated: 2026-12-12
+updated: 2026-12-16
 ---
 
 # Status
 
 Briefs 01-11 are done (09, 10 and 11 built out of turn: `service:rollback`, the open routes marked on the routes,
 and socket activation for the stable service, which waits for the owner's test after a `service:update`), and so is
-12 (house-style 1.7.0). 13 to 24 are written: the two spikes, 18 and 19, run before 13, 20 to 23 bring the avatars,
+12 (house-style 1.7.0), 15 (the mouse and the wheel), 16 and 17 (security updates, Node 26) and 21 (the avatar art).
+The rest of 13 to 24 are written: the two spikes, 18 and 19, run before 13, 20 to 23 bring the avatars,
 and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the page shell, 25, comes after them and is not written yet. Nothing blocks it; two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
@@ -44,6 +45,10 @@ and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the
   gate's table of paths ([access.md](access.md)).
 - 2026-12-11: socket activation (brief 11): `oriel.socket` holds 127.0.0.1 and [::1] on the stable port across
   restarts and crashes, and the server serves the sockets systemd passes in ([access.md](access.md)).
+- 2026-12-16: the mouse and the wheel (brief 15): a probe found Rex's `mouse` and `wheel` payloads
+  ([rex-api.md](rex-api.md)); the page sends clicks, drags and notches to a program that asks for the mouse, three
+  arrow keys a notch in a full-screen program that doesn't, and leaves Shift and the prompt to the page
+  ([terminal.md](terminal.md)); checked in Chromium against the real Rex.
 
 ## Briefs in order
 
@@ -65,7 +70,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 12 | House-style 1.7.0: dependency install scripts run only when approved | done |
 | 13 | The mirror: one fault boundary, one overflow rule, retries for the state reads | written (todo, 2026-12-12) |
 | 14 | A large terminal doesn't stall the others: the snapshot bounded by cells | written (todo, 2026-12-12) |
-| 15 | The mouse and the wheel in the terminal | written (todo, 2026-12-12) |
+| 15 | The mouse and the wheel in the terminal | done |
 | 16 | Security updates: Node 24.24.0 and the dev tools | done |
 | 17 | Node 26.15.0 and npm 11.21.3, in the image and locally | done |
 | 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | written (todo, 2026-12-12); runs before 13 |

@@ -1,6 +1,6 @@
 ---
-summary: How a page views one Rex block, as built by brief 07 on 2026-12-09. One WebSocket per block at GET /api/sessions/:sessionId/blocks/:blockId/view, protocol oriel.view.v1, behind the access gate. A hub per viewed block acquires it once from the StreamsManager and gives each viewer a shared snapshot, then every output byte past it, with no gap and no overlap. A viewer more than 4 MiB behind gets no output until its socket drains, then a fresh snapshot. Typing (input, key, paste), focus and size requests go to Rex through one queue per block, one call at a time; Oriel takes a block's ownership only on a resize with claim. The messages both ways, the close codes (1000, 1001, 1008, 1009, 4000, 4001, 4002), the limits and the tests.
-updated: 2026-12-09
+summary: How a page views one Rex block, as built by brief 07 on 2026-12-09. One WebSocket per block at GET /api/sessions/:sessionId/blocks/:blockId/view, protocol oriel.view.v1, behind the access gate. A hub per viewed block acquires it once from the StreamsManager and gives each viewer a shared snapshot, then every output byte past it, with no gap and no overlap. A viewer more than 4 MiB behind gets no output until its socket drains, then a fresh snapshot. Typing (input, key, paste), focus and size requests go to Rex through one queue per block, one call at a time; Oriel takes a block's ownership only on a resize with claim. The mouse and the wheel go to Rex as block events through the same queue, a waiting move replaced by the newer (brief 15, 2026-12-16). The messages both ways, the close codes (1000, 1001, 1008, 1009, 4000, 4001, 4002), the limits and the tests.
+updated: 2026-12-16
 ---
 
 # Viewers
@@ -38,6 +38,8 @@ in order, continuing the last snapshot.
 | `key { key, prefix? }`: `key` as Rex takes it (`key`, `mods`, `consumed_mods`, `text`, `unshifted_codepoint`, `composing`, `action`), `prefix` at most 8 strings | `client.key` |
 | `paste { text }`, 1 to 32 KiB | `block.event` with `{ type: "paste", payload: { text } }` |
 | `focus { action }`, `in` or `out` (added by brief 08) | `block.event` with `{ type: "focus", payload: { action } }` |
+| `mouse { action, button?, buttons, x, y, mods }` (added by brief 15): `action` `press`, `release` or `motion`; `button` `left`, `middle` or `right`, named by a press or release and by no motion; `buttons` those held after it; the cell 0 to 999 each; `mods` from `shift`, `ctrl`, `alt`, `super` | `block.event` with `{ type: "mouse", payload: { action, button, buttons, x, y, mods } }`: a motion's `button` is `unknown`, `buttons` an object of `true`s or null, `mods` joined as `shift+ctrl` |
+| `wheel { direction, x, y, mods }` (added by brief 15): one notch, `up` or `down` | `block.event` with `{ type: "wheel", payload: { delta_x: 0, delta_y: ±1, delta_mode: "line", x, y, mods } }` |
 | `resize { cols, rows, claim? }`, 1 to 1000 each | `com.superlogical.terminal.resize` (`columns`, `rows`), after `session.own_block` (`mode: "take"`) when `claim` is true |
 
 | Oriel to page | When |
@@ -90,7 +92,9 @@ gets every byte meanwhile.
 All of a block's viewers share one queue, and the queue makes one call at a time, in arrival order, each waiting
 for Rex's answer: `client.key` and `block.event` run in order on Rex's side, `terminal.write` does not, so a key
 must not overtake text sent before it. The queue holds at most 256 entries or 1 MiB of text, not counting the
-call in flight; past that the message is dropped and its sender gets `error { code: "busy" }`. A call that fails
+call in flight; past that the message is dropped and its sender gets `error { code: "busy" }`. A mouse move only says
+where the pointer is now: one still waiting at the end of the queue is replaced by the newer, and a full queue drops a
+move without an error, so moves never crowd out a key or a click (the page also sends at most 60 a second). A call that fails
 is never retried, since Rex may have run it: a `RexError` sends Rex's code and message, a call the control connection
 lost (never sent, or sent with no answer) sends `rex_unavailable`, anything else is logged and sends `internal`.
 
@@ -115,7 +119,8 @@ client that creates a block owns it, an owner whose connection drops loses the b
 | A `resize` | 1 to 1000 columns and rows |
 | Viewers | 32 per block, 256 in all (4002 past them) |
 | Queued on one viewer's socket | 4 MiB plus its last snapshot, then redrawn when drained |
-| The typing queue | 256 entries or 1 MiB of text per block (`busy` past them) |
+| The typing queue | 256 entries or 1 MiB of text per block (`busy` past them); one waiting mouse move |
+| A mouse or wheel cell | 0 to 999 columns and rows |
 | Waiting for the page's close frame | 1.5 s |
 
 What a snapshot costs grows with the cells it holds, scrollback included: about 40 ms at 80x24 and 130 ms at
@@ -127,11 +132,13 @@ What a snapshot costs grows with the cells it holds, scrollback included: about 
 `npm run check` runs `hubs.test.ts` against a fake viewer socket and stub streams (one acquire for two viewers and
 the release after the last, one serialise for two joins, every byte end to end while output flows, a redraw, an
 in-band resize and one during a pending snapshot, a slow viewer cut off and redrawn while a fast one keeps up,
-typing in order, `busy`, a refused call, `rex_unavailable`, 1008, 4000, 4001, 4002 and 1001), and
+typing in order, the mouse and the wheel in Rex's shapes, a waiting move replaced and moves past the bound dropped
+without an error (added by brief 15), `busy`, a refused call, `rex_unavailable`, 1008, 4000, 4001, 4002 and 1001), and
 `routes.test.ts` over a real loopback socket with the fake Rex (each refusal at the door, the bad ids, the echoed
 protocol, the 404, two viewers seeing the screen and the output and typing reaching Rex, 4000, 4002, and 1001 on
 shutdown within 3 s). `npm run test:rex` runs `live.rex.test.ts` against the real Rex, on `127.0.0.1` only: in an
 `oriel-test-` session it creates, two viewers' screens equal Rex's text once quiet, `seq 1 50` typed with `input`
 reaches both, ctrl-c as a `key` interrupts `sleep 30`, a `resize` without a claim reaches both as `resize`, one
 with `claim: true` makes Oriel the block's owner (added by brief 08), and destroying the session closes both with
-4000. The session list is the same before and after.
+4000. Brief 15 added a second session in which `cat -v` turns on SGR mouse reporting, and a click and a Ctrl notch sent
+as `mouse` and `wheel` reach it as `^[[<0;11;3M^[[<0;11;3m^[[<81;4;5M`. The session list is the same before and after.

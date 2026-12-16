@@ -48,3 +48,31 @@ All settled. None is open.
 ## Owner steps
 
 - `npm run service:update` when convenient.
+
+## Outcome (2026-12-16)
+
+The probe found the shapes in about ten minutes (14:57 to 15:06, the format check included), so the page sends events and the fallback (xterm.js's reports through
+`input`, mode 1006 in the snapshot) was not needed. Neither `/llms.txt` nor `/api/help` gives the payloads and
+`rex events --json` on the session shows no input; the field names came from the Go struct tags in Rex's binary, each
+then tried in an `oriel-test-` session against a program printing what it reads ([rex-api.md](../../wiki/rex-api.md)).
+Rex writes one report per wheel event whatever its delta, writes nothing for the wheel in a full-screen program without
+mouse reporting, and accepts an unknown button or modifier silently, so the page counts notches, sends the arrows
+itself, and the schema bounds every field.
+
+- `shared/src/viewer.ts`: `mouse { action, button?, buttons, x, y, mods }` and `wheel { direction, x, y, mods }`
+  (cells 0 to 999, three buttons, four modifiers). The server sends both as `block.event` through the typing queue;
+  a waiting move is replaced by the newer, and a full queue drops a move without `busy`
+  ([viewers.md](../../wiki/viewers.md)).
+- `web/src/features/terminal/mouse.ts`: who gets the mouse and the wheel as the brief decided, a press settling who
+  owns its drag, at most 60 moves a second and one per cell, a click to the program claiming as a key does, Ctrl+wheel
+  left to the browser's zoom ([terminal.md](../../wiki/terminal.md)). The key mapping is untouched; the arrows are
+  `key` messages built in `mouse.ts`.
+- `live.rex.test.ts` gained a test that sends a click and a notch to `cat -v` and reads the SGR reports, and its
+  cleanup now destroys the session before closing the app (it closed the Rex connection first, so a failing test
+  left its session behind).
+- `corpus/verify/15-mouse/browser-check.mjs`: 10 of 10 checks passed in Chromium against the real Rex on 7692: a
+  click, a drag and a notch at their cells, again after a reload; Shift and drag copies `printf` with no report;
+  one notch moves `less` from line 1 to 4 and back; the wheel scrolls the history at a prompt; no `oriel-test-`
+  session left.
+- `npm run check`: exit 0, 53 test files and 461 tests (Task 21 left 52 files, 438 tests: one file and 23 tests
+  more). `npm run test:rex`: exit 0, 3 files, 10 tests.
