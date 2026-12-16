@@ -1,6 +1,6 @@
 ---
-summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), and terminal.format's vt redraw as the way around decoding the snapshot.
-updated: 2026-12-06
+summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), terminal.format's vt redraw as the way around decoding the snapshot, and the mouse and wheel payloads of block.event, found by a probe on 2026-12-16.
+updated: 2026-12-16
 ---
 
 # Rex's API, as Oriel uses it
@@ -104,3 +104,31 @@ empty rows, so compare a screen by its last non-empty rows.
 
 Bytes flow only from Rex in a data connection. Typing goes over the control connection:
 `com.superlogical.terminal.write` for text and `client.key` for keys.
+
+## The mouse and the wheel
+
+`block.event` takes `mouse` and `wheel` events, but neither `/llms.txt` nor `/api/help` gives their payloads, and
+`rex events --json` on the session shows no input events. Found on 2026-12-16 (Rex 1.0.1, API revision 31) in an
+`oriel-test-` session running a program that turns on mouse reporting and prints what it reads, with the field
+names and their descriptions read from the strings of Rex's binary (its Go struct tags), then each one tried:
+
+- `mouse`: `{ action, button, buttons, x, y, pixel, mods }`. `action` is `press`, `release` or `motion`;
+  `button` is `left`, `right`, `middle` or `four` to `eleven` (`unknown` for motion); `buttons` maps each button
+  still held after the event to `true` (null for none; motion with one held is a drag); `x` and `y` are the cell,
+  counted from 0 at the block's top-left; `pixel` is `{ x, y }` in pixels or null; `mods` is written as a key's,
+  `shift+ctrl`. Left press at `x: 10, y: 2` reached the program as `ESC [ < 0 ; 11 ; 3 M`, a drag with left held as
+  `32`, a release as `m`, `shift+ctrl` with the right button as `22`, `alt` on a middle drag as `42`.
+- `wheel`: `{ delta_x, delta_y, delta_z, delta_mode, x, y, mods }`. `delta_mode` is `pixel`, `line` or `page`; a
+  positive `delta_y` scrolls down. **One report per event, whatever the size:** 1 line, 3 lines, 10 or 120 pixels
+  and a page each wrote one `65` (down; `64` up, `67` for `delta_x`). A sender counts the notches itself.
+- Rex writes a report the way the program asked: SGR with mode 1006, the old `ESC [ M` bytes without it, and
+  nothing for an event the program's mode doesn't take (motion with no button held under 1002).
+- **The wheel in a full-screen program without mouse reporting reaches nothing**, though `modes` shows 1007
+  (alternate scroll) on: a sender turns it into arrow keys itself. At a shell prompt a `wheel` moves Rex's own
+  view of the block, which Oriel doesn't use.
+- Refused with `bad_request`: an unknown `action` (`unknown mouse action "bogus"`), an unknown `delta_mode`, a
+  string for `x`. Accepted and ignored: an unknown `button` or modifier, and any other field. A negative `x` is
+  accepted and writes nothing; a cell past the screen is moved to its edge. So Rex's refusals don't catch a
+  sender's mistakes: Oriel bounds the payloads itself ([viewers.md](viewers.md)).
+- `format` with `extra_modes` restores 1000, 1002, 1003, 1006 and 1049, so a mirror seeded from it knows a program
+  wants the mouse even when it asked before Oriel watched the block.
