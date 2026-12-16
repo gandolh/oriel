@@ -1,6 +1,6 @@
 ---
-summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, and starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger). After the Ghostty snapshot it splits the stream into program bytes and rex1 messages. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw. It keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and it re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. The limits are 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, and 64 KiB for a rex1 message's body. Brief 07 (2026-12-09) added the mirror's resize, theme and exit events in stream order, a limit of 3 start-overs a minute per block, and the measured cost of the worst sequences and of a snapshot at 80x24 to 5000x5000.
-updated: 2026-12-09
+summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, and starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger). After the Ghostty snapshot it splits the stream into program bytes and rex1 messages. A BlockMirror (@xterm/headless) is seeded from the paged vt redraw. It keeps epochs and positions so a joining viewer gets snapshot() then since() with no gap, and it re-syncs once per trigger when output goes quiet. The StreamsManager holds one stream and one mirror per block however many holders. The limits are 5,000 lines of scrollback, 4 MiB of recent output, 4 MiB held while opening, and 64 KiB for a rex1 message's body. Brief 07 (2026-12-09) added the mirror's resize, theme and exit events in stream order, a limit of 3 start-overs a minute per block, and the measured cost of the worst sequences and of a snapshot at 80x24 to 5000x5000. Brief 18's spike (2026-12-16) measured Ghostty's prebuilt wasm as a replacement and recommends it.
+updated: 2026-12-16
 ---
 
 # Streams and the mirror
@@ -152,3 +152,11 @@ No sequence blocks for 100 ms at 1000x1000, so none needed a new bound. The snap
 the cells it serialises, scrollback included (6 million characters at 1000x1000). Rex sizes a block up to
 5000x5000, where one snapshot blocks for about 4 s; [a todo](../todos/snapshot-cost-at-large-sizes.md) holds the
 finding.
+
+## libghostty instead (brief 18)
+
+Brief 18's spike (2026-12-16, [spike-libghostty-mirror.md](spike-libghostty-mirror.md)) decoded Rex's snapshot with
+Ghostty's prebuilt `ghostty-vt.wasm` and followed the stream with no redraw: no row differed from `format` in any
+case, floods included. Every cost in the table above but one was lower (`REP` 65,535 at 80x24 took 4.8 ms), the 5000x5000 screen written out in 504 ms and 50 MB,
+and Ghostty bounded every count listed above by itself. Its verdict is to replace this mirror; the code above is
+unchanged, and so is [decisions.md](decisions.md) until the owner decides.

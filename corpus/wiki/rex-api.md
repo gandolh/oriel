@@ -1,5 +1,5 @@
 ---
-summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), terminal.format's vt redraw as the way around decoding the snapshot, and the mouse and wheel payloads of block.event, found by a probe on 2026-12-16.
+summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), terminal.format's vt redraw as the way around decoding the snapshot, the mouse and wheel payloads of block.event, found by a probe on 2026-12-16, and what brief 18's spike found about the snapshot the same day (Ghostty's prebuilt wasm decodes it, it ends exactly at the marker, it carries Rex's 64 MiB history limit).
 updated: 2026-12-16
 ---
 
@@ -77,12 +77,26 @@ A dropped connection can RESUME within 60 s with the latest token and the exact 
 The stream is:
 
 - a **snapshot** in Ghostty's binary format (`GHOSTSNP` v1, "meant for terminal emulators built on
-  Ghostty"; decoding it takes libghostty-vt, about 19,000 lines of Zig), then
+  Ghostty"; decoding it takes libghostty-vt, about 19,000 lines of Zig, or Ghostty's prebuilt `ghostty-vt.wasm`),
+  then
 - a nonce-marked **resize** (`cols`, `rows`, cell size, `owner`), then a **theme** unless every colour is
   built in, then
 - the program's output, with **rex1 messages** `ESC _ rex1;<nonce>;<json> ESC \` placed where safe: `resize`,
   `theme` (foreground, background, cursor, palette changes, `scheme`), `child_exited`. Skip a rex1 message
   whose nonce doesn't match (a program printed it) and any unknown type.
+
+## What the snapshot holds (brief 18, 2026-12-16)
+
+Checked with Ghostty's prebuilt `ghostty-vt.wasm` (`tip`, 1.1.1-dev+5d1dc62) against Rex 1.0.1
+([spike-libghostty-mirror.md](spike-libghostty-mirror.md)):
+
+- It decodes, and the decoded terminal equals `format` text row for row: a shell, `vi` with the main screen behind
+  it, a 96,000-row history, 250x60 and 1000x1000.
+- The decoder stops exactly at the first nonce-marked `resize`: nothing lies between the snapshot and the marker.
+- It carries Rex's own history limit: 64 MiB, no line limit, about 96,000 rows of `seq` output at 80 columns. A
+  snapshot of that is about 870 KB.
+- Every snapshot seen had its parser at ground. A decoder restores an unfinished sequence into the terminal's
+  parser itself, so the bytes after the snapshot are written straight after it.
 
 ## Drawing a terminal without decoding the snapshot
 

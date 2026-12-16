@@ -36,3 +36,27 @@ const plain = term.format().toString().split("\n");
 console.log("50 more lines with 5,000 lines allowed:", JSON.stringify(term.state()), "plain format rows", plain.length);
 term.free();
 console.log("freed: memory", g.memoryBytes(), "bytes");
+
+// Which of upstream's bounds the C API lets a mirror set (upstream set its own in Zig; see the wiki page).
+const probe = g.newTerminal(80, 24);
+const tries: [string, () => void][] = [
+  ["SCROLLBACK_MAX_LINES 10000", () => probe.setSize("SCROLLBACK_MAX_LINES", 10_000)],
+  ["SCROLLBACK_MAX_BYTES 32 MiB", () => probe.setSize("SCROLLBACK_MAX_BYTES", 32 * 2 ** 20)],
+  ["APC_MAX_BYTES 0", () => probe.setSize("APC_MAX_BYTES", 0)],
+  ["APC_MAX_BYTES_KITTY 0", () => probe.setSize("APC_MAX_BYTES_KITTY", 0)],
+  ["UNKNOWN_MAX_BYTES 0", () => probe.setSize("UNKNOWN_MAX_BYTES", 0)],
+  ["CLIPBOARD_WRITE_MAX_BYTES 64 KiB", () => probe.setSize("CLIPBOARD_WRITE_MAX_BYTES", 65_536)],
+  ["CONTINUATION_MAX_BYTES 1 MiB", () => probe.setSize("CONTINUATION_MAX_BYTES", 2 ** 20)],
+  ["KITTY_IMAGE_STORAGE_LIMIT 0", () => probe.setU64("KITTY_IMAGE_STORAGE_LIMIT", 0n)],
+];
+for (const [name, run] of tries) {
+  try {
+    run();
+    console.log(`bound ${name}: set`);
+  } catch (err) {
+    console.log(`bound ${name}: ${String(err)}`);
+  }
+}
+const optionNames = Object.keys(g.types.types.GhosttyTerminalOption?.values ?? {});
+console.log("terminal options with OSC or DCS in the name:", JSON.stringify(optionNames.filter((n) => /OSC|DCS/.test(n))));
+probe.free();
