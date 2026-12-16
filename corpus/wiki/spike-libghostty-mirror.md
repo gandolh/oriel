@@ -1,5 +1,5 @@
 ---
-summary: Brief 18's spike (2026-12-16) - Ghostty's prebuilt ghostty-vt.wasm (tip, commit 5d1dc62) as Oriel's mirror, through a binding written by hand. It decodes Rex 1.0.1's snapshot exactly (shell, vi with the main screen behind it, a 96,000-row history, 250x60, 1000x1000), follows the stream with no redraw (20 steady runs, 20 floods, vi, live resizes; zero rows differing), gives xterm.js the same screen, cursor, modes and history through its VT formatter (soft-wrapped rows joined, so they reflow), costs less than xterm in every case measured warm on the same machine, bounds every hostile count itself, and fails cleanly on damaged snapshots. Verdict - replace the xterm mirror with libghostty, one wasm instance per block, the wasm vendored and pinned by hash, the vt redraw kept only as a fallback seed. Brief 13 needs rewriting (its retries half stands), brief 14 is superseded.
+summary: Brief 18's spike (2026-12-16) - Ghostty's prebuilt ghostty-vt.wasm (tip, commit 5d1dc62) as Oriel's mirror, through a binding written by hand. It decodes Rex 1.0.1's snapshot exactly (shell, vi with the main screen behind it, a 96,000-row history, 250x60, 1000x1000), follows the stream with no redraw (20 steady runs, 20 floods, vi, live resizes; zero rows differing), gives xterm.js the same screen, cursor, modes and history through its VT formatter (soft-wrapped rows joined, so they reflow), costs no more than xterm in any case measured warm on the same machine (far less at large sizes), bounds every hostile count itself, and fails cleanly on damaged snapshots. Verdict - replace the xterm mirror with libghostty, one wasm instance per block, the wasm vendored and pinned by hash, the vt redraw kept only as a fallback seed. Brief 13 needs rewriting (its retries half stands), brief 14 is superseded.
 updated: 2026-12-16
 ---
 
@@ -92,8 +92,8 @@ What doesn't carry over:
 
 - Not written: the window title, the cursor shape (DECSCUSR), the default colours (OSC 10, 11, 12; Rex's `theme`
   message has them).
-- Written, but xterm.js 6 ignores them (its bundle has no code for the first two): Kitty keyboard flags,
-  modifyOtherKeys, the working directory (OSC 7) and grapheme clustering (2027). Rex encodes the keys.
+- Written, but xterm.js 6 has no handler for them (read from its bundle): Kitty keyboard flags, modifyOtherKeys,
+  the working directory (OSC 7) and grapheme clustering (2027). Rex encodes the keys.
 - The palette extra writes Ghostty's own 256 entries (5,522 bytes), which would replace the page's theme: leave it off.
 - Written and kept, read back from xterm's internals: the scrolling region, tab stops, SGR mouse (1006), the G1
   line-drawing set, the hyperlink on its cells (OSC 8) and protection (DECSCA).
@@ -104,9 +104,10 @@ What doesn't carry over:
 `cost.ts <wasm> table 80x24 250x60 1000x1000` (then `5000x5000`, `table-cold`, `hostile`, `memory`); xterm's figures
 from `corpus/verify/07-viewers/parse-cost.ts 80x24 250x60 1000x1000`, run on the same machine the same day (Node
 26.15.0, `@xterm/headless` 6.0.0). Each cell: xterm, then libghostty's range over three runs after a warm-up pass,
-5,000 lines of history allowed, the VT written out with rows joined. Every call is synchronous, so the event loop is
-blocked for all of it. The 5000x5000 column's xterm figures are brief 07's (2026-12-09, Node 24, in a container,
-[streams-and-mirror.md](streams-and-mirror.md)); libghostty's are one run today.
+5,000 lines of history allowed, the VT written out with rows joined (no row here is soft-wrapped, so the join's cost
+is unmeasured). Every call is synchronous, so the event loop is blocked for all of it. The 5000x5000 column's xterm
+figures are brief 07's (2026-12-09, Node 24, in a container, [streams-and-mirror.md](streams-and-mirror.md));
+libghostty's are one run today.
 
 | Work | 80x24 | 250x60 | 1000x1000 | 5000x5000 |
 | --- | --- | --- | --- | --- |
@@ -121,12 +122,12 @@ blocked for all of it. The 5000x5000 column's xterm figures are brief 07's (2026
 | 5,000 lines into the history | 21 → 2.8-3.5 ms | 33 → 8.6-9.4 ms | 98 → 37.5-38.8 ms | not run |
 | With the history full | 47 → 2.8-3.3 ms | 97 → 5.6-9.1 ms | 661 → 29.4-35.2 ms | not run |
 
-Warm, libghostty is lower in every cell. `parse-cost.ts` has no warm-up, so xterm's 80x24 seed includes V8's first
-compile. Ghostty drops history a page at a time, so it held 4,475, 4,935 and 4,976 history rows to xterm's 5,000.
-libghostty cold (`table-cold`, 80x24): seed 2.1 ms, `REP` 1.1 ms and a first VT write-out of 13 ms, once per process.
-On a busy machine earlier the same day the 1000x1000 write-out with history took 89 ms (163 ms in a run with no
-warm-up). A snapshot encode takes 1.1-1.3, 2.1-2.4 and 12.1-12.7 ms at the three sizes; at 5000x5000 the wasm reached
-579 MiB.
+Warm, libghostty is higher in no cell (xterm's script rounds to whole milliseconds). `parse-cost.ts` has no warm-up,
+so xterm's 80x24 seed includes V8's first compile. Ghostty drops history a page at a time, so it held 4,475, 4,935 and
+4,976 history rows to xterm's 5,000. libghostty cold (`table-cold`, 80x24): seed 2.1 ms, `REP` 1.1 ms and a first VT
+write-out of 13 ms, once per process. On a busy machine earlier the same day the 1000x1000 write-out with history took
+89 ms (163 ms in a run with no warm-up). A snapshot encode takes 1.1-1.3, 2.1-2.4 and 12.1-12.7 ms at the three sizes;
+at 5000x5000 the wasm reached 579 MiB.
 
 **Hostile counts**, each in a fresh child process at 80x24 and 1000x1000: `S`, `T`, `L` and `M` at 2,147,483,647
 took 2.5-31 ms, `I` and `Z` at most 1.1 ms, `REP` at that count at most 3.7 ms, a million combining marks on one
@@ -190,6 +191,5 @@ memory quietly than trap.
   doesn't touch the mirror. The page's `bounded-counts.ts` becomes the only copy.
 - **14 is superseded.** libghostty meets its targets without cutting the history by cells: with 5,000 lines,
   2.8-3.3 ms at 80x24, 5.6-9.1 ms at 250x60 and 29-35 ms at 1000x1000 (89 ms on a busy machine; its targets: 60, 60
-  and 150 ms). Its `too_large` rule for a block
-  over 2,000,000 cells keeps its reason (0.5 s and 50 MB a join at 5000x5000, and a browser at that size) and
-  belongs in the replacement brief.
+  and 150 ms). Its `too_large` rule for a block over 2,000,000 cells keeps its reason (250 ms and 50 MB a join at
+  5000x5000, and a browser at that size) and belongs in the replacement brief.
