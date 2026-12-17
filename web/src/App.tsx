@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useState } from "react";
 import { SignIn, useAccess } from "./features/access";
+import { MessageBox, MessageBoxSwitch, useMessageBoxShown, type MessageTarget } from "./features/compose";
 import { HealthStatus, useHealth } from "./features/health";
 import { NewSession, SessionList, useOpenSession, useSessions } from "./features/sessions";
 import { TerminalView, useLeaveGuard } from "./features/terminal";
@@ -17,6 +18,8 @@ function Shell() {
   const sessions = useSessions();
   const { state: opened, open } = useOpenSession();
   const [active, setActive] = useState(false);
+  const [link, setLink] = useState<MessageTarget | null>(null);
+  const [boxShown, setBoxShown] = useMessageBoxShown();
   useLeaveGuard(active);
   const { refresh } = sessions;
   const onCreated = useCallback(
@@ -37,7 +40,10 @@ function Shell() {
             Oriel
           </h1>
         </div>
-        <ThemeSwitch />
+        <div className="flex flex-wrap items-center gap-4">
+          <MessageBoxSwitch shown={boxShown} onShownChange={setBoxShown} />
+          <ThemeSwitch />
+        </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col wide:flex-row">
         <aside className="flex shrink-0 flex-col gap-6 overflow-y-auto border-b border-line p-4 wide:w-64 wide:border-r wide:border-b-0">
@@ -49,15 +55,29 @@ function Shell() {
         </aside>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col p-3">
           {opened.status === "open" ? (
-            <Suspense fallback={<Placeholder opened={{ status: "opening", sessionId: opened.block.sessionId }} />}>
-              <TerminalView
-                key={`${opened.block.sessionId}/${opened.block.blockId}`}
-                sessionId={opened.block.sessionId}
-                blockId={opened.block.blockId}
-                label={opened.block.label}
-                onActiveChange={setActive}
-              />
-            </Suspense>
+            <>
+              <div className="flex min-h-0 flex-1 flex-col">
+                <Suspense fallback={<Placeholder opened={{ status: "opening", sessionId: opened.block.sessionId }} />}>
+                  <TerminalView
+                    key={`${opened.block.sessionId}/${opened.block.blockId}`}
+                    sessionId={opened.block.sessionId}
+                    blockId={opened.block.blockId}
+                    label={opened.block.label}
+                    onActiveChange={setActive}
+                    onLink={setLink}
+                  />
+                </Suspense>
+              </div>
+              {/* The avatars' strip, a gap until they come: its floor is the box's top edge, or the page's bottom. */}
+              <div className="h-2 shrink-0" />
+              {boxShown && (
+                <MessageBox
+                  key={`${opened.block.sessionId}/${opened.block.blockId}`}
+                  sessionId={opened.block.sessionId}
+                  target={link}
+                />
+              )}
+            </>
           ) : (
             <Placeholder opened={opened} />
           )}
