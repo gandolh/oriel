@@ -63,3 +63,35 @@ All settled. None is open.
 ## Owner steps
 
 None.
+
+## Outcome (2026-12-17)
+
+Verdict: yes, a program in Rex that shows pictures sends them, and Oriel loses them today. The drift matters more than
+the picture: xterm.js doesn't move the cursor past a picture, so the rows after it land too high on the page and in the
+server's mirror until the block is redrawn. Everything is in [terminal-features.md](../../wiki/terminal-features.md);
+the follow-up spike is [images-in-the-browser.md](../../todos/images-in-the-browser.md).
+
+- **Step 1:** `TERM=xterm-rex`, `COLORTERM=truecolor`, `TERM_PROGRAM=rex`, `TERM_PROGRAM_VERSION=1.0.1`, no `KITTY_*`
+  or `GHOSTTY_*`. The Kitty graphics query answers `ESC _ G i=31;OK ESC \`; XTVERSION `rex 1.0.1`; DA1
+  `ESC [ ? 62 ; 22 c` (no sixel); DA2 `ESC [ > 1 ; 0 ; 0 c`; Kitty keyboard `ESC [ ? 0 u`; cells 8x16 pixels.
+- **Step 2:** Rex answered `OK` to `a=T`, `a=p` and `U=1`; the 7 APC `G` sequences (18,991 bytes) reached the stream
+  byte for byte. `format` text keeps the picture's 4 rows; `format` vt has no picture.
+- **Step 3:** the page draws blank cells (one row where Rex keeps four) and the placeholders as replacement boxes.
+  Typed or sent from the box, the rows after a 4-row picture land 3 high; a second page gets the mirror's same wrong
+  rows; a resize (the mirror's quiet re-sync), a reload with no other viewer and a session opened after the picture
+  match Rex.
+- **Step 4:** the snapshot grew 17,433 bytes and holds the picture's RGBA pixels. Brief 18's binding decodes it with
+  Rex's rows but can't list images: every prebuilt wasm has Kitty graphics off (its 22 Kitty and image exports answer
+  `UNSUPPORTED`). Following the stream, the same build drifts as xterm.js does, so pictures are an exception to
+  brief 18's "exact from the first byte".
+- **Step 5:** bash and vim 8.2 printed OSC 0, 10, 11, bracketed paste, 1049 and other private modes, modifyOtherKeys,
+  the title stack and vim's probes; no OSC 7, 8, 52 or 133, no Kitty keyboard flags, no `?2026`. xterm.js lacks only
+  modifyOtherKeys and vim's probes among them, and the page needs neither.
+- **Deviations.** Step 1 adds two Kitty queries (a PNG file, `t=f`, and a temporary file, `t=t`; both `OK`) and asks
+  from three places (a program Rex starts, a login shell, a session the page made). Step 3 adds cases (after a
+  resize, from the box, a second page, after a reload, a session opened later) and counts the viewer's snapshots.
+  Step 4 adds a libghostty follow of the stream; images and placements could not be listed. xterm.js's support was
+  read from its installed 6.0.0 source (`InputHandler.ts`, the annotations its VT features table is built from). The
+  todo adds a fourth option (xterm.js with a picture layer) and the cheap layout fix.
+- Every `oriel-test-19-` session was killed; `rex ls` showed none afterwards. Screenshots were taken in scratch and
+  deleted. `npm run check` passed (57 files, 494 tests, as before).

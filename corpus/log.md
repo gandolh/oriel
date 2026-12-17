@@ -230,7 +230,7 @@ fetched on 2026-12-12 has no imports, compiles in Node 24 and exports the snapsh
 graphics and a render state. That answers the "needs Zig to build" half of the decision against decoding Rex's
 snapshot, so [Task 18](briefs/done/18-spike-libghostty-vt-for-the-mirror.md) measures whether the mirror can decode
 it and follow the stream with no redraw; it runs before 13 and 14, which harden the xterm mirror.
-[Task 19](briefs/todo/19-spike-kitty-images-and-what-rex-tells-programs.md) checks what Rex tells programs (Kitty
+[Task 19](briefs/done/19-spike-kitty-images-and-what-rex-tells-programs.md) checks what Rex tells programs (Kitty
 images above all) and what Oriel's xterm.js drops. The browser keeps xterm.js until those answer. decisions.md is
 unchanged. The planned page shell is now 20.
 
@@ -282,3 +282,7 @@ the viewer's limits closes the socket with no reconnect. [todo](todos/a-large-pa
 ## [2026-12-17] done | Task 22: a message box under the terminal
 
 A box under the terminal, the full width of its pane, sends its text to the open session's focused block in one go: one `paste`, then Enter pressed and released, through the terminal's own input, so it claims the block only when the sizes differ, as typing does. Enter sends, Shift+Enter adds a line, an Enter ending a composition never sends, empty text sends nothing, and text over 32 KiB of UTF-8, or whose message would pass 64 KiB once escaped, is refused with a message. While the block shows the alternate screen and no program reports a status the box is disabled and hands the focus to the terminal; Up and Down walk the texts sent per session, in memory only; Escape returns to the terminal; a switch beside the theme switch hides it, the one thing stored. Each line the box grows is a resize of the block. `npm run check` passes (57 files, 494 tests; 53 and 461 before), and `corpus/verify/22-message-box/browser-check.mjs` passed 12 of 12 in Chromium against the real Rex. [Task 22](briefs/done/22-a-message-box-under-the-terminal.md), [message-box.md](wiki/message-box.md).
+
+## [2026-12-17] done | Task 19: spike, Kitty images and what Rex tells programs
+
+Probes in `oriel-test-19-` sessions found that Rex 1.0.1 sets `TERM=xterm-rex`, `COLORTERM=truecolor` and `TERM_PROGRAM=rex`, answers the Kitty graphics query with `OK` (raw bytes, a PNG file and a temporary file alike), XTVERSION with `rex 1.0.1`, DA1 with `ESC [ ? 62 ; 22 c` (no sixel), and passes a picture's APC `G` sequences to Oriel byte for byte. Its snapshot keeps the picture's pixels; its vt redraw doesn't. In Chromium, Oriel's page draws nothing where the picture is, and since xterm.js doesn't move the cursor past it, the rows after a 4-row picture land 3 high on the page and in the server's mirror until a resize or a fresh stream redraws them. Brief 18's prebuilt wasm (Kitty graphics off) drifts the same way when it follows the stream, an exception to its "exact from the first byte". bash and vim 8.2 print nothing else the page needs. Verdict: Oriel loses pictures today; the follow-up spike is [images-in-the-browser](todos/images-in-the-browser.md). `npm run check` passes (57 files, 494 tests, as before). [Task 19](briefs/done/19-spike-kitty-images-and-what-rex-tells-programs.md), [terminal-features.md](wiki/terminal-features.md).

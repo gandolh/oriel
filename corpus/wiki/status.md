@@ -1,5 +1,5 @@
 ---
-summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; brief 18's spike recommends moving the mirror to libghostty, which waits on the owner (decisions.md unchanged), and two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built.
+summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; brief 18's spike recommends moving the mirror to libghostty, which waits on the owner (decisions.md unchanged), and two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; the images todo follows.
 updated: 2026-12-17
 ---
 
@@ -8,8 +8,8 @@ updated: 2026-12-17
 Briefs 01-11 are done (09, 10 and 11 built out of turn: `service:rollback`, the open routes marked on the routes,
 and socket activation for the stable service, which waits for the owner's test after a `service:update`), and so is
 12 (house-style 1.7.0), 15 (the mouse and the wheel), 16 and 17 (security updates, Node 26), 18 (the libghostty spike),
-21 (the avatar art) and 22 (the message box). The rest of 13 to 24 are written: 18's verdict says 13 needs rewriting and 14 is superseded once
-the owner takes it, the spike 19 runs before 13, 20 and 23 bring the avatars onto the box,
+19 (the Kitty pictures spike), 21 (the avatar art) and 22 (the message box). The rest of 13 to 24 are written: 18's verdict says 13 needs rewriting and 14 is superseded once
+the owner takes it, 20 and 23 bring the avatars onto the box,
 and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the page shell, 25, comes after them and is not written yet. Brief 18's verdict waits on the owner; two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
@@ -58,6 +58,10 @@ and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the
   sends; over 32 KiB is refused; disabled while a full-screen program that reports no status has the block; the history
   per session in memory only; an off switch beside the theme switch ([message-box.md](message-box.md)); checked in
   Chromium against the real Rex.
+- 2026-12-17: the Kitty pictures spike (brief 19): Rex tells programs it shows Kitty pictures (`TERM=xterm-rex`, the
+  graphics query answered `OK`) and passes their bytes on; the page draws nothing in their place, and the rows after a
+  picture land too high on the page and in the mirror until a resize or a fresh stream redraws them; a shell and vim
+  print nothing else the page needs ([terminal-features.md](terminal-features.md)).
 
 ## Briefs in order
 
@@ -83,7 +87,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 16 | Security updates: Node 24.24.0 and the dev tools | done |
 | 17 | Node 26.15.0 and npm 11.21.3, in the image and locally | done |
 | 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | done (2026-12-16): replace the xterm mirror with libghostty; 13 needs rewriting, 14 is superseded, once the owner agrees |
-| 19 | Spike: Kitty images, and what Rex tells programs | written (todo, 2026-12-12); after 18 |
+| 19 | Spike: Kitty images, and what Rex tells programs | done (2026-12-17): Oriel loses pictures and shifts the rows after them; the images todo follows |
 | 20 | Session status reaches the page: Rex's program status and titles kept on the server, pushed over an events socket | written (todo, 2026-12-12); after 13 |
 | 21 | Avatar art: three pixel characters and their marks | done |
 | 22 | A message box under the terminal | done |
@@ -134,5 +138,7 @@ planned briefs by name, not number, since the numbers keep moving.
 ## Waiting on the owner
 
 Brief 18's verdict: whether the mirror moves from `@xterm/headless` to Ghostty's prebuilt wasm, a revisit of
-[decisions.md](decisions.md)'s "No Ghostty on the server" ([spike-libghostty-mirror.md](spike-libghostty-mirror.md)). Brief 08's two checks need the owner's machine: which Ctrl keys reach the terminal in a Chrome or
+[decisions.md](decisions.md)'s "No Ghostty on the server" ([spike-libghostty-mirror.md](spike-libghostty-mirror.md)). Brief 19
+found one exception to its "exact from the first byte": the prebuilt wasm has Kitty graphics off, so after a picture it
+puts the following rows where xterm.js does, too high ([terminal-features.md](terminal-features.md)). Brief 08's two checks need the owner's machine: which Ctrl keys reach the terminal in a Chrome or
 Edge tab, and whether Firefox opens `oriel.localhost` and runs it ([open-questions.md](open-questions.md)).

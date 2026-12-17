@@ -103,11 +103,12 @@ Checked with Ghostty's prebuilt `ghostty-vt.wasm` (`tip`, 1.1.1-dev+5d1dc62) aga
 Asked from inside `oriel-test-19-` sessions ([terminal-features.md](terminal-features.md)):
 
 - The environment: `TERM=xterm-rex`, `COLORTERM=truecolor`, `TERM_PROGRAM=rex`, `TERM_PROGRAM_VERSION=1.0.1`, no
-  `KITTY_*` or `GHOSTTY_*`, the same for a program Rex starts directly and for a login shell's. Rex's package installs
-  the `xterm-rex` terminfo entry.
+  `KITTY_*` or `GHOSTTY_*`, the same for a program Rex starts directly and for a login shell's. Rex's package (the `rex`
+  .deb) installs the `xterm-rex` terminfo entry.
 - Rex answers queries itself: the Kitty graphics query `OK` (raw pixels, a PNG file `t=f`, a temporary file `t=t`),
   XTVERSION `rex 1.0.1`, DA1 `ESC [ ? 62 ; 22 c` (no sixel), DA2 `ESC [ > 1 ; 0 ; 0 c`, the Kitty keyboard query
-  `ESC [ ? 0 u`. Its cells are 8x16 pixels unless a client gives a size; the `resize` Oriel sends carries none.
+  `ESC [ ? 0 u`. Its cells were 8x16 pixels with no client sizing the block and after Oriel's page sized it; the
+  `resize` Oriel sends carries no cell size.
 - A picture's APC `G` sequences reach the data stream byte for byte as the program wrote them. Rex's snapshot keeps
   the picture's decoded pixels; `format` vt doesn't carry the picture, only the rows it covers.
 

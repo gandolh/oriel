@@ -26,9 +26,9 @@ mirror is xterm.js too, so a second page opened meanwhile gets the same wrong ro
 starts over). Typing and the message box don't.
 
 How much it matters: little for the shell and vim, which print nothing the page needs that xterm.js lacks (step 5).
-A lot for the programs built around pictures. leaf draws its custom fonts as Kitty pictures, so its pages would come
-out blank, and an image preview in a file manager or `kitten icat` would show nothing and push the rows after it out
-of place. Pictures may also arrive as a file path rather than bytes: Rex accepts a PNG file (`t=f`) and a temporary
+A lot for the programs built around pictures. leaf says its custom fonts need Kitty graphics, so in Oriel they would
+not show (leaf isn't installed here; not tried). An image preview in a file manager or `kitten icat` would show
+nothing and push the rows after it out of place. Pictures may also arrive as a file path rather than bytes: Rex accepts a PNG file (`t=f`) and a temporary
 file (`t=t`), and then the stream carries only the path, which nothing in a browser can open.
 
 **Where brief 18's pending decision changes the answer.** The picture is lost either way: drawing it needs a renderer
@@ -40,7 +40,8 @@ with Kitty graphics in the page (the [images todo](../todos/images-in-the-browse
 - A libghostty mirror from today's prebuilt wasm, which has Kitty graphics off, drifts exactly as xterm does when it
   follows the stream (step 4), and brief 18's outline drops the quiet re-sync that repairs it today. So brief 18's
   "exact from the first byte" holds only for streams without pictures. That replacement would need a build with
-  Kitty graphics (from source, with Zig; Ghostty ships none) or a redraw of its own after a picture. A snapshot that
+  Kitty graphics (from source, with Zig: neither prebuilt wasm on `tip` has them) or a redraw of its own after a
+  picture. A snapshot that
   holds a picture decodes with the right rows, so a fresh stream repairs it.
 
 ## Step 1: what Rex tells a program
@@ -57,7 +58,7 @@ The shell started with the same values, so its startup files changed nothing:
 | `TERM_PROGRAM_VERSION` | `1.0.1` |
 | `KITTY_*`, `GHOSTTY_*` | none |
 
-Rex's package installs the `xterm-rex` terminfo entry, with `Sync` (mode 2026), `Ms` (OSC 52), `Smulx` and `Setulc`
+Rex's package (the `rex` .deb) installs the `xterm-rex` terminfo entry, with `Sync` (mode 2026), `Ms` (OSC 52), `Smulx` and `Setulc`
 (styled and coloured underlines), `Tc`, `XT` and `fullkbd` (read with `infocmp -x xterm-rex`).
 
 Each query was followed by DA1, whose reply `ESC [ ? 62 ; 22 c` ended every answer below. The replies, word for word,
@@ -78,8 +79,9 @@ were the same in both cases and in a session the page had made and sized, except
 
 DA1 has no attribute `4`, so Rex claims no sixel. The Kitty keyboard reply means Rex has the protocol, no flags set.
 A file sent with `t=f` must be a PNG: the same query with raw pixels was refused with
-`EBADF: a file transmission must be a PNG (f=100)`. Rex's cells are 8x16 pixels when nobody says otherwise. Oriel's
-page sends no cell size, so a program in it gets that default however large the browser draws the cells.
+`EBADF: a file transmission must be a PNG (f=100)`. Rex's cells were 8x16 pixels with no client sizing the block,
+and still 8x16 after Oriel's page sized it: the page sends no cell size, so a program gets 8x16 however large the
+browser draws the cells.
 
 ## Step 2: a picture through the stream
 
@@ -117,9 +119,8 @@ as 8 replacement boxes a row in grey, with their marks above them: stray glyphs 
 right rows, since the program prints them as text. The text after a picture lands too high, and the prompt with it.
 The page threw no errors. Screenshots were taken in a scratch folder, looked at and deleted.
 
-xterm.js 6.0.0 parses an APC and drops it; it has no way to register an APC handler. One early run, which didn't
-count the messages, had the box case matching Rex. A re-sync still pending from the block's first sizing is the likely
-cause; it wasn't confirmed. The drift was measured only for pictures that move the cursor. A program that places
+xterm.js 6.0.0 parses an APC and drops it; it has no way to register an APC handler. One box run in four, the first, which didn't
+count the messages, matched Rex; its cause wasn't found. The drift was measured only for pictures that move the cursor. A program that places
 them with `C=1` or at absolute positions would leave the rows right and still show nothing.
 
 ## Step 4: the snapshot
@@ -132,8 +133,9 @@ Brief 18's binding decoded both cleanly: the source offset was the marker's offs
 equal Rex's (5, 6, 11, 12, 17), since the snapshot carries the cells and the cursor. It can't list the picture.
 Brief 18's wasm exports the 22 `ghostty_kitty_graphics_*` and image functions, but its build has `KITTY_GRAPHICS`
 off: the decoder reports 0 images and no image steps, and `ghostty_terminal_get(KITTY_GRAPHICS)` answers
-`UNSUPPORTED`. The header says that count is zero in such a build, so this proves nothing about placements. The
-`tip` fetched on 2026-12-17 (1.1.1-dev+96dfdb4) has Kitty graphics off too.
+`UNSUPPORTED`. The header says that count is zero in such a build, so this proves nothing about placements. Both
+prebuilt files of the `tip` fetched on 2026-12-17 (1.1.1-dev+96dfdb4), `ghostty-vt.wasm` and `ghostty-vt-small.wasm`,
+have Kitty graphics off too.
 
 Written the stream that followed the earlier snapshot, the same build put `AFTER-T` at 2, `IMG-P` 3, `AFTER-P` 5,
 `IMG-U` 6 and `AFTER-U` 11, as xterm.js does.

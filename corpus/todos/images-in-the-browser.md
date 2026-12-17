@@ -4,10 +4,10 @@ created: 2026-12-17
 status: open
 ---
 
-Found by [brief 19](../briefs/todo/19-spike-kitty-images-and-what-rex-tells-programs.md)
+Found by [brief 19](../briefs/done/19-spike-kitty-images-and-what-rex-tells-programs.md)
 ([terminal-features.md](../wiki/terminal-features.md)): Rex answers the Kitty graphics query with OK, programs that
-show pictures send them, the bytes reach Oriel unchanged, and xterm.js 6 drops them. leaf, which draws its custom
-fonts as Kitty pictures, would show blank pages in Oriel.
+show pictures send them, the bytes reach Oriel unchanged, and xterm.js 6 drops them. leaf says its custom fonts need
+Kitty graphics, so in Oriel they would not show (not tried: leaf isn't installed).
 
 ## The spike
 
@@ -17,8 +17,8 @@ session:
 - wterm with `@wterm/ghostty`;
 - ghostty-web;
 - a renderer of our own over libghostty's render state (`ghostty_render_state_*`, with its image iterator), in a wasm
-  built with Kitty graphics on. Ghostty's prebuilt `ghostty-vt.wasm` has them off (the `tip` builds of 2026-12-16 and
-  2026-12-17), so this means building libghostty-vt from source with Zig;
+  built with Kitty graphics on. Ghostty's prebuilt wasm files have them off (`ghostty-vt.wasm` on 2026-12-16 and
+  2026-12-17, `ghostty-vt-small.wasm` on 2026-12-17), so this means building libghostty-vt from source with Zig;
 - xterm.js kept for text, with the pictures drawn in a layer of our own above it.
 
 For each, measure the bundle size, what a block costs to draw at 80x24 and 250x60, whether the picture shows, whether
