@@ -1,6 +1,6 @@
 ---
-summary: Oriel's vocabulary, settled 2026-12-06 from Rex's own protocol document. Session, window (a tab in the UI), block (a pane in the UI), layout and split, client, owner, the control and data connections, the stream and its snapshot, rex1 messages, redraw, viewer, and the status words working / waiting / done, each with the words they replace. UI text uses Rex.app's words; code uses the API's.
-updated: 2026-12-06
+summary: Oriel's vocabulary, settled 2026-12-06 from Rex's own protocol document. Session, window (a tab in the UI), block (a pane in the UI), layout and split, client, owner, the control and data connections, the stream and its snapshot, rex1 messages, redraw, viewer, the status words working / waiting / done, and the message box, each with the words they replace. UI text uses Rex.app's words; code uses the API's.
+updated: 2026-12-17
 ---
 
 # Glossary
@@ -70,3 +70,8 @@ _Avoid_: client (that is a Rex word), subscriber
 A program's status as Rex reports it: busy, waiting on the person, or finished. Shown as dots on
 sessions and tabs.
 _Avoid_: idle, blocked, alert (for the status itself)
+
+**Message box**:
+The box under the terminal where a command or a message is written and then sent to the open session's focused
+block in one go, as a paste and an Enter ([message-box.md](message-box.md)).
+_Avoid_: prompt box, input bar, composer (in the page's text; the code's folder is `compose`)

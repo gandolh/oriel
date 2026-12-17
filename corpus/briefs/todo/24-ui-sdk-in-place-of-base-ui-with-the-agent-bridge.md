@@ -1,6 +1,6 @@
 # Task 24: ui-sdk in place of Base UI, with the agent bridge (a trial)
 
-**Depends on:** [17](../done/17-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) (it changes the same `package.json` files and the lockfile) and [22](22-a-message-box-under-the-terminal.md) (the message box and its off switch, which this moves too).
+**Depends on:** [17](../done/17-node-26-15-0-and-npm-11-21-3-in-the-image-and-locally.md) (it changes the same `package.json` files and the lockfile) and [22](../done/22-a-message-box-under-the-terminal.md) (the message box and its off switch, which this moves too).
 
 **Builder:** Opus: a beta library no other app has used yet, and an agent policy in front of the owner's Rex.
 

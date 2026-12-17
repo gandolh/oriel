@@ -8,7 +8,7 @@
 
 ## Context
 
-The owner asked for a box under the terminal to write commands or messages for Claude in, like the prompt box in chat apps or in VS Code's Claude extension. Text is written and edited in the box, then sent to the terminal in one go. Typing in the terminal keeps working as it does now. The box's top edge is also the floor the avatars walk on ([23](23-avatars-on-the-message-box.md)).
+The owner asked for a box under the terminal to write commands or messages for Claude in, like the prompt box in chat apps or in VS Code's Claude extension. Text is written and edited in the box, then sent to the terminal in one go. Typing in the terminal keeps working as it does now. The box's top edge is also the floor the avatars walk on ([23](../todo/23-avatars-on-the-message-box.md)).
 
 ## What is known (checked 2026-12-12)
 
@@ -50,3 +50,35 @@ All settled. None is open.
 ## Owner steps
 
 - `npm run service:update`, then try the box on a Claude Code session.
+
+## Outcome (2026-12-17)
+
+Built as decided. The previous builder's six notes on the ticket (2026-12-16) held, and each shaped the build.
+
+- `web/src/features/terminal/`: `TerminalInput.submit(text)` sends a claim when the sizes differ, one `paste`, then
+  the `enter` key pressed and released, and scrolls to the bottom; false with nothing more sent when the paste didn't
+  go. `TerminalView` hands out a link through `onLink` (`submit`, `focus`, `alternate`, `onAlternateChange`, the last
+  from `buffer.onBufferChange`), null on cleanup, through `useEffectEvent` so an unstable callback can't reconnect
+  the terminal ([terminal.md](../../wiki/terminal.md)).
+- `web/src/features/compose/`: the box (`MessageBox`), its keys, its history (per session, 100, module memory only),
+  `refusal()` for the limits, and the off switch (`MessageBoxSwitch`, `useMessageBoxShown`, `localStorage`
+  `oriel.messageBox`). It declares its own `MessageTarget`; `App.tsx` wires the terminal's link to it, so compose
+  never imports the terminal. New Base UI wrappers `TextArea` (Field with a textarea through `render`) and `Switch`
+  ([message-box.md](../../wiki/message-box.md)).
+- `web/src/App.tsx`: the terminal in a `flex-1` wrapper, the avatars' strip slot (an 8 px gap until they come), then
+  the box, keyed by session and block; the switch beside the theme switch.
+- The 32 KiB rule counts UTF-8 bytes (never fewer than the UTF-16 units the server counts) and also measures the
+  escaped JSON message against 64 KiB, so a text of line breaks or backslashes under 32 KiB can't close the socket.
+- Calls the brief left open, made here: empty means `""` (no trimming; spaces are sent as written); a failed send keeps
+  the text and the history doesn't take it; when the alternate screen comes up while the box has the focus, the focus
+  moves to the terminal; Up, Down and Escape are the input method's during a composition; a **Send** button beside the
+  box, as the web-platform guide on Enter-to-send asks; a note line under the box always reserved, so a note never
+  resizes the terminal; the textarea's height measured from `scrollHeight` (one to six lines) rather than
+  `field-sizing`; a half-written text is dropped when the session changes, the history kept.
+- `corpus/verify/22-message-box/browser-check.mjs` (a folder the brief didn't list; brief 15's sits beside it): 12 of
+  12 checks passed in Chromium against the real Rex 1.0.1 in an `oriel-test-` session on 7692: `echo hello` from the
+  box ran; two lines to `cat -n` arrived as two lines; Escape gave the terminal the focus and typing there worked;
+  `less` from the box disabled it with its note and moved the focus, still after a reload; `q` brought it back;
+  hiding the box gave the terminal 4 rows (37 to 41); no page errors; Rex's session list unchanged. Screenshots were
+  looked at in a scratch folder outside the repo and deleted.
+- `npm run check`: exit 0, 57 test files and 494 tests (53 and 461 before: 4 files and 33 tests more).

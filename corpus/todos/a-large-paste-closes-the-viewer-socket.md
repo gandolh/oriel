@@ -4,7 +4,7 @@ created: 2026-12-16
 status: open
 ---
 
-Seen while reading the terminal code for [brief 22](../briefs/todo/22-a-message-box-under-the-terminal.md) (not
+Seen while reading the terminal code for [brief 22](../briefs/done/22-a-message-box-under-the-terminal.md) (not
 checked in a browser yet).
 
 `web/src/features/terminal/input.ts`, `paste()`, sends the clipboard's text as one `paste` message with no size check.

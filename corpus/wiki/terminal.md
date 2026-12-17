@@ -1,6 +1,6 @@
 ---
-summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (read every 5 s, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks.
-updated: 2026-12-16
+summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (read every 5 s, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks.
+updated: 2026-12-17
 ---
 
 # The terminal
@@ -99,6 +99,15 @@ reload gets it back from the snapshot); Rex writes each report the way the progr
 A notch is a wheel event of 50 pixels or more (Chrome sends about 100), 3 lines (Firefox) or a page; each such event
 counts one notch at least and five at most, and a trackpad's smaller pixel deltas add up to 100 a notch. Scrolling and
 selecting never claim. The buttons are left, middle and right; the modifiers Shift, Ctrl, Alt and Meta (`super`).
+
+## The link for the message box
+
+`TerminalView` hands the rest of the page a link through `onLink` once its effect has set the terminal up, and null
+when it goes: `submit(text)`, `focus()`, `alternate()` and `onAlternateChange(listener)`. `submit` is
+`TerminalInput.submit`: a claim when the sizes differ, as before a key, then one `paste` and the `enter` key pressed
+and released, and a scroll to the bottom; false, with nothing sent, when the socket isn't open. The alternate screen is
+xterm.js's `buffer.active.type`, followed through `buffer.onBufferChange`. The box that uses it is in
+[message-box.md](message-box.md).
 
 ## Focus, sizes and leaving
 

@@ -244,7 +244,7 @@ draw, as its `rex` table, read through `rex config check`, shows. Claude Code 2.
 and the server already receives every block event, so
 [20](briefs/todo/20-session-status-reaches-the-page.md) keeps status on the server and pushes it to the page;
 [21](briefs/done/21-avatar-art-three-pixel-characters-and-their-marks.md) draws three original characters with an owner
-look stop; [22](briefs/todo/22-a-message-box-under-the-terminal.md) is the box; and
+look stop; [22](briefs/done/22-a-message-box-under-the-terminal.md) is the box; and
 [23](briefs/todo/23-avatars-on-the-message-box.md) the avatars, on a strip between the terminal and the box (the owner's
 pick). The planned page shell is now 24, and the status brief shows what 20 feeds.
 
@@ -278,3 +278,7 @@ Ghostty's prebuilt `ghostty-vt.wasm` (`tip`, commit `5d1dc62`; no tagged release
 
 Seen while reading the terminal code for brief 22: `paste()` sends the clipboard with no size check, and a text over
 the viewer's limits closes the socket with no reconnect. [todo](todos/a-large-paste-closes-the-viewer-socket.md)
+
+## [2026-12-17] done | Task 22: a message box under the terminal
+
+A box under the terminal, the full width of its pane, sends its text to the open session's focused block in one go: one `paste`, then Enter pressed and released, through the terminal's own input, so it claims the block only when the sizes differ, as typing does. Enter sends, Shift+Enter adds a line, an Enter ending a composition never sends, empty text sends nothing, and text over 32 KiB of UTF-8, or whose message would pass 64 KiB once escaped, is refused with a message. While the block shows the alternate screen and no program reports a status the box is disabled and hands the focus to the terminal; Up and Down walk the texts sent per session, in memory only; Escape returns to the terminal; a switch beside the theme switch hides it, the one thing stored. Each line the box grows is a resize of the block. `npm run check` passes (57 files, 494 tests; 53 and 461 before), and `corpus/verify/22-message-box/browser-check.mjs` passed 12 of 12 in Chromium against the real Rex. [Task 22](briefs/done/22-a-message-box-under-the-terminal.md), [message-box.md](wiki/message-box.md).
