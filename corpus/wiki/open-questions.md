@@ -1,6 +1,6 @@
 ---
-summary: Questions still open for Oriel, as of 2026-12-12. None blocks a brief; the sign-in (a token link, then a cookie) and the browser terminal (xterm.js) were settled on 2026-12-06 and are in decisions.md. Left to check - on the owner's machine, from brief 08 - which Ctrl keys reach the page's terminal in a Chrome or Edge tab, and paste and copy with a real clipboard (Firefox was answered on 2026-12-12: it opens oriel.localhost and runs the terminal); and, in the briefs that need them, which terminal features Rex's programs use that xterm.js lacks (Kitty graphics, OSC 133) and whether an installed web app shares the browser's cookie.
-updated: 2026-12-16
+summary: Questions still open for Oriel, as of 2026-12-17. None blocks a brief; the sign-in (a token link, then a cookie) and the browser terminal (xterm.js) were settled on 2026-12-06 and are in decisions.md. Left to check - on the owner's machine, from brief 08 - which Ctrl keys reach the page's terminal in a Chrome or Edge tab, and paste and copy with a real clipboard (Firefox was answered on 2026-12-12: it opens oriel.localhost and runs the terminal); and, in the brief that needs it, whether an installed web app shares the browser's cookie. What Rex's programs print that xterm.js lacks was answered by brief 19 on 2026-12-17 (terminal-features.md).
+updated: 2026-12-17
 ---
 
 # Open questions
@@ -25,12 +25,9 @@ Windows machine. Two checks wait for it:
 
 ## Facts to check in the brief that needs them
 
-- **Terminal features xterm.js lacks.** Its sequence table has no Kitty graphics and no OSC 133
-  (prompt marks). Not checked by brief 08: what Rex's own terminal answers a program that asks, and what a
-  shell or editor in Rex prints that xterm.js would drop. xterm.js ignores a sequence it doesn't know. Found by
-  brief 18 on 2026-12-16 ([spike-libghostty-mirror.md](spike-libghostty-mirror.md)): Ghostty's VT formatter writes
-  Kitty keyboard flags, modifyOtherKeys, OSC 7 and grapheme clustering (2027), which xterm.js 6 ignores, and leaves
-  out the title and the cursor shape; Ghostty's prebuilt `ghostty-vt.wasm` is built without Kitty graphics.
+What Rex tells programs and what they print that xterm.js drops (Kitty pictures, OSC 133) was answered by brief 19
+on 2026-12-17: [terminal-features.md](terminal-features.md).
+
 - **Firefox and `oriel.localhost`.** Chromium resolves `*.localhost` to loopback itself (checked with
   Edge on Windows on 2026-12-06), and headless Chromium in brief 08's check; Firefox should too; nobody has
   checked. It is one of the owner's checks above.

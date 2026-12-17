@@ -1,6 +1,6 @@
 ---
-summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), terminal.format's vt redraw as the way around decoding the snapshot, the mouse and wheel payloads of block.event, found by a probe on 2026-12-16, and what brief 18's spike found about the snapshot the same day (Ghostty's prebuilt wasm decodes it, it ends exactly at the marker, it carries Rex's 64 MiB history limit).
-updated: 2026-12-16
+summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), terminal.format's vt redraw as the way around decoding the snapshot, the mouse and wheel payloads of block.event, found by a probe on 2026-12-16, what brief 18's spike found about the snapshot the same day (Ghostty's prebuilt wasm decodes it, it ends exactly at the marker, it carries Rex's 64 MiB history limit), and what Rex tells the programs in its sessions, found by brief 19 on 2026-12-17 (TERM=xterm-rex, Kitty graphics answered OK, a picture's bytes passed on unchanged and its pixels kept in the snapshot but not in the vt redraw).
+updated: 2026-12-17
 ---
 
 # Rex's API, as Oriel uses it
@@ -97,6 +97,19 @@ Checked with Ghostty's prebuilt `ghostty-vt.wasm` (`tip`, 1.1.1-dev+5d1dc62) aga
   snapshot of that is about 870 KB.
 - Every snapshot seen had its parser at ground. A decoder restores an unfinished sequence into the terminal's
   parser itself, so the bytes after the snapshot are written straight after it.
+
+## What Rex tells a program (brief 19, 2026-12-17)
+
+Asked from inside `oriel-test-19-` sessions ([terminal-features.md](terminal-features.md)):
+
+- The environment: `TERM=xterm-rex`, `COLORTERM=truecolor`, `TERM_PROGRAM=rex`, `TERM_PROGRAM_VERSION=1.0.1`, no
+  `KITTY_*` or `GHOSTTY_*`, the same for a program Rex starts directly and for a login shell's. Rex's package installs
+  the `xterm-rex` terminfo entry.
+- Rex answers queries itself: the Kitty graphics query `OK` (raw pixels, a PNG file `t=f`, a temporary file `t=t`),
+  XTVERSION `rex 1.0.1`, DA1 `ESC [ ? 62 ; 22 c` (no sixel), DA2 `ESC [ > 1 ; 0 ; 0 c`, the Kitty keyboard query
+  `ESC [ ? 0 u`. Its cells are 8x16 pixels unless a client gives a size; the `resize` Oriel sends carries none.
+- A picture's APC `G` sequences reach the data stream byte for byte as the program wrote them. Rex's snapshot keeps
+  the picture's decoded pixels; `format` vt doesn't carry the picture, only the rows it covers.
 
 ## Drawing a terminal without decoding the snapshot
 

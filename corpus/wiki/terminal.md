@@ -1,5 +1,5 @@
 ---
-summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (read every 5 s, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks.
+summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (read every 5 s, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. Kitty pictures are dropped and shift the rows after them (brief 19, terminal-features.md). The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks.
 updated: 2026-12-17
 ---
 
@@ -130,8 +130,9 @@ browser's `beforeunload` prompt).
 ## Not built
 
 - Touch gestures: a phone isn't a target of this page. The horizontal wheel and buttons past the third aren't sent.
-- What Rex's programs print that xterm.js drops (Kitty graphics, OSC 133) is still unchecked
-  ([open-questions.md](open-questions.md)).
+- Kitty graphics pictures. Rex tells programs it shows them and passes their bytes on; the page draws nothing, and
+  the rows after a picture land too high until a resize or a fresh stream redraws the block. A login shell and vim
+  print nothing else the page needs ([terminal-features.md](terminal-features.md), brief 19, 2026-12-17).
 
 ## Tests
 
