@@ -1,6 +1,6 @@
 # Task 18: Spike: libghostty-vt for the mirror
 
-**Depends on:** nothing. Runs before [13](../todo/13-the-mirror-has-one-way-to-fail.md) and [14](../todo/14-a-large-terminal-does-not-stall-the-others.md): its verdict says whether they stand as written.
+**Depends on:** nothing. Runs before [13](../todo/13-session-reads-try-again-after-a-failure.md) and [14](../superseded/14-a-large-terminal-does-not-stall-the-others.md): its verdict says whether they stand as written.
 
 **Builder:** Opus: a wasm binding written by hand, and a verdict that may reopen a decision.
 

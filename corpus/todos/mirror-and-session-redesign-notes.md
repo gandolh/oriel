@@ -4,7 +4,7 @@ created: 2026-12-07
 status: promoted
 ---
 
-**Promoted on 2026-12-12 to [brief 13](../briefs/todo/13-the-mirror-has-one-way-to-fail.md).**
+**Promoted on 2026-12-12 to [brief 13](../briefs/todo/13-session-reads-try-again-after-a-failure.md).**
 
 The 2026-12-07 `/simplify` review (altitude and efficiency angles) found these deeper shapes. Each changes
 behaviour or reaches past the code it reviewed, so none was applied; weigh them when the viewers brief (07)

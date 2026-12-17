@@ -1,5 +1,5 @@
 ---
-summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; brief 18's spike recommends moving the mirror to libghostty, which waits on the owner (decisions.md unchanged), and two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; the images todo follows.
+summary: Where Oriel stands, as of 2026-12-09. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; the owner took brief 18's verdict on 2026-12-17, so the mirror moves to libghostty (25), and two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; the images todo follows.
 updated: 2026-12-17
 ---
 
@@ -8,9 +8,9 @@ updated: 2026-12-17
 Briefs 01-11 are done (09, 10 and 11 built out of turn: `service:rollback`, the open routes marked on the routes,
 and socket activation for the stable service, which waits for the owner's test after a `service:update`), and so is
 12 (house-style 1.7.0), 15 (the mouse and the wheel), 16 and 17 (security updates, Node 26), 18 (the libghostty spike),
-19 (the Kitty pictures spike), 21 (the avatar art) and 22 (the message box). The rest of 13 to 24 are written: 18's verdict says 13 needs rewriting and 14 is superseded once
-the owner takes it, 20 and 23 bring the avatars onto the box,
-and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the page shell, 25, comes after them and is not written yet. Brief 18's verdict waits on the owner; two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
+19 (the Kitty pictures spike), 21 (the avatar art) and 22 (the message box). The owner took 18's verdict on 2026-12-17: 25 moves the mirror to libghostty, 13 is rewritten to the session reads'
+retries, and 14 is superseded. 20 and 23 bring the avatars onto the box,
+and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the page shell, 26, comes after them and is not written yet. Two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
 
@@ -81,24 +81,25 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 10 | Access: the open routes marked on the routes (`config.access`), not in a table in the gate | done (promoted from a todo on 2026-12-11; the planned briefs below moved down one again) |
 | 11 | Socket activation: `oriel.socket` holds the stable service's port across restarts and crashes | done (promoted from a todo on 2026-12-11; the planned briefs below moved down one again) |
 | 12 | House-style 1.7.0: dependency install scripts run only when approved | done |
-| 13 | The mirror: one fault boundary, one overflow rule, retries for the state reads | written (todo, 2026-12-12) |
-| 14 | A large terminal doesn't stall the others: the snapshot bounded by cells | written (todo, 2026-12-12) |
+| 13 | Session reads try again after a failure (its mirror half went to 25) | written (todo, 2026-12-12; rewritten 2026-12-17) |
+| 14 | A large terminal doesn't stall the others: the snapshot bounded by cells | superseded (2026-12-17): libghostty meets its targets; its `too_large` rule moved to 25 |
 | 15 | The mouse and the wheel in the terminal | done |
 | 16 | Security updates: Node 24.24.0 and the dev tools | done |
 | 17 | Node 26.15.0 and npm 11.21.3, in the image and locally | done |
-| 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | done (2026-12-16): replace the xterm mirror with libghostty; 13 needs rewriting, 14 is superseded, once the owner agrees |
+| 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | done (2026-12-16): replace the xterm mirror with libghostty; the owner agreed on 2026-12-17 |
 | 19 | Spike: Kitty images, and what Rex tells programs | done (2026-12-17): Oriel loses pictures and shifts the rows after them; the images todo follows |
 | 20 | Session status reaches the page: Rex's program status and titles kept on the server, pushed over an events socket | written (todo, 2026-12-12); after 13 |
 | 21 | Avatar art: three pixel characters and their marks | done |
 | 22 | A message box under the terminal | done |
 | 23 | Avatars on the message box | written (todo, 2026-12-12); after 20, 21, 22 |
 | 24 | ui-sdk in place of Base UI, with the agent bridge (a trial the owner started in Oriel, Lectern and Orangery) | written (todo, 2026-12-12); after 17 and 22 |
-| 25 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
-| 26 | Split panes: a window's layout drawn live, focus, borders | later |
-| 27 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |
-| 28 | Status shown: working / waiting / done in the sidebar, the tab's title and its icon, from 20's feed | later |
-| 29 | Themes: Rex's colours, theme picker, tab position | later |
-| 30 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
+| 25 | The mirror is libghostty: one wasm instance per block, vendored and pinned; pictures re-seed it | written (todo, 2026-12-17); after 13 |
+| 26 | Page shell: Rex for Mac's layout, sessions sidebar, tabs, web app manifest and icons from the pixel grid | later |
+| 27 | Split panes: a window's layout drawn live, focus, borders | later |
+| 28 | Managing sessions, tabs and panes; the session picker; Oriel's keys | later |
+| 29 | Status shown: working / waiting / done in the sidebar, the tab's title and its icon, from 20's feed | later |
+| 30 | Themes: Rex's colours, theme picker, tab position | later |
+| 31 | README for Oriel (upstream's Zig and docs were removed on 2026-12-06, kept in the `upstream-reference` tag) | later |
 
 Reordered on 2026-12-06: the Rex client is split in two; Access comes before anything that puts Rex
 behind a route the browser reaches, since every `service:update` puts the stable service on 7690 in
@@ -116,8 +117,8 @@ mirror decode Rex's own snapshot, so 18 runs before 13 and 14 and says whether t
 The same evening the owner asked for pixel avatars, one per session, walking on a message box under the terminal:
 20 to 23 are the status feed, the art, the box and the avatars, and the page shell is now 24. Later that evening the
 owner asked to try ui-sdk in three apps: it took 24, after the message box so it moves that too, and the page shell is
-now 25. Other pages name the
-planned briefs by name, not number, since the numbers keep moving.
+now 25. On 2026-12-17 the owner took 18's verdict: the libghostty mirror took 25, and the page shell is now 26.
+Other pages name the planned briefs by name, not number, since the numbers keep moving.
 
 ## Settled for the coming briefs (grill, 2026-12-09)
 
@@ -126,7 +127,7 @@ planned briefs by name, not number, since the numbers keep moving.
   for opening or looking ([viewers.md](viewers.md)). Copy and paste follow Windows Terminal, and the page asks
   before a tab with live terminals closes ([decisions.md](decisions.md)). It records which Ctrl keys the
   browser keeps, checked on the owner's machine.
-- **25, the page shell.** Matches Rex for Mac's look from its screenshots, then one design-critique pass for
+- **26, the page shell.** Matches Rex for Mac's look from its screenshots, then one design-critique pass for
   the browser and dark mode; no design competition. The manifest and icons stay here: the owner uses a tab. It keeps
   the message box (22) and the avatars' strip between it and the terminal (23).
 - **26, management.** Oriel's own keys are a Ctrl+B prefix declared as its layer in Rex's keymap

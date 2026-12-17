@@ -1,6 +1,6 @@
 ---
-summary: Locked calls for Oriel, settled on 2026-12-06 and 2026-12-09, each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust, because Rex for Windows needs a pipe flag Node cannot set. The page follows Rex for Mac's layout with Rexia's theme picker and tab position. The stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690, and test builds run as Docker containers on 7691 (revisited after the spike). There is no Ghostty on the server, only a headless xterm mirror seeded from Rex's vt redraw. The name is Oriel, with a sprite-gen pixel-draw logo. Sign-in began as a token link and a cookie under oriel.localhost, and was revisited the same day as a one-time link code, a per-origin key beside the cookie and both loopback addresses, because the cookie reached other local servers. The browser draws terminals with xterm.js, and Rex's client.key encodes the keys. On 2026-12-09 the owner chose a browser tab as the main way to open Oriel, so its own keys sit behind a Ctrl+B prefix and copy and paste follow Windows Terminal. Read before proposing to change any of these.
-updated: 2026-12-09
+summary: Locked calls for Oriel, settled on 2026-12-06 and 2026-12-09 (one revisited on 2026-12-17), each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust, because Rex for Windows needs a pipe flag Node cannot set. The page follows Rex for Mac's layout with Rexia's theme picker and tab position. The stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690, and test builds run as Docker containers on 7691 (revisited after the spike). The server's mirror began as a headless xterm seeded from Rex's vt redraw and was revisited on 2026-12-17: it is libghostty-vt, Ghostty's prebuilt wasm, vendored and pinned, which decodes Rex's snapshot exactly. The name is Oriel, with a sprite-gen pixel-draw logo. Sign-in began as a token link and a cookie under oriel.localhost, and was revisited the same day as a one-time link code, a per-origin key beside the cookie and both loopback addresses, because the cookie reached other local servers. The browser draws terminals with xterm.js, and Rex's client.key encodes the keys. On 2026-12-09 the owner chose a browser tab as the main way to open Oriel, so its own keys sit behind a Ctrl+B prefix and copy and paste follow Windows Terminal. Read before proposing to change any of these.
+updated: 2026-12-17
 ---
 
 # Decisions
@@ -46,6 +46,21 @@ Ghostty snapshot with libghostty-vt built to wasm (upstream's route, done native
 exact but needs Zig to build and a binding to its C API. The redraw's race with the stream measured 1-3
 ms at ordinary rates and matched `top` and `vi` exactly; floods are what the re-sync is for
 ([spike-rex-from-a-container.md](spike-rex-from-a-container.md)). Wasm stays the fallback.
+
+_Revisited on 2026-12-17 by the owner after brief 18's spike: the mirror moves to libghostty. See the next entry._
+
+## The mirror is libghostty-vt, vendored as wasm
+_2026-12-17, the owner's call after brief 18's spike, a revisit of the entry above_. Each open block gets its own
+instance of Ghostty's prebuilt `ghostty-vt.wasm`, which decodes Rex's snapshot exactly and follows the stream with no
+redraw; viewers get its VT formatter's output, which xterm.js in the browser draws as before. The file is vendored and
+pinned by its sha256, because no tagged release ships it and `tip` is rebuilt in place; its minisign signature is
+checked when it is vendored. The vt redraw stays only as a fallback seed for a snapshot that doesn't decode, since
+the snapshot format is outside Ghostty's ABI promise. Why: on 2026-12-06 decoding needed Zig to build and a binding to
+its C API. The prebuilt wasm removes the first, and the spike wrote the second, then found it exact, cheaper than
+xterm in every case it measured and safe against damaged snapshots and hostile counts
+([spike-libghostty-mirror.md](spike-libghostty-mirror.md)). Rejected: hardening the xterm mirror (briefs 13 and 14 as
+first written), which kept the redraw's race and the quiet re-sync; and one instance shared by every block, which
+keeps the largest block's memory for good and lets one trap cost every block. Brief 25 builds it.
 
 ## The name Oriel, and a pixel-drawn logo
 _2026-12-06_. An oriel is a window built out from a wall: a window onto Rex. The name follows the

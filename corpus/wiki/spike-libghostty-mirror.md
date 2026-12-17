@@ -1,6 +1,6 @@
 ---
 summary: Brief 18's spike (2026-12-16) - Ghostty's prebuilt ghostty-vt.wasm (tip, commit 5d1dc62) as Oriel's mirror, through a binding written by hand. It decodes Rex 1.0.1's snapshot exactly (shell, vi with the main screen behind it, a 96,000-row history, 250x60, 1000x1000), follows the stream with no redraw (20 steady runs, 20 floods, vi, live resizes; zero rows differing), gives xterm.js the same screen, cursor, modes and history through its VT formatter (soft-wrapped rows joined, so they reflow), costs no more than xterm in any case measured warm on the same machine (far less at large sizes), bounds every hostile count itself, and fails cleanly on damaged snapshots. Verdict - replace the xterm mirror with libghostty, one wasm instance per block, the wasm vendored and pinned by hash, the vt redraw kept only as a fallback seed. Brief 13 needs rewriting (its retries half stands), brief 14 is superseded.
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 # Spike: libghostty-vt for the mirror
@@ -97,7 +97,10 @@ What doesn't carry over:
 - The palette extra writes Ghostty's own 256 entries (5,522 bytes), which would replace the page's theme: leave it off.
 - Written and kept, read back from xterm's internals: the scrolling region, tab stops, SGR mouse (1006), the G1
   line-drawing set, the hyperlink on its cells (OSC 8) and protection (DECSCA).
-- Not checked: a Rex snapshot holding Kitty images, decoded by this build, which has no Kitty graphics.
+- Not checked here: a Rex snapshot holding Kitty images. Brief 19 checked it on 2026-12-17: this build decodes such
+  a snapshot cleanly with Rex's rows, but following the stream it drops the picture and puts the rows after it too
+  high, as xterm does ([terminal-features.md](terminal-features.md)). Pictures are the exception to "exact from the
+  first byte", and brief 25 re-seeds the copy after one.
 
 ## Step 5: costs
 

@@ -213,7 +213,7 @@ Chrome or Edge tab keeps, and the clipboard, stay the owner's. See wiki/open-que
 
 ## [2026-12-12] todo | Tasks 13 to 15 filed from the three open todos
 
-[13](briefs/todo/13-the-mirror-has-one-way-to-fail.md), [14](briefs/todo/14-a-large-terminal-does-not-stall-the-others.md), [15](briefs/done/15-the-mouse-and-the-wheel-in-the-terminal.md): the mirror's one way to fail, the snapshot bounded by cells, and the mouse and the wheel. Rex's `rex api describe block.event` names the two events and refuses a wrong payload, so the mouse brief starts with a probe in a test session and has a fallback. The planned briefs move down: the page shell is 16.
+[13](briefs/todo/13-session-reads-try-again-after-a-failure.md), [14](briefs/superseded/14-a-large-terminal-does-not-stall-the-others.md), [15](briefs/done/15-the-mouse-and-the-wheel-in-the-terminal.md): the mirror's one way to fail, the snapshot bounded by cells, and the mouse and the wheel. Rex's `rex api describe block.event` names the two events and refuses a wrong payload, so the mouse brief starts with a probe in a test session and has a fallback. The planned briefs move down: the page shell is 16.
 
 ## [2026-12-12] todo | Task 16 filed: security updates: Node 24.24.0 and the dev tools
 
@@ -286,3 +286,7 @@ A box under the terminal, the full width of its pane, sends its text to the open
 ## [2026-12-17] done | Task 19: spike, Kitty images and what Rex tells programs
 
 Probes in `oriel-test-19-` sessions found that Rex 1.0.1 sets `TERM=xterm-rex`, `COLORTERM=truecolor` and `TERM_PROGRAM=rex`, answers the Kitty graphics query with `OK` (raw bytes, a PNG file and a temporary file alike), XTVERSION with `rex 1.0.1`, DA1 with `ESC [ ? 62 ; 22 c` (no sixel), and passes a picture's APC `G` sequences to Oriel byte for byte. Its snapshot keeps the picture's pixels; its vt redraw doesn't. In Chromium, Oriel's page draws nothing where the picture is, and since xterm.js doesn't move the cursor past it, the rows after a 4-row picture land 3 high on the page and in the server's mirror until a resize or a fresh stream redraws them. Brief 18's prebuilt wasm (Kitty graphics off) drifts the same way when it follows the stream, an exception to its "exact from the first byte". bash and vim 8.2 print nothing else the page needs. Verdict: Oriel loses pictures today; the follow-up spike is [images-in-the-browser](todos/images-in-the-browser.md). `npm run check` passes (57 files, 494 tests, as before). [Task 19](briefs/done/19-spike-kitty-images-and-what-rex-tells-programs.md), [terminal-features.md](wiki/terminal-features.md).
+
+## [2026-12-17] decision | The mirror moves to libghostty
+
+The owner took brief 18's verdict: the server's mirror becomes libghostty-vt, one wasm instance per block, vendored and pinned ([decisions.md](wiki/decisions.md), revisited). [Brief 25](briefs/todo/25-the-mirror-is-libghostty.md) builds it. Brief 13 is rewritten to its retries half, as [Task 13: session reads try again after a failure](briefs/todo/13-session-reads-try-again-after-a-failure.md); brief 14 is [superseded](briefs/superseded/14-a-large-terminal-does-not-stall-the-others.md), and its `too_large` rule moved into 25. The planned page shell is now 26, and the planned briefs after it moved down one.

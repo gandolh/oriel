@@ -4,7 +4,7 @@ created: 2026-12-09
 status: promoted
 ---
 
-**Promoted on 2026-12-12 to [brief 14](../briefs/todo/14-a-large-terminal-does-not-stall-the-others.md).**
+**Promoted on 2026-12-12 to [brief 14](../briefs/superseded/14-a-large-terminal-does-not-stall-the-others.md).**
 
 Brief 07 measured the mirror (`corpus/verify/07-viewers/parse-cost.ts`, table in
 [streams-and-mirror.md](../wiki/streams-and-mirror.md)). Every sequence stays under 100 ms at 1000x1000, but
