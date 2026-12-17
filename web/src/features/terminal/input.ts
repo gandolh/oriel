@@ -1,4 +1,4 @@
-import type { ViewerClientMessage } from "@oriel/shared";
+import type { RexKey, ViewerClientMessage } from "@oriel/shared";
 import { KeyboardBridge } from "./keyboard";
 import type { KeyEventLike } from "./keys";
 import type { SizeKeeper } from "./sizes";
@@ -35,6 +35,10 @@ const MODIFIER_CODES = new Set([
   "CapsLock",
   "NumLock",
 ]);
+
+function enter(action: "press" | "release"): RexKey {
+  return { key: "enter", mods: "", consumed_mods: "", text: "", unshifted_codepoint: 0, composing: false, action };
+}
 
 /**
  * The page's typing, as the terminal's wrapper catches it before xterm.js does. Keys go to Rex as keys, a paste
@@ -95,6 +99,20 @@ export class TerminalInput {
     if (text === "") return;
     this.claim();
     this.target.send({ type: "input", data: text });
+  }
+
+  /**
+   * Text written elsewhere on the page, sent in one go: one paste (bracketed for a program that asked, so several
+   * lines arrive as one message), then Enter pressed and released. False when the socket isn't open, and then
+   * nothing went.
+   */
+  submit(text: string): boolean {
+    this.claim();
+    if (!this.target.send({ type: "paste", text })) return false;
+    this.target.send({ type: "key", key: enter("press") });
+    this.target.send({ type: "key", key: enter("release") });
+    this.target.scrollToBottom();
+    return true;
   }
 
   focus(inside: boolean): void {

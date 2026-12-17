@@ -121,6 +121,60 @@ describe("TerminalInput", () => {
     expect(event.preventDefault).toHaveBeenCalled();
   });
 
+  it("submits text as one paste, then Enter pressed and released, and scrolls to the bottom", () => {
+    expect(input.submit("echo one\necho two")).toBe(true);
+    expect(sent).toEqual([
+      { type: "paste", text: "echo one\necho two" },
+      {
+        type: "key",
+        key: {
+          key: "enter",
+          mods: "",
+          consumed_mods: "",
+          text: "",
+          unshifted_codepoint: 0,
+          composing: false,
+          action: "press",
+        },
+      },
+      {
+        type: "key",
+        key: {
+          key: "enter",
+          mods: "",
+          consumed_mods: "",
+          text: "",
+          unshifted_codepoint: 0,
+          composing: false,
+          action: "release",
+        },
+      },
+    ]);
+    expect(target.scrolled).toBe(1);
+  });
+
+  it("claims the block before submitting only when the sizes differ", () => {
+    sizes.setBlock({ cols: 80, rows: 24 });
+    sizes.setFitted({ cols: 80, rows: 24 });
+    input.submit("ls");
+    expect(sent.map((message) => message.type)).toEqual(["paste", "key", "key"]);
+    sent = [];
+    sizes.setFitted({ cols: 80, rows: 30 });
+    input.submit("ls");
+    expect(sent[0]).toEqual({ type: "resize", cols: 80, rows: 30, claim: true });
+    expect(sent.map((message) => message.type)).toEqual(["resize", "paste", "key", "key"]);
+  });
+
+  it("sends no Enter when the paste didn't go, and says so", () => {
+    target.send = (message) => {
+      sent.push(message);
+      return false;
+    };
+    expect(input.submit("ls")).toBe(false);
+    expect(sent).toEqual([{ type: "paste", text: "ls" }]);
+    expect(target.scrolled).toBe(0);
+  });
+
   it("sends nothing for an empty paste", () => {
     input.paste(pasteEvent(""));
     input.paste(pasteEvent(null));

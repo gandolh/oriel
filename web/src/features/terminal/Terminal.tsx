@@ -2,7 +2,7 @@ import type { BlockTheme } from "@oriel/shared";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal } from "@xterm/xterm";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { viewerProtocols, viewerUrl } from "../../lib/api";
 import { cn } from "../../lib/cn";
 import { boundCounts } from "./bounded-counts";
@@ -19,12 +19,25 @@ interface KeyboardWithLayout {
   getLayoutMap(): Promise<ReadonlyMap<string, string>>;
 }
 
+/** What the rest of the page may do with the live terminal: type into it, focus it, and see its screen. */
+export interface TerminalLink {
+  /** One paste of the text, then Enter, after a claim when the sizes differ. False when the socket isn't open. */
+  submit(text: string): boolean;
+  focus(): void;
+  /** Whether the block shows its alternate screen, as full-screen programs (vim, less, htop) draw on. */
+  alternate(): boolean;
+  /** Calls the listener when the block moves between its screens; returns the unsubscribe. */
+  onAlternateChange(listener: (alternate: boolean) => void): () => void;
+}
+
 export interface TerminalViewProps {
   sessionId: string;
   blockId: string;
   label: string;
   /** Told whether the terminal is still connected or trying to be. */
   onActiveChange?: (active: boolean) => void;
+  /** Given the terminal's link once it is set up, and null when it goes away. */
+  onLink?: (link: TerminalLink | null) => void;
 }
 
 function statusLine(status: ConnectionStatus, exitCode: number | null): string {
@@ -70,7 +83,7 @@ function readLayout(input: TerminalInput): void {
 }
 
 /** One Rex block, live: the viewer socket's screen in xterm.js, the page's typing sent back to Rex. */
-export function TerminalView({ sessionId, blockId, label, onActiveChange }: TerminalViewProps) {
+export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink }: TerminalViewProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<ConnectionStatus>({ kind: "connecting" });
@@ -83,6 +96,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange }: Term
     onActiveChange?.(active);
   }, [active, onActiveChange]);
   useEffect(() => () => onActiveChange?.(false), [onActiveChange]);
+  const announceLink = useEffectEvent((link: TerminalLink | null) => onLink?.(link));
 
   useEffect(() => {
     if (notice === null) return;
@@ -231,8 +245,18 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange }: Term
 
     connection.start();
     term.focus();
+    announceLink({
+      submit: (text) => input.submit(text),
+      focus: () => term.focus(),
+      alternate: () => term.buffer.active.type === "alternate",
+      onAlternateChange: (listener) => {
+        const subscription = term.buffer.onBufferChange((buffer) => listener(buffer.type === "alternate"));
+        return () => subscription.dispose();
+      },
+    });
 
     return () => {
+      announceLink(null);
       connection.stop();
       observer.disconnect();
       cancelAnimationFrame(measuring);
