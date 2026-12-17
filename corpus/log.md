@@ -213,7 +213,7 @@ Chrome or Edge tab keeps, and the clipboard, stay the owner's. See wiki/open-que
 
 ## [2026-12-12] todo | Tasks 13 to 15 filed from the three open todos
 
-[13](briefs/todo/13-session-reads-try-again-after-a-failure.md), [14](briefs/superseded/14-a-large-terminal-does-not-stall-the-others.md), [15](briefs/done/15-the-mouse-and-the-wheel-in-the-terminal.md): the mirror's one way to fail, the snapshot bounded by cells, and the mouse and the wheel. Rex's `rex api describe block.event` names the two events and refuses a wrong payload, so the mouse brief starts with a probe in a test session and has a fallback. The planned briefs move down: the page shell is 16.
+[13](briefs/done/13-session-reads-try-again-after-a-failure.md), [14](briefs/superseded/14-a-large-terminal-does-not-stall-the-others.md), [15](briefs/done/15-the-mouse-and-the-wheel-in-the-terminal.md): the mirror's one way to fail, the snapshot bounded by cells, and the mouse and the wheel. Rex's `rex api describe block.event` names the two events and refuses a wrong payload, so the mouse brief starts with a probe in a test session and has a fallback. The planned briefs move down: the page shell is 16.
 
 ## [2026-12-12] todo | Task 16 filed: security updates: Node 24.24.0 and the dev tools
 
@@ -289,4 +289,8 @@ Probes in `oriel-test-19-` sessions found that Rex 1.0.1 sets `TERM=xterm-rex`, 
 
 ## [2026-12-17] decision | The mirror moves to libghostty
 
-The owner took brief 18's verdict: the server's mirror becomes libghostty-vt, one wasm instance per block, vendored and pinned ([decisions.md](wiki/decisions.md), revisited). [Brief 25](briefs/todo/25-the-mirror-is-libghostty.md) builds it. Brief 13 is rewritten to its retries half, as [Task 13: session reads try again after a failure](briefs/todo/13-session-reads-try-again-after-a-failure.md); brief 14 is [superseded](briefs/superseded/14-a-large-terminal-does-not-stall-the-others.md), and its `too_large` rule moved into 25. The planned page shell is now 26, and the planned briefs after it moved down one.
+The owner took brief 18's verdict: the server's mirror becomes libghostty-vt, one wasm instance per block, vendored and pinned ([decisions.md](wiki/decisions.md), revisited). [Brief 25](briefs/todo/25-the-mirror-is-libghostty.md) builds it. Brief 13 is rewritten to its retries half, as [Task 13: session reads try again after a failure](briefs/done/13-session-reads-try-again-after-a-failure.md); brief 14 is [superseded](briefs/superseded/14-a-large-terminal-does-not-stall-the-others.md), and its `too_large` rule moved into 25. The planned page shell is now 26, and the planned briefs after it moved down one.
+
+## [2026-12-17] done | Task 13: session reads try again after a failure
+
+The reset read, the refresh of one attached view and the session-list read now share `retryWithBackoff` (`server/src/lib/backoff.ts`, 0.5 s doubling to 10 s, jittered). Before, only the reset read retried; the other two logged and left the state stale until something else touched the session. A client that leaves `ready` or resets ends every pending retry, and a newer event for the same view or the list replaces a pending wait. `RexDisconnected` is still not retried. `npm run check` and `npm run test:rex` pass (57 files, 501 tests; 494 before). [Task 13](briefs/done/13-session-reads-try-again-after-a-failure.md), [rex-client.md](wiki/rex-client.md).

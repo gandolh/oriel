@@ -8,8 +8,7 @@ updated: 2026-12-17
 Briefs 01-11 are done (09, 10 and 11 built out of turn: `service:rollback`, the open routes marked on the routes,
 and socket activation for the stable service, which waits for the owner's test after a `service:update`), and so is
 12 (house-style 1.7.0), 15 (the mouse and the wheel), 16 and 17 (security updates, Node 26), 18 (the libghostty spike),
-19 (the Kitty pictures spike), 21 (the avatar art) and 22 (the message box). The owner took 18's verdict on 2026-12-17: 25 moves the mirror to libghostty, 13 is rewritten to the session reads'
-retries, and 14 is superseded. 20 and 23 bring the avatars onto the box,
+13 (session reads retry), 19 (the Kitty pictures spike), 21 (the avatar art) and 22 (the message box). The owner took 18's verdict on 2026-12-17: 25 moves the mirror to libghostty, 13 (the session reads' retries) is done on 2026-12-17, and 14 is superseded. 20 and 23 bring the avatars onto the box,
 and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the page shell, 26, comes after them and is not written yet. Two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
@@ -81,7 +80,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 10 | Access: the open routes marked on the routes (`config.access`), not in a table in the gate | done (promoted from a todo on 2026-12-11; the planned briefs below moved down one again) |
 | 11 | Socket activation: `oriel.socket` holds the stable service's port across restarts and crashes | done (promoted from a todo on 2026-12-11; the planned briefs below moved down one again) |
 | 12 | House-style 1.7.0: dependency install scripts run only when approved | done |
-| 13 | Session reads try again after a failure (its mirror half went to 25) | written (todo, 2026-12-12; rewritten 2026-12-17) |
+| 13 | Session reads try again after a failure (its mirror half went to 25) | done (2026-12-17) |
 | 14 | A large terminal doesn't stall the others: the snapshot bounded by cells | superseded (2026-12-17): libghostty meets its targets; its `too_large` rule moved to 25 |
 | 15 | The mouse and the wheel in the terminal | done |
 | 16 | Security updates: Node 24.24.0 and the dev tools | done |

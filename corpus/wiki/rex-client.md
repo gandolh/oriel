@@ -25,6 +25,11 @@ Code: `server/src/domain/rex/` (`client.ts`, `sessions.ts`, `types.ts`, `errors.
   the call in flight, so Rex may have run it).
 - **Never retried.** Rex may have run a call whose response was lost, so a dropped call fails and the caller
   decides after reading state.
+- **State reads are retried, calls are not.** The `SessionModel` reads state in three places: after a reset, when
+  an attached view changes and when a session moves. Each uses `retryWithBackoff` (`server/src/lib/backoff.ts`,
+  the same 0.5 s to 10 s backoff as the reconnect) and runs until the read succeeds. A client that leaves `ready`
+  or resets ends every pending retry, since the next reset reads everything again; a newer event for the same view
+  or the list replaces the pending wait instead of running beside it. A `RexDisconnected` is not retried.
 - **Events.** `onEvent` gets `{ seq, sessionId, type, payload }`; a `session_event` is unwrapped into its session
   id and inner event. Unknown message types are skipped; unknown event types are passed on and ignored by the
   model. A call made with the `stateRead` option (`covers`, `apply`) holds events while it is in flight, applies

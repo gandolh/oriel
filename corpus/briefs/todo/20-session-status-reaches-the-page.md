@@ -1,6 +1,6 @@
 # Task 20: Session status reaches the page
 
-**Depends on:** [13](13-session-reads-try-again-after-a-failure.md), which changes `sessions.ts` too.
+**Depends on:** [13](../done/13-session-reads-try-again-after-a-failure.md), which changes `sessions.ts` too.
 
 **Builder:** Opus: a server model, a new socket behind the access gate, and the page's session list moving off a poll.
 

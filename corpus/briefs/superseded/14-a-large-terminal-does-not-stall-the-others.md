@@ -2,7 +2,7 @@
 
 # Task 14: A large terminal doesn't stall the others
 
-**Depends on:** [13](../todo/13-session-reads-try-again-after-a-failure.md): the emulator class it adds is where this goes.
+**Depends on:** [13](../done/13-session-reads-try-again-after-a-failure.md): the emulator class it adds is where this goes.
 
 **Builder:** Opus.
 

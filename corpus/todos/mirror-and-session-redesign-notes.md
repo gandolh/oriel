@@ -4,7 +4,7 @@ created: 2026-12-07
 status: promoted
 ---
 
-**Promoted on 2026-12-12 to [brief 13](../briefs/todo/13-session-reads-try-again-after-a-failure.md).**
+**Promoted on 2026-12-12 to [brief 13](../briefs/done/13-session-reads-try-again-after-a-failure.md).**
 
 The 2026-12-07 `/simplify` review (altitude and efficiency angles) found these deeper shapes. Each changes
 behaviour or reaches past the code it reviewed, so none was applied; weigh them when the viewers brief (07)
@@ -23,10 +23,9 @@ touches the mirror and the session model.
   re-seed with a fresh snapshot to every viewer, so this stays an optimisation.) A live re-seed diverts output into `pending`, so viewers
   stall for the format read (209-281 ms under a flood in the spike). Keep calling `apply()` and copy each chunk
   into the fresh emulator's queue; a failure then just drops the queue.
-- **One retrying state reader.** `SessionModel` retries only reads made after a reset; the list read and the
-  view refresh driven by events still only log. A scheduler that marks a target dirty and re-reads it with
-  backoff (the existing `refreshing` coalescer fits) would cover all three, with one `retryWithBackoff` in
-  `server/src/lib/backoff.ts` shared by the client's, the data stream's and the session model's loops.
+- **One retrying state reader.** Done on 2026-12-17 ([brief 13](../briefs/done/13-session-reads-try-again-after-a-failure.md)):
+  `retryWithBackoff` in `server/src/lib/backoff.ts` serves the reset read, the view refresh and the list read.
+  The client's and the data stream's reconnect loops keep their own loops on `backoffDelayMs`.
 - **Bounded counts for the browser.** `bounded-counts.ts` is typed against `@xterm/headless`; the browser's
   xterm.js needs the same bound (see viewers-notes-from-the-review.md). A structurally typed module in
   `shared/` that both call, once `@xterm/xterm`'s `_core` hook is checked.

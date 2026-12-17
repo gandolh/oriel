@@ -10,6 +10,7 @@ let model: SessionModel;
 let revision: number;
 let sessions: Array<{ session_id: string; label: string }>;
 let viewReads: number;
+let retryMs: number;
 
 const summary = (id: string, label: string) => ({ session_id: id, label });
 const view = (id: string, rev: number) => ({
@@ -36,6 +37,7 @@ beforeEach(async () => {
   fake = new FakeRex();
   revision = 1;
   viewReads = 0;
+  retryMs = 20;
   sessions = [summary("s1", "one"), summary("s2", "two")];
   fake.on("session.bootstrap", bootstrapReply);
   fake.on("session.list", () => ({ sessions }));
@@ -49,7 +51,7 @@ beforeEach(async () => {
   });
   await fake.listen();
   client = new RexClient({ socketPath: fake.socketPath, version: "0", backoff: () => 20 });
-  model = new SessionModel(client, undefined, { backoff: () => 20 });
+  model = new SessionModel(client, undefined, { backoff: () => retryMs });
   client.start();
   await waitFor(() => model.sessions().length === 2, "the session list");
 });
@@ -208,5 +210,65 @@ describe("after a reset", () => {
     fake.drop();
     await waitFor(() => model.view("s2") === undefined && model.sessions().length === 1, "s2 forgotten");
     expect(model.isAttached("s2")).toBe(false);
+  });
+});
+
+describe("reads that fail between resets", () => {
+  it("reads a view again after a failed refresh, without another event", async () => {
+    await model.attach("s1");
+    let failures = 2;
+    revision = 6;
+    fake.on("session.view", (payload) => {
+      viewReads += 1;
+      const id = (payload as { session_id: string }).session_id;
+      return failures-- > 0 ? new FakeError("timeout", "the view timed out", 504) : view(id, revision);
+    });
+    fake.latest().pushSessionEvent("s1", { type: "session_view_changed", payload: { revision: 6 } });
+    await waitFor(() => model.view("s1")?.revision === 6, "the view after two failed reads");
+    expect(viewReads).toBe(3);
+  });
+
+  it("reads the list again after a failed read, without another event", async () => {
+    let failures = 2;
+    let reads = 0;
+    sessions = [summary("s2", "two"), summary("s1", "one")];
+    fake.on("session.list", () => {
+      reads += 1;
+      return failures-- > 0 ? new FakeError("timeout", "the list timed out", 504) : { sessions };
+    });
+    fake.latest().push({ type: "session_moved", payload: { session_id: "s2" } });
+    await waitFor(() => model.sessions().at(0)?.session_id === "s2", "the list after two failed reads");
+    expect(reads).toBe(3);
+  });
+
+  it("stops reading a view again once the connection drops", async () => {
+    await model.attach("s1");
+    retryMs = 300;
+    fake.on("session.view", (payload) => {
+      viewReads += 1;
+      if (viewReads === 1) return new FakeError("timeout", "the view timed out", 504);
+      return view((payload as { session_id: string }).session_id, revision);
+    });
+    fake.latest().pushSessionEvent("s1", { type: "session_view_changed", payload: { revision: 6 } });
+    await waitFor(() => viewReads === 1, "the failed refresh");
+    fake.drop();
+    await waitFor(() => viewReads === 2, "the read after the reset");
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(viewReads).toBe(2);
+  });
+
+  it("stops reading the list again once the connection drops", async () => {
+    retryMs = 300;
+    let reads = 0;
+    fake.on("session.list", () => {
+      reads += 1;
+      return reads === 1 ? new FakeError("timeout", "the list timed out", 504) : { sessions };
+    });
+    fake.latest().push({ type: "session_moved", payload: { session_id: "s2" } });
+    await waitFor(() => reads === 1, "the failed list read");
+    fake.drop();
+    await waitFor(() => reads === 2, "the read after the reset");
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(reads).toBe(2);
   });
 });

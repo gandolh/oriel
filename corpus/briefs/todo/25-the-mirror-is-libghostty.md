@@ -1,6 +1,6 @@
 # Task 25: The mirror is libghostty
 
-**Depends on:** [18](../done/18-spike-libghostty-vt-for-the-mirror.md), the spike this builds out, and [19](../done/19-spike-kitty-images-and-what-rex-tells-programs.md), which found what pictures do to it; [13](13-session-reads-try-again-after-a-failure.md), which changes `sessions.ts` and `backoff.ts` first.
+**Depends on:** [18](../done/18-spike-libghostty-vt-for-the-mirror.md), the spike this builds out, and [19](../done/19-spike-kitty-images-and-what-rex-tells-programs.md), which found what pictures do to it; [13](../done/13-session-reads-try-again-after-a-failure.md), which changes `sessions.ts` and `backoff.ts` first.
 
 **Builder:** Opus: the server's copy of every terminal moves to a new engine, through a hand-written binding to a wasm module.
 

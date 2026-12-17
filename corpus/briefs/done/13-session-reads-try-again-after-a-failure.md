@@ -1,6 +1,6 @@
 # Task 13: Session reads try again after a failure
 
-**Depends on:** nothing. Rewritten on 2026-12-17: it was "The mirror has one way to fail", and its mirror half went to [25](25-the-mirror-is-libghostty.md) when the owner chose libghostty for the mirror ([decisions.md](../../wiki/decisions.md)). Runs before 25 and [20](20-session-status-reaches-the-page.md), which change `sessions.ts` too.
+**Depends on:** nothing. Rewritten on 2026-12-17: it was "The mirror has one way to fail", and its mirror half went to [25](../todo/25-the-mirror-is-libghostty.md) when the owner chose libghostty for the mirror ([decisions.md](../../wiki/decisions.md)). Runs before 25 and [20](../todo/20-session-status-reaches-the-page.md), which change `sessions.ts` too.
 
 **Builder:** Sonnet: one helper and three call sites, with tests.
 
@@ -49,3 +49,10 @@ All settled. None is open.
 ## Owner steps
 
 - `npm run service:update` when convenient.
+
+## Outcome (2026-12-17)
+
+- `retryWithBackoff(task, { signal, backoff?, retryable?, onFailure? })` in `server/src/lib/backoff.ts`: runs until success, waits `backoff(attempt)` between failures, returns `undefined` when the signal aborts (also during a wait), throws a failure `retryable` refuses.
+- `SessionModel` keeps one abort controller for all pending retries; a client state other than `ready`, and every reset, aborts it and makes a new one. The view refresh's coalescer aborts its own wait when a newer event arrives; the list read aborts the previous list read's wait. `RexDisconnected` is not retried.
+- Tests: three in `backoff.test.ts`; four in `sessions.test.ts` (failed view refresh read again, failed list read read again, a drop ends each pending retry). Each retry test fails with the retry taken out (`retryable` made false), and each cancel test fails with both abort calls taken out; both tried, then restored.
+- `npm run check` and `npm run test:rex` pass (57 files, 501 tests; 57 and 494 before: seven tests more).

@@ -1,4 +1,4 @@
-import { backoffDelayMs, type Backoff } from "../../lib/backoff.js";
+import { backoffDelayMs, retryWithBackoff, type Backoff } from "../../lib/backoff.js";
 import { errorMessage } from "../../lib/errors.js";
 import type { RexClient } from "./client.js";
 import { RexDisconnected, RexError } from "./errors.js";
@@ -31,10 +31,12 @@ export class SessionModel {
   private list: SessionSummary[] = [];
   private readonly views = new Map<string, SessionView>();
   private readonly attached = new Set<string>();
-  private readonly refreshing = new Map<string, { again: boolean }>();
+  private readonly refreshing = new Map<string, { again: boolean; wait: AbortController }>();
   private readonly listListeners = new Set<Listener<SessionSummary[]>>();
   private readonly viewListeners = new Set<Listener<{ sessionId: string; view: SessionView | null }>>();
   private generation = 0;
+  private retries = new AbortController();
+  private readonly listRefresh: { current: AbortController | null } = { current: null };
   private readonly log: RexLogger;
   private readonly backoff: Backoff;
 
@@ -45,9 +47,19 @@ export class SessionModel {
     this.log = logger;
     this.backoff = options.backoff ?? backoffDelayMs;
     client.onEvent((event) => this.onEvent(event));
+    client.onState((status) => {
+      if (status.state !== "ready") this.endRetries();
+    });
     client.onReset(({ resumed }) => {
+      this.endRetries();
       void this.reload(resumed);
     });
+  }
+
+  private endRetries(): void {
+    this.retries.abort();
+    this.retries = new AbortController();
+    this.listRefresh.current = null;
   }
 
   sessions(): SessionSummary[] {
@@ -95,21 +107,16 @@ export class SessionModel {
     this.generation += 1;
     const generation = this.generation;
     const unread: Unread = { list: true, views: new Set() };
-    for (let attempt = 0; ; attempt += 1) {
-      try {
-        if (resumed) await this.reread(generation, unread);
-        else await this.bootstrap(generation);
-        return;
-      } catch (err) {
-        if (generation !== this.generation) return;
-        if (err instanceof RexDisconnected) {
-          this.log.debug("the connection dropped while reading state; the next reset reads it again");
-          return;
-        }
-        this.log.error(`reading Rex's state failed, trying again: ${errorMessage(err)}`);
-      }
-      await new Promise((resolve) => setTimeout(resolve, this.backoff(attempt)).unref());
-      if (generation !== this.generation) return;
+    try {
+      await retryWithBackoff(() => (resumed ? this.reread(generation, unread) : this.bootstrap(generation)), {
+        signal: this.retries.signal,
+        backoff: this.backoff,
+        retryable: (err) => !(err instanceof RexDisconnected),
+        onFailure: (err) => this.log.error(`reading Rex's state failed, trying again: ${errorMessage(err)}`),
+      });
+    } catch (err) {
+      if (!(err instanceof RexDisconnected)) throw err;
+      this.log.debug("the connection dropped while reading state; the next reset reads it again");
     }
   }
 
@@ -208,11 +215,7 @@ export class SessionModel {
         break;
       }
       case "session_moved":
-        void this.client
-          .call("session.list", undefined, {
-            stateRead: { covers: listEvents, apply: (p) => this.setList(listResultSchema.parse(p).sessions ?? []) },
-          })
-          .catch((err: unknown) => this.logRefreshFailure("the session list", err));
+        this.refreshList();
         break;
       case "session_label_changed":
         if (event.sessionId && typeof payload["label"] === "string") {
@@ -231,20 +234,46 @@ export class SessionModel {
     }
   }
 
+  private refreshList(): void {
+    this.listRefresh.current?.abort();
+    const own = new AbortController();
+    this.listRefresh.current = own;
+    const signal = AbortSignal.any([this.retries.signal, own.signal]);
+    void retryWithBackoff(
+      () =>
+        this.client.call("session.list", undefined, {
+          stateRead: { covers: listEvents, apply: (p) => this.setList(listResultSchema.parse(p).sessions ?? []) },
+        }),
+      this.retryOptions(signal, "the session list"),
+    ).catch((err: unknown) => this.logRefreshFailure("the session list", err));
+  }
+
+  private retryOptions(signal: AbortSignal, what: string) {
+    return {
+      signal,
+      backoff: this.backoff,
+      retryable: (err: unknown) => !(err instanceof RexDisconnected),
+      onFailure: (err: unknown) => this.logRefreshFailure(what, err),
+    };
+  }
+
   private scheduleRead(sessionId: string): void {
     const running = this.refreshing.get(sessionId);
     if (running) {
       running.again = true;
+      running.wait.abort();
       return;
     }
-    const entry = { again: false };
+    const entry = { again: false, wait: new AbortController() };
     this.refreshing.set(sessionId, entry);
     void (async () => {
       try {
         do {
           entry.again = false;
-          await this.readView(sessionId);
-        } while (entry.again);
+          entry.wait = new AbortController();
+          const signal = AbortSignal.any([this.retries.signal, entry.wait.signal]);
+          await retryWithBackoff(() => this.readView(sessionId), this.retryOptions(signal, `the view of ${sessionId}`));
+        } while (entry.again && !this.retries.signal.aborted);
       } catch (err) {
         this.logRefreshFailure(`the view of ${sessionId}`, err);
       } finally {
@@ -255,7 +284,7 @@ export class SessionModel {
 
   private logRefreshFailure(what: string, err: unknown): void {
     if (err instanceof RexDisconnected) return;
-    this.log.error(`reading ${what} failed: ${errorMessage(err)}`);
+    this.log.error(`reading ${what} failed, trying again: ${errorMessage(err)}`);
   }
 
   private upsert(summary: SessionSummary): void {
