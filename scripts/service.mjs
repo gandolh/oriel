@@ -25,6 +25,8 @@ const RELEASE_FILES = [
   "server/package.json",
   "web/package.json",
 ];
+// Source folders a release needs beside the build output: the wasm the server checks when it starts.
+const RELEASE_DIRS = ["server/vendor"];
 
 function step(text) {
   console.log(`\n==> ${text}`);
@@ -52,7 +54,9 @@ function stage() {
     mkdirSync(dirname(join(next, file)), { recursive: true });
     cpSync(join(checkout, file), join(next, file));
   }
-  for (const folder of BUILD_DIRS) cpSync(join(checkout, folder), join(next, folder), { recursive: true });
+  for (const folder of [...BUILD_DIRS, ...RELEASE_DIRS]) {
+    cpSync(join(checkout, folder), join(next, folder), { recursive: true });
+  }
   writeFileSync(join(next, RELEASE_INFO), `${JSON.stringify({ inheritedSockets: true })}\n`);
   run(
     "npm",

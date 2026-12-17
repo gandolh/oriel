@@ -1,6 +1,6 @@
 import closeWithGrace from "close-with-grace";
 import { buildApp } from "./app.js";
-import { StreamsManager } from "./domain/mirror/index.js";
+import { GhosttyVendorError, loadVendoredGhostty, StreamsManager, type GhosttyModule } from "./domain/mirror/index.js";
 import { RexClient, SessionModel, type RexLogger } from "./domain/rex/index.js";
 import { ConfigError, loadConfig, takeInheritedSockets, webDistPath, type Config } from "./config.js";
 import { ListenError, listenOnHosts, listenOnInherited, type Adopt, type Bind } from "./listen.js";
@@ -8,11 +8,13 @@ import { loadSecret, SecretError } from "./lib/secret.js";
 
 let config: Config;
 let secret: string;
+let ghostty: GhosttyModule;
 try {
   config = loadConfig();
   secret = loadSecret(config.secretFile);
+  ghostty = loadVendoredGhostty();
 } catch (err) {
-  if (!(err instanceof ConfigError || err instanceof SecretError)) throw err;
+  if (!(err instanceof ConfigError || err instanceof SecretError || err instanceof GhosttyVendorError)) throw err;
   console.error(`Oriel cannot start:\n${err.message}`);
   process.exit(1);
 }
@@ -48,6 +50,7 @@ const app = await buildApp({
   },
 });
 app.log.info(`Rex socket: ${config.rexSocket}`);
+app.log.info(`libghostty-vt ${ghostty.version}, checked against its manifest`);
 sessions.onSessionsChanged((list) => app.log.info(`Rex has ${list.length} sessions`));
 
 closeWithGrace({ delay: 10_000, logger: app.log }, async ({ signal, err }) => {

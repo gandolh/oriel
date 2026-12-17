@@ -169,6 +169,8 @@ function fakeCheckout(): string {
     mkdirSync(join(checkout, folder), { recursive: true });
     writeFileSync(join(checkout, folder, "marker"), "built");
   }
+  mkdirSync(join(checkout, "server", "vendor", "ghostty-vt"), { recursive: true });
+  writeFileSync(join(checkout, "server", "vendor", "ghostty-vt", "ghostty-vt.wasm"), "vendored");
   return checkout;
 }
 
@@ -226,6 +228,8 @@ describe("service units with a socket", () => {
     expect(socket).toContain("WantedBy=sockets.target");
     expect(socket.filter((line) => line.startsWith("ListenStream="))).toHaveLength(2);
     expect(readFileSync(join(data, "oriel", "app", "server", "dist", "marker"), "utf8")).toBe("built");
+    const wasm = join(data, "oriel", "app", "server", "vendor", "ghostty-vt", "ghostty-vt.wasm");
+    expect(readFileSync(wasm, "utf8")).toBe("vendored");
     expect(JSON.parse(readFileSync(join(data, "oriel", "app", RELEASE_INFO), "utf8"))).toEqual({
       inheritedSockets: true,
     });

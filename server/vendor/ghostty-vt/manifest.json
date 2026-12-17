@@ -1,0 +1,8 @@
+{
+  "file": "ghostty-vt.wasm",
+  "release": "tip",
+  "commit": "5d1dc62",
+  "version": "1.1.1-dev+5d1dc62",
+  "bytes": 1275288,
+  "sha256": "baf1c9f68f103f082979470e5009715e8c0fcf0d798a990bb0aeb70d8eb453bf"
+}
