@@ -163,7 +163,34 @@ try {
   await waitForLine(page, "the terminal's own typing", (row) => row === "typed-in-the-terminal");
   step("typing in the terminal still works", true);
 
+  const height = () => box.evaluate((field) => field.getBoundingClientRect().height);
+  const scrolls = () => box.evaluate((field) => field.scrollHeight > field.clientHeight);
   await box.click();
+  const oneLine = await height();
+  await page.keyboard.press("Shift+Enter");
+  const twoLines = await until("the box to grow", async () => {
+    const now = await height();
+    return now > oneLine + 1 ? now : null;
+  });
+  for (let n = 0; n < 4; n += 1) await page.keyboard.press("Shift+Enter");
+  const sixLines = await until("the box to grow to six lines", async () => {
+    const now = await height();
+    return now > twoLines + 1 ? now : null;
+  });
+  const sixScrolls = await scrolls();
+  await page.keyboard.press("Shift+Enter");
+  await until("the seventh line", async () => (await box.inputValue()).split("\n").length === 7);
+  const sevenLines = await height();
+  const sevenScrolls = await scrolls();
+  step(
+    "the box grows from one line to six, then scrolls",
+    Math.abs(sevenLines - sixLines) < 1 && !sixScrolls && sevenScrolls,
+    `${oneLine}, ${twoLines}, ${sixLines}, ${sevenLines} px`,
+  );
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Backspace");
+  await until("the box back to one line", async () => Math.abs((await height()) - oneLine) < 1, 5_000);
+
   await page.keyboard.type("seq 1 200 | LESS= less");
   await page.keyboard.press("Enter");
   await until("less", async () => (await screen(page))[0] === "1");

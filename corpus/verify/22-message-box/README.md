@@ -2,7 +2,8 @@
 
 `browser-check.mjs` runs Oriel's page in Chromium against the real Rex and checks the message box under the terminal:
 `echo hello` sent from the box runs in the shell; two lines written with Shift+Enter and sent to `cat -n` arrive as
-two lines; Escape gives focus back to the terminal, and typing there still works; with `less` started from the box,
+two lines; Escape gives focus back to the terminal, and typing there still works; the box grows from one line to six with
+Shift+Enter, then scrolls; with `less` started from the box,
 the box is disabled, says why and hands the focus to the terminal, still after a reload; `q` quits `less` and the box
 comes back; hiding the box with its switch gives the terminal its rows back (`stty size`). Each step prints `pass` or
 `FAIL`; it stops at the first failure. Results: [corpus/wiki/message-box.md](../../wiki/message-box.md).

@@ -104,6 +104,8 @@ visits; and nothing in `localStorage` but the switch after sending, with nothing
 
 `corpus/verify/22-message-box/browser-check.mjs` runs the page in Chromium against the real Rex, in an `oriel-test-`
 session it makes and kills: `echo hello` from the box runs; two lines sent to `cat -n` arrive as two lines; Escape gives
-the terminal the focus and typing there works; `less` started from the box disables it, with its note, and the focus goes
-to the terminal, still after a reload; `q` quits it and the box comes back; hiding the box gives the terminal 4 more rows
-at 1280x800. All 12 checks passed on 2026-12-17 in WSL with Rex 1.0.1.
+the terminal the focus and typing there works; the box grows from one line to six with Shift+Enter, then scrolls (36,
+56, 136, then 136 px with a scrollbar at seven lines); `less` started from the box disables it, with its note, and the
+focus goes to the terminal, still after a reload; `q` quits it and the box comes back; hiding the box gives the terminal
+4 more rows at 1280x800. All 13 checks passed on 2026-12-17 in WSL with Rex 1.0.1 (the growth step was added after the
+brief closed, the same day, so its outcome note counts 12).
