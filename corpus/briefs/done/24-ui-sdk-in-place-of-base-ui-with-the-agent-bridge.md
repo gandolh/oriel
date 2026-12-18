@@ -123,3 +123,30 @@ The owner's call on 2026-12-12: all three apps get the bridge. In Oriel an agent
 - The agent test and the WebMCP test pass; the agent test fails when the policy allows the theme, or when the message box loses `data-agent-hidden`.
 - Every heading of `corpus/wiki/ui-sdk-trial.md` is filled; `bash corpus/lint.sh` passes.
 - The ticket ends in Ready for deploy. The owner moves the stable service with `npm run service:update`.
+
+## Outcome (2026-12-18)
+
+Built as decided, in two commits (the swap, then the bridge), in a Linux cloud container against a Rex 1.0.1 (API
+revision 31) started there for the purpose, not the owner's. `brief-board` isn't installed in that container, so
+`brief-board guide` wasn't run and the ticket wasn't moved.
+
+- **Sizes**, gzipped: main entry 115,461 bytes and total 234,460 before; 132,325 and 251,801 after the swap; 154,032
+  and 273,505 after the bridge. Wrapper lines 155, then 157. All on the trial page
+  ([ui-sdk-trial.md](../../wiki/ui-sdk-trial.md)).
+- **Parity.** The six after shots were the same as the before shots, pixel for pixel; the shots were deleted.
+- **The keyboard walk** passed its ten steps (theme by arrow keys, making and opening `oriel-test-ui-sdk`, the
+  box's Enter, Shift+Enter and Escape, the sent text read back with `rex capture`), but not on the test container:
+  the container has no Docker daemon, so it ran on the built server started directly on 127.0.0.1 with a scratch
+  secret file. Only `oriel-test-` sessions were made, and each was closed.
+- **The lint block** refused an import from `features/sessions/` once and allowed one in `agent/`; both were removed.
+- **The bridge.** `web/src/agent/` holds the policy, the bridge, a page harness for the tests and the two tests. The
+  agent test failed when the policy allowed the theme and when the box lost `data-agent-hidden`, both tried. Opening
+  a session through the bridge also says it seen, as a person's open does. The built page loaded in Chromium with no
+  errors and no `document.modelContext`, so nothing was registered there.
+- **Beyond the brief.** `.claude/rules/web.md`'s check-base-ui line now says that check sees only Base UI's imports.
+  `npm audit` reports a critical advisory for `vite` 8.3.5, there before this brief, filed as a
+  [todo](../../todos/vite-dev-server-advisory.md). `message-box.md` still calls `TextArea` and `Switch` Base UI
+  wrappers; it was outside this brief's files.
+- **Acceptance.** `npm run check`: typecheck, lint, format and conventions pass; 64 files, 571 tests (62 and 563
+  before), all passing but the 13 that need `::1`, which the container lacks, as before. `grep -r "@base-ui" web/src
+  .claude` finds nothing. The deploy is the owner's `npm run service:update`.

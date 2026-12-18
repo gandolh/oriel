@@ -1,5 +1,5 @@
 ---
-summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, Base UI and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the six settings the server reads (ORIEL_PORT, ORIEL_HOST, ORIEL_CONTAINER, REX_SOCKET, ORIEL_PUBLIC_PORT, ORIEL_SECRET_FILE). Brief 03 added the Rex control client (see rex-client.md); brief 05 the access checks (see access.md); brief 07 (2026-12-09) the viewers feature, a WebSocket per viewed block through @fastify/websocket (see viewers.md); brief 08 (2026-12-09) the sessions routes and the page's session list and terminal on xterm.js 6 (see terminal.md); brief 20 (2026-12-18) the status model and the events socket that feeds the page's list (see session-status.md).
+summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, ui-sdk and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the six settings the server reads (ORIEL_PORT, ORIEL_HOST, ORIEL_CONTAINER, REX_SOCKET, ORIEL_PUBLIC_PORT, ORIEL_SECRET_FILE). Brief 03 added the Rex control client (see rex-client.md); brief 05 the access checks (see access.md); brief 07 (2026-12-09) the viewers feature, a WebSocket per viewed block through @fastify/websocket (see viewers.md); brief 08 (2026-12-09) the sessions routes and the page's session list and terminal on xterm.js 6 (see terminal.md); brief 20 (2026-12-18) the status model and the events socket that feeds the page's list (see session-status.md); brief 24 (2026-12-18) moved the page's parts from Base UI to ui-sdk, a trial, and added its agent bridge (see ui-sdk-trial.md).
 updated: 2026-12-18
 ---
 
@@ -12,17 +12,20 @@ shape are in [decisions.md](decisions.md); the spike's socket mount is in
 ## Workspaces
 
 npm workspaces on Node 26, one `tsconfig.base.json` extending the vendored house-style base. The layout
-follows the owner's code-structure and base-ui skills.
+follows the owner's code-structure and base-ui skills (the latter where it doesn't name Base UI's own API, while the
+ui-sdk trial runs).
 
 | Workspace | Holds |
 | --- | --- |
 | `shared/` (`@oriel/shared`) | The API contract as zod schemas: the health answer, the session exchange, the error body, the viewer protocol (`viewer.ts`), the sessions routes' bodies (`sessions.ts`) and the events socket's messages (`events.ts`). Built to `dist/` by `tsc -b`. |
 | `server/` (`@oriel/server`) | Fastify 5. `server.ts` listens, `app.ts` builds, `config.ts` reads the environment. `plugins/` holds the error handler, the page (static files plus the fallback to `index.html`), the access hook (Host, Origin, cookie and key gate) and the security headers; the `health` feature folder is `GET /api/health` and the `session` feature folder is the sign-in exchange (`/api/session`), `GET /api/health` (with the identity proof for a challenge) answering `{ ok: true, version, rex: { state, apiRevision? } }`. The `sessions` feature folder lists, makes and attaches Rex's sessions (`/api/sessions`, see [terminal.md](terminal.md)). The `viewers` feature folder is the WebSocket a page views a block through (`GET /api/sessions/:sessionId/blocks/:blockId/view`, on `@fastify/websocket`, see [viewers.md](viewers.md)), and the `events` feature folder the WebSocket that pushes every session's status (`GET /api/events`, see [session-status.md](session-status.md)). `server/src/domain/rex/` holds the Rex client and session model, `server/src/domain/status/` the status model, `server/src/domain/mirror/` the streams and mirrors; `server.ts` creates and starts them, and `app.ts` takes them and closes them with the app. |
-| `web/` (`@oriel/web`) | Vite, React 19, Base UI, Tailwind 4. One stylesheet with light-dark tokens, a folder of Base UI wrappers, a theme feature folder (the Light / Dark / System switch), the health feature folder, the access feature folder (the sign-in screen and the code exchange), the sessions feature folder (the list, fed by the events socket, and the form) and the terminal feature folder (xterm.js 6 with its WebGL and fit addons, loaded when a session first opens; see [terminal.md](terminal.md)). The theme store and boot script are vendored under `web/vendor/theme/`. |
+| `web/` (`@oriel/web`) | Vite, React 19, ui-sdk (`@ui-sdk/react` and `@ui-sdk/core`, a trial since 2026-12-18, see [ui-sdk-trial.md](ui-sdk-trial.md)), Tailwind 4. One stylesheet with light-dark tokens (ui-sdk's `layer.css` imported first), a folder of ui-sdk wrappers, a theme feature folder (the Light / Dark / System switch), the health feature folder, the access feature folder (the sign-in screen and the code exchange), the sessions feature folder (the list, fed by the events socket, and the form) and the terminal feature folder (xterm.js 6 with its WebGL and fit addons, loaded when a session first opens; see [terminal.md](terminal.md)), plus `web/src/agent/`, the agent bridge: ui-sdk's `createAgent` behind a default-deny policy, its tools offered through WebMCP where the browser has it. The theme store and boot script are vendored under `web/vendor/theme/`. |
 
 `vendor/house-style/` is the owner's shared lint, format and type configs, copied in by
 `npm run house-style:sync`; never edit it. `npm run check` runs typecheck, lint, format, the convention
-checks (knip, dependency-cruiser, check-base-ui, check-structure) and the tests.
+checks (knip, dependency-cruiser, check-base-ui, check-structure) and the tests. The lint includes the block
+named "oriel/ui-sdk-only-in-wrappers", which refuses `@ui-sdk/*` outside `web/src/components/ui/` and `web/src/agent/`,
+since check-base-ui sees only Base UI's imports.
 
 Upstream's Zig bridge was removed on 2026-12-06; the tag `upstream-reference` keeps it
 ([upstream.md](upstream.md)).
