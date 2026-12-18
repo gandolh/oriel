@@ -1,3 +1,5 @@
+/* First, so ui-sdk's layer comes before every other and any utility wins over it. */
+@import "@ui-sdk/core/layer.css";
 @layer theme, base, vendor, components, utilities;
 
 @import "tailwindcss";

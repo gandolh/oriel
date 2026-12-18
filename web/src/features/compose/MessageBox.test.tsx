@@ -92,7 +92,7 @@ describe("the message box", () => {
   it("refuses text over 32 KiB with a message, keeping it whole", async () => {
     render(<MessageBox sessionId={session} target={terminal} />);
     const text = "a".repeat(32 * 1024 + 1);
-    fireEvent.change(box(), { target: { value: text } });
+    fireEvent.input(box(), { target: { value: text } });
     box().focus();
     await userEvent.keyboard("{Enter}");
     expect(terminal.submitted).toEqual([]);
