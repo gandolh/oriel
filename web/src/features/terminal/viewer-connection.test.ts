@@ -112,6 +112,19 @@ describe("ViewerConnection", () => {
     expect(statuses).toEqual([{ kind: "connecting" }]);
   });
 
+  it("says a block is too large to show, with its size, and opening again once it isn't", () => {
+    connect();
+    const socket = latest();
+    socket.open();
+    socket.message(JSON.stringify({ type: "state", state: "opening", reason: "too_large", cols: 5000, rows: 5000 }));
+    socket.message(JSON.stringify({ type: "state", state: "opening" }));
+    expect(statuses).toEqual([
+      { kind: "connecting" },
+      { kind: "opening", tooLarge: { cols: 5000, rows: 5000 } },
+      { kind: "opening" },
+    ]);
+  });
+
   it("hands each message to its event and goes live with the snapshot", () => {
     connect();
     const socket = latest();

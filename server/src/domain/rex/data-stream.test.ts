@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeHandshakeReply, encodeHello, encodeResume } from "../../lib/handshake.js";
 import type { ResizeMessage } from "../../lib/rex1.js";
 import { FakeError, FakeRex } from "../../testing/fake-rex.js";
+import { encodeRex1 } from "../../testing/rex-wire.js";
 import type { FakeStream } from "../../testing/fake-rex-data.js";
 import { escapedErrors } from "../../testing/escapedErrors.js";
 import { recordingLogger } from "../../testing/recordingLogger.js";
@@ -20,6 +21,7 @@ let stream: DataStream | null;
 const logs: string[] = [];
 let bytes: Buffer[];
 let resizes: Array<{ message: ResizeMessage; first: boolean }>;
+let snapshots: Array<Buffer | null>;
 let startOvers: number;
 let statuses: StreamStatus[];
 let attached: number;
@@ -30,7 +32,9 @@ beforeEach(() => {
   fake = new FakeRex();
   logs.length = 0;
   bytes = [];
+  onBytes = null;
   resizes = [];
+  snapshots = [];
   startOvers = 0;
   statuses = [];
   attached = 0;
@@ -43,10 +47,17 @@ afterEach(async () => {
   await fake.stop();
 });
 
-function makeStream(now?: () => number, freshLimit?: { count: number; windowMs: number }): DataStream {
+let onBytes: ((data: Buffer) => void) | null = null;
+
+function makeStream(
+  now?: () => number,
+  freshLimit?: { count: number; windowMs: number },
+  snapshotMaxBytes?: number,
+): DataStream {
   stream = new DataStream({
     now,
     freshLimit,
+    snapshotMaxBytes,
     client,
     socketPath: fake.socketPath,
     sessionId: SESSION,
@@ -60,11 +71,17 @@ function makeStream(now?: () => number, freshLimit?: { count: number; windowMs: 
       onStartOver: () => {
         startOvers += 1;
       },
-      onSnapshotSize: (message) => resizes.push({ message, first: true }),
+      onSnapshot: (message, snapshot) => {
+        resizes.push({ message, first: true });
+        snapshots.push(snapshot);
+      },
       onResize: (message) => resizes.push({ message, first: false }),
       onTheme: () => undefined,
       onChildExited: () => undefined,
-      onBytes: (data) => bytes.push(data),
+      onBytes: (data) => {
+        bytes.push(data);
+        onBytes?.(data);
+      },
       onStatus: (status) => statuses.push(status),
     },
   });
@@ -86,7 +103,7 @@ async function open(now?: () => number): Promise<{ stream: DataStream; block: Fa
 const text = (): string => Buffer.concat(bytes).toString("utf8");
 
 describe("the stream's life", () => {
-  it("ends the snapshot at the first resize and never parses it", async () => {
+  it("ends the snapshot at the first resize and hands its bytes over whole, without parsing them", async () => {
     await fake.listen();
     fake.data.stream(BLOCK).snapshot = Buffer.from("\x00\x01 binary \x1b[31m not parsed ");
     fake.data.stream(BLOCK).theme = { foreground: "ffffff" };
@@ -98,11 +115,36 @@ describe("the stream's life", () => {
     fake.data.stream(BLOCK).send("hello");
     await waitFor(() => text() === "hello", "program bytes");
     expect(resizes[0]).toMatchObject({ first: true, message: { cols: 80, rows: 24 } });
+    expect(snapshots).toEqual([Buffer.from("\x00\x01 binary \x1b[31m not parsed ")]);
     expect(startOvers).toBe(1);
     fake.data.stream(BLOCK).sendResize(100, 30);
     await waitFor(() => resizes.length === 2, "the second resize");
     expect(resizes[1]).toMatchObject({ first: false, message: { cols: 100, rows: 30 } });
     expect(text()).toBe("hello");
+  });
+
+  it("hands over no snapshot when it is over the limit, and goes on with the stream", async () => {
+    await fake.listen();
+    fake.data.stream(BLOCK).snapshot = Buffer.alloc(100, 0x41);
+    client = new RexClient({ socketPath: fake.socketPath, version: "0.0.0", logger });
+    client.start();
+    await waitFor(() => client.getStatus().state === "ready", "ready");
+    makeStream(undefined, undefined, 99).start();
+    await waitFor(() => resizes.length === 1, "the first resize");
+    fake.data.stream(BLOCK).send("after");
+    await waitFor(() => text() === "after", "program bytes");
+    expect(snapshots).toEqual([null]);
+  });
+
+  it("delivers nothing more of a chunk once a handler starts the stream over", async () => {
+    const { stream: s, block } = await open();
+    onBytes = (data) => {
+      if (data.toString().startsWith("one")) s.start();
+    };
+    const theme = encodeRex1(block.nonce, { type: "theme", foreground: "ffffff" });
+    block.send(Buffer.concat([Buffer.from("one"), theme, Buffer.from("two")]));
+    await waitFor(() => fake.data.ticketsIssued === 2 && startOvers === 2, "a fresh stream");
+    expect(text()).toBe("one");
   });
 
   it("asks for the session to be attached before it asks for a ticket", async () => {
@@ -379,7 +421,10 @@ describe("errors at the boundaries", () => {
       backoff: () => 10,
       handlers: {
         onStartOver: () => undefined,
-        onSnapshotSize: (message) => resizes.push({ message, first: true }),
+        onSnapshot: (message, snapshot) => {
+          resizes.push({ message, first: true });
+          snapshots.push(snapshot);
+        },
         onResize: (message) => resizes.push({ message, first: false }),
         onTheme: () => undefined,
         onChildExited: () => undefined,

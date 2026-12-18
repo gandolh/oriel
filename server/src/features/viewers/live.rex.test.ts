@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { VIEWER_CLOSE } from "@oriel/shared";
-import xtermHeadless from "@xterm/headless";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../app.js";
@@ -13,8 +12,7 @@ import { TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp
 import { testBinders } from "../../testing/listenTestApp.js";
 import { openViewer, viewerPath, type TestViewer } from "../../testing/viewer-client.js";
 import { waitFor } from "../../testing/waitFor.js";
-
-const { Terminal } = xtermHeadless;
+import { rowsDrawnBy, testGhostty } from "../../testing/ghostty.js";
 
 const runtimeDir = process.env["XDG_RUNTIME_DIR"] ?? join("/run/user", String(process.getuid?.() ?? 1000));
 const socketPath = process.env["REX_SOCKET"] ?? join(runtimeDir, "rex", "server.sock");
@@ -45,17 +43,11 @@ async function listSessions(client: RexClient): Promise<string[]> {
   return (result.sessions ?? []).map((s) => `${s.session_id} ${s.label}`).sort();
 }
 
-async function viewerLines(viewer: TestViewer): Promise<{ lines: string[]; rows: number } | null> {
+function viewerLines(viewer: TestViewer): { lines: string[]; rows: number } | null {
   const snapshot = viewer.messages.findLast((m) => m.type === "snapshot");
   const screen = viewer.screen();
-  if (!snapshot || screen === null) return null;
-  const term = new Terminal({ cols: snapshot.cols, rows: snapshot.rows, scrollback: 5000, allowProposedApi: true });
-  await new Promise<void>((resolve) => term.write(screen, resolve));
-  const lines: string[] = [];
-  const buffer = term.buffer.active;
-  for (let y = 0; y < buffer.length; y += 1) lines.push(buffer.getLine(y)?.translateToString(true) ?? "");
-  term.dispose();
-  return { lines, rows: snapshot.rows };
+  if (snapshot?.type !== "snapshot" || screen === null) return null;
+  return { lines: rowsDrawnBy(screen, snapshot.cols, snapshot.rows), rows: snapshot.rows };
 }
 
 describe("viewing a block of the real Rex through the route", () => {
@@ -72,7 +64,7 @@ describe("viewing a block of the real Rex through the route", () => {
     await waitFor(() => client.getStatus().state === "ready", "Rex to be ready", 10_000);
     before = await listSessions(client);
     const sessions = new SessionModel(client);
-    const streams = new StreamsManager({ client, sessions, socketPath });
+    const streams = new StreamsManager({ client, ghostty: testGhostty(), sessions, socketPath });
     app = await buildApp({
       config: { version: TEST_VERSION, publicPort: TEST_PORT },
       secret: TEST_SECRET,
@@ -99,7 +91,7 @@ describe("viewing a block of the real Rex through the route", () => {
   });
 
   async function showsRexScreen(viewer: TestViewer, id: string, blockId: string): Promise<boolean> {
-    const screen = await viewerLines(viewer);
+    const screen = viewerLines(viewer);
     if (!screen) return false;
     return sameScreen(screen.lines, await readFormat(client, id, blockId, "text"), screen.rows);
   }
@@ -183,7 +175,7 @@ describe("viewing a block of the real Rex through the route", () => {
     viewers.push(viewer);
     await waitFor(() => viewer.messages.some((m) => m.type === "snapshot"), "the snapshot", 15_000);
     await until(async () => {
-      const screen = await viewerLines(viewer);
+      const screen = viewerLines(viewer);
       return /[$#] ?$/.test(screen?.lines.filter((line) => line !== "").at(-1) ?? "");
     }, "the prompt");
 

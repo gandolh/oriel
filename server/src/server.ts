@@ -33,7 +33,7 @@ const rexLogger: RexLogger = {
 const rex = new RexClient({ socketPath: config.rexSocket, version: config.version, logger: rexLogger });
 
 const sessions = new SessionModel(rex, rexLogger);
-const streams = new StreamsManager({ client: rex, sessions, socketPath: config.rexSocket, logger: rexLogger });
+const streams = new StreamsManager({ client: rex, ghostty, sessions, socketPath: config.rexSocket, logger: rexLogger });
 
 const app = await buildApp({
   config,

@@ -107,10 +107,19 @@ export type BlockTheme = z.infer<typeof blockThemeSchema>;
 
 export const viewerStateSchema = z.enum(["opening", "live", "closed"]);
 
+/** The reason a block stays opening while it is too large for Oriel to keep: its state message carries its size. */
+export const VIEWER_TOO_LARGE = "too_large";
+
 const terminalSizeSchema = z.number().int().min(1);
 
 export const viewerServerMessageSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("state"), state: viewerStateSchema, reason: z.string().optional() }),
+  z.object({
+    type: z.literal("state"),
+    state: viewerStateSchema,
+    reason: z.string().optional(),
+    cols: terminalSizeSchema.optional(),
+    rows: terminalSizeSchema.optional(),
+  }),
   z.object({
     type: z.literal("snapshot"),
     cols: terminalSizeSchema,

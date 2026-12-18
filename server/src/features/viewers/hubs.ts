@@ -104,7 +104,6 @@ export class ViewerHubs {
     const handle = this.options.streams.acquire(sessionId, blockId);
     const hub: BlockHub = new BlockHub({
       handle,
-      logger: this.log,
       maxQueuedBytes: this.limits.queuedBytes,
       input: new InputQueue({
         rex: this.options.rex,

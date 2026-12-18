@@ -16,6 +16,8 @@ const REJECT_ALREADY_CONNECTED = 0x02;
 const CANCELED = "data provider canceled";
 const HANDSHAKE_REJECTED = "data handshake rejected";
 const FRESH_LIMIT = { count: 3, windowMs: 60_000 };
+/** A snapshot over this is refused before the mirror decodes it, and handled as one that doesn't decode. */
+const SNAPSHOT_MAX_BYTES = 32 * 1024 * 1024;
 
 const ticketSchema = z.object({ ticket: z.string() });
 
@@ -34,7 +36,8 @@ export interface StreamStatus {
 
 export interface StreamHandlers {
   onStartOver(): void;
-  onSnapshotSize(message: ResizeMessage): void;
+  /** The snapshot ended at the first resize. `snapshot` is its bytes, or null when it was over the limit. */
+  onSnapshot(message: ResizeMessage, snapshot: Buffer | null): void;
   onResize(message: ResizeMessage): void;
   onTheme(message: ThemeMessage): void;
   onChildExited(exitCode: number): void;
@@ -54,6 +57,7 @@ export interface DataStreamOptions {
   backoff?: Backoff;
   now?: () => number;
   freshLimit?: { count: number; windowMs: number };
+  snapshotMaxBytes?: number;
 }
 
 export class DataStream {
@@ -67,6 +71,8 @@ export class DataStream {
   private resumeWindowMs = 0;
   private splitter: Rex1Splitter | null = null;
   private snapshotDone = false;
+  private snapshotParts: Buffer[] = [];
+  private snapshotBytes = 0;
   private bytesSinceWelcome = 0;
   private freshTried = false;
   private pendingFresh = false;
@@ -334,6 +340,8 @@ export class DataStream {
       this.bytesSinceWelcome = 0;
       this.splitter = new Rex1Splitter(welcome.nonce);
       this.snapshotDone = false;
+      this.snapshotParts = [];
+      this.snapshotBytes = 0;
       this.safely(() => this.options.handlers.onStartOver());
     }
     this.log.info(kind === "hello" ? `stream of ${this.options.blockId} opened` : "stream resumed");
@@ -390,15 +398,22 @@ export class DataStream {
   private onStreamBytes(chunk: Buffer): void {
     const splitter = this.splitter;
     if (!splitter) return;
+    const attempt = this.attempt;
     for (const item of splitter.push(chunk)) {
+      // A handler may start the stream over; the rest of this chunk belongs to the old one.
+      if (attempt !== this.attempt) return;
       if (item.kind === "bytes") {
         if (this.snapshotDone) this.safely(() => this.options.handlers.onBytes(item.data));
+        else this.keepSnapshot(item.data);
         continue;
       }
       const { message } = item;
       if (message.type === "resize" && !this.snapshotDone) {
         this.snapshotDone = true;
-        this.safely(() => this.options.handlers.onSnapshotSize(message));
+        const snapshot = this.snapshotBytes > this.snapshotLimit() ? null : Buffer.concat(this.snapshotParts);
+        this.snapshotParts = [];
+        this.snapshotBytes = 0;
+        this.safely(() => this.options.handlers.onSnapshot(message, snapshot));
       } else if (message.type === "resize") {
         this.safely(() => this.options.handlers.onResize(message));
       } else if (!this.snapshotDone) {
@@ -409,6 +424,19 @@ export class DataStream {
         this.safely(() => this.options.handlers.onChildExited(message.exit_code));
       }
     }
+  }
+
+  private snapshotLimit(): number {
+    return this.options.snapshotMaxBytes ?? SNAPSHOT_MAX_BYTES;
+  }
+
+  private keepSnapshot(data: Buffer): void {
+    this.snapshotBytes += data.length;
+    if (this.snapshotBytes > this.snapshotLimit()) {
+      this.snapshotParts = [];
+      return;
+    }
+    this.snapshotParts.push(data);
   }
 
   private safely(run: () => void): void {

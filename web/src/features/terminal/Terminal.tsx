@@ -45,7 +45,9 @@ function statusLine(status: ConnectionStatus, exitCode: number | null): string {
     case "connecting":
       return "Connecting…";
     case "opening":
-      return "Rex is opening the block…";
+      return status.tooLarge
+        ? `This terminal is too large to show (${status.tooLarge.cols} × ${status.tooLarge.rows}).`
+        : "Rex is opening the block…";
     case "live":
       return exitCode === null ? "" : `The program exited with code ${exitCode}.`;
     case "retrying":

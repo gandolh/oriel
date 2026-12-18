@@ -2,20 +2,29 @@ import type { Backoff } from "../../lib/backoff.js";
 import { errorMessage } from "../../lib/errors.js";
 import { DataStream, readFormat, type RexClient, type SessionModel, type StreamStatus } from "../rex/index.js";
 import { silentLogger, type RexLogger } from "../rex/types.js";
-import { BlockMirror, type BlockMirrorOptions } from "./block-mirror.js";
+import { BlockMirror, type BlockMirrorOptions, type MirrorState } from "./block-mirror.js";
+import type { GhosttyModule } from "./ghostty/binding.js";
 
-export type BlockStreamState = { state: "opening" } | { state: "live" } | { state: "closed"; reason: string };
+/** `tooLarge` is the block's size while it is too large for Oriel to keep a copy of, so nothing is drawn. */
+export type BlockStreamState =
+  | { state: "opening"; tooLarge?: { cols: number; rows: number } }
+  | { state: "live" }
+  | { state: "closed"; reason: string };
 
 type Listener = (state: BlockStreamState) => void;
 
 export interface StreamsManagerOptions {
   client: RexClient;
+  ghostty: GhosttyModule;
   sessions: Pick<SessionModel, "attach">;
   socketPath: string;
   logger?: RexLogger;
   helloTimeoutMs?: number;
   backoff?: Backoff;
-  mirror?: Pick<BlockMirrorOptions, "quietMs" | "scrollbackLines" | "recentOutputBytes" | "openingBufferBytes">;
+  mirror?: Pick<
+    BlockMirrorOptions,
+    "quietMs" | "historyLines" | "recentOutputBytes" | "openingBufferBytes" | "maxCells"
+  >;
 }
 
 export interface BlockHandle {
@@ -34,10 +43,12 @@ interface Entry {
   listeners: Set<Listener>;
 }
 
-function describe(status: StreamStatus, mirrorLive: boolean): BlockStreamState {
+function describe(status: StreamStatus, mirror: BlockMirror): BlockStreamState {
   if (status.phase === "ended") return { state: "closed", reason: status.end?.reason ?? "ended" };
   if (status.phase === "idle" || status.phase === "connecting") return { state: "opening" };
-  return mirrorLive ? { state: "live" } : { state: "opening" };
+  const state: MirrorState = mirror.getState();
+  if (state === "too_large") return { state: "opening", tooLarge: mirror.size() };
+  return state === "live" ? { state: "live" } : { state: "opening" };
 }
 
 function keyOf(sessionId: string, blockId: string): string {
@@ -45,7 +56,7 @@ function keyOf(sessionId: string, blockId: string): string {
 }
 
 function same(a: BlockStreamState, b: BlockStreamState): boolean {
-  return a.state === b.state && (a.state !== "closed" || (b.state === "closed" && a.reason === b.reason));
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 export class StreamsManager {
@@ -90,41 +101,35 @@ export class StreamsManager {
   }
 
   private open(key: string, sessionId: string, blockId: string): Entry {
-    const { client, sessions, socketPath } = this.options;
+    const { client, sessions, socketPath, ghostty } = this.options;
+    let stream: DataStream | null = null;
     const mirror = new BlockMirror({
       ...this.options.mirror,
+      ghostty,
       logger: this.log,
-      format: {
-        vt: () => readFormat(client, sessionId, blockId, "vt"),
-        text: () => readFormat(client, sessionId, blockId, "text"),
+      format: { vt: () => readFormat(client, sessionId, blockId, "vt") },
+      restart: () => stream?.start(),
+    });
+    stream = new DataStream({
+      client,
+      socketPath,
+      sessionId,
+      blockId,
+      ensureAttached: () => sessions.attach(sessionId),
+      logger: this.log,
+      helloTimeoutMs: this.options.helloTimeoutMs,
+      backoff: this.options.backoff,
+      handlers: {
+        onStartOver: () => mirror.startOver(),
+        onSnapshot: (message, snapshot) => mirror.open(message, snapshot),
+        onResize: (message) => mirror.resize(message),
+        onTheme: (message) => mirror.setTheme(message),
+        onChildExited: (code) => mirror.childExited(code),
+        onBytes: (data) => mirror.bytes(data),
+        onStatus: () => this.refresh(entry),
       },
     });
-    const entry: Entry = {
-      key,
-      mirror,
-      holders: 1,
-      last: { state: "opening" },
-      listeners: new Set(),
-      stream: new DataStream({
-        client,
-        socketPath,
-        sessionId,
-        blockId,
-        ensureAttached: () => sessions.attach(sessionId),
-        logger: this.log,
-        helloTimeoutMs: this.options.helloTimeoutMs,
-        backoff: this.options.backoff,
-        handlers: {
-          onStartOver: () => mirror.startOver(),
-          onSnapshotSize: (message) => mirror.open(message),
-          onResize: (message) => mirror.resize(message),
-          onTheme: (message) => mirror.setTheme(message),
-          onChildExited: (code) => mirror.childExited(code),
-          onBytes: (data) => mirror.bytes(data),
-          onStatus: () => this.refresh(entry),
-        },
-      }),
-    };
+    const entry: Entry = { key, mirror, stream, holders: 1, last: { state: "opening" }, listeners: new Set() };
     mirror.onState(() => this.refresh(entry));
     this.entries.set(key, entry);
     entry.stream.start();
@@ -132,7 +137,7 @@ export class StreamsManager {
   }
 
   private refresh(entry: Entry): void {
-    const next = describe(entry.stream.status(), entry.mirror.getState() === "live");
+    const next = describe(entry.stream.status(), entry.mirror);
     if (same(next, entry.last)) return;
     entry.last = next;
     for (const listener of [...entry.listeners]) {

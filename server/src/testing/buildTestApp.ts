@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { buildApp, type AppOptions } from "../app.js";
 import { StreamsManager } from "../domain/mirror/index.js";
 import { RexClient, SessionModel } from "../domain/rex/index.js";
+import { testGhostty } from "./ghostty.js";
 
 export const TEST_VERSION = "0.0.0-test";
 export const TEST_SECRET = "test-secret-test-secret-test-secret-0123";
@@ -11,7 +12,7 @@ export const TEST_ORIGIN = `http://${TEST_HOST}`;
 
 export function idleRexParts(rex: RexClient, socketPath: string): { sessions: SessionModel; streams: StreamsManager } {
   const sessions = new SessionModel(rex);
-  return { sessions, streams: new StreamsManager({ client: rex, sessions, socketPath }) };
+  return { sessions, streams: new StreamsManager({ client: rex, ghostty: testGhostty(), sessions, socketPath }) };
 }
 
 export async function buildTestApp(options: Partial<AppOptions> = {}): Promise<FastifyInstance> {

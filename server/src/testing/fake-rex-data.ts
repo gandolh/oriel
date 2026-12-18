@@ -1,16 +1,17 @@
 import { randomBytes } from "node:crypto";
 import type { WebSocket } from "ws";
+import { snapshotOf } from "./ghostty.js";
 import { decodeClientHandshake, encodeReject, encodeRex1, encodeWelcome } from "./rex-wire.js";
 
 const CHUNK_BYTES = 65_536;
-const SNAPSHOT_MARKER = Buffer.from("GHOSTSNP\x01 a snapshot the client never parses");
 
 export class FakeStream {
   readonly blockId: string;
   log: Buffer[] = [];
   sent = 0;
   nonce = 0n;
-  snapshot: Buffer = SNAPSHOT_MARKER;
+  /** What the stream starts with; null sends a GHOSTSNP snapshot of an empty terminal of the stream's size. */
+  snapshot: Buffer | null = null;
   size = { cols: 80, rows: 24 };
   theme: Record<string, unknown> | null = null;
   afterSnapshot: Buffer[] = [];
@@ -88,7 +89,7 @@ export class FakeStream {
     socket.send(encodeWelcome({ token: this.token, resumeWindowMs: 60_000, nonce: this.nonce }));
     if (hello) {
       this.log.push(
-        this.snapshot,
+        this.snapshot ?? snapshotOf("", this.size.cols, this.size.rows),
         encodeRex1(this.nonce, { type: "resize", ...this.size, cell_width_px: 0, cell_height_px: 0, owner: null }),
       );
       if (this.theme) this.log.push(encodeRex1(this.nonce, { type: "theme", ...this.theme }));
