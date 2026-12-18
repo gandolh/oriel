@@ -62,3 +62,34 @@ All settled. None is open.
 ## Owner steps
 
 - `npm run service:update`, then watch the avatars of a few Claude Code sessions.
+
+## Outcome (2026-12-18)
+
+Built as decided, with the deviations below, in a Linux cloud container against a Rex 1.0.1 started there for the
+purpose, not the owner's. `brief-board` isn't installed in that container, so `brief-board guide` wasn't run and the
+ticket wasn't moved. The page is [avatars.md](../../wiki/avatars.md); it carries the table above.
+
+- **Deviations.** Flyers cruise 10 to 22 px up and the art is 44 px tall, so a flyer (or a rider on a walker's head)
+  pokes over the terminal's bottom edge by up to 18 px; the layer draws it over the terminal. The art has no
+  front-facing frame, so a blocked avatar stands in its idle frame facing right. Marks sit beside the head, inside the
+  strip. Done avatars wander with their check rather than stand. The strip also shows under the placeholder when no
+  session is open. A click on the open session's own avatar does nothing: opening it again remounted the terminal and
+  lost the keys typed next, which the browser check found.
+- **The browser check** (`corpus/verify/23-avatars/browser-check.mjs`) passed 14 of 14 twice in Chromium, on the built
+  server started directly with a scratch secret file (no Docker daemon in the container). It made only `oriel-test-`
+  sessions and killed each; Rex's list was the same afterwards. The terminal grew from 34 to 37 rows when the switch hid
+  the strip. A separate dark, reduced-motion run put four avatars on even spots, still over 1.5 s. Screenshots stayed in
+  a scratch folder outside the repo and were deleted.
+- **The frame budget.** Twelve avatars over 5 s (300 frames): median 0.3 ms, 95th percentile 0.5 ms, slowest 0.8 ms
+  (1.7 ms in an earlier run), under 1 ms.
+- **Size**, gzipped: main entry 161,871 bytes and total 281,343, up 7,839 and 7,838 on the agent bridge's build.
+- **Beyond the brief's files.** `.claude/rules/web.md` asks for a policy line for a new control, so
+  `web/src/agent/policy.ts`'s comment names the avatars' switch, the agent tests and their page harness list it, and
+  a new test checks the bridge refuses it; `corpus/wiki/ui-sdk-trial.md` has the switch in its policy table and what
+  ui-sdk made easier or harder here. `message-box.md` and `session-status.md` had lines this brief made stale (the 8 px
+  slot, "the page shows nothing new yet"), and `message-box.md` still called its wrappers Base UI's (left by brief
+  24); all three were fixed.
+- **Acceptance.** Unit tests with a fake clock cover each state's behaviour and mark, unseen cleared by opening, the
+  stable hash, 4 px between a click and a drag, meeting cooldowns, the order past 12, and reduced motion.
+  `npm run check`: typecheck, lint, format and conventions pass; 72 files, 611 tests (64 and 571 before), all passing
+  but the 13 that need `::1`, which the container lacks, as before. The owner's step is `npm run service:update`.

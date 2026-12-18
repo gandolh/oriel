@@ -1,19 +1,19 @@
 ---
 summary: The message box under the terminal, built by brief 22 on 2026-12-17. Text is written in a box the width of the terminal's pane and sent to the open session's focused block in one go, as one paste and then an Enter key, through the terminal's viewer socket and its claim. Enter sends, Shift+Enter adds a line, an Enter ending a composition never sends; text over 32 KiB of UTF-8, or whose message would pass 64 KiB once escaped, is refused with a message. Disabled while the block shows the alternate screen and no program reports a status. Up and Down walk the texts sent per session (100, in memory only); Escape gives focus back to the terminal; an off switch beside the theme switch is the one thing stored. How it reaches the terminal, the resizes it causes, the seams for the avatars and ui-sdk, and the tests.
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 # The message box
 
-Code: `web/src/features/compose/` (the box, its keys, its history, its limits, the off switch), the Base UI wrappers
+Code: `web/src/features/compose/` (the box, its keys, its history, its limits, the off switch), the ui-sdk wrappers
 `web/src/components/ui/TextArea.tsx` and `Switch.tsx`, and the layout in `web/src/App.tsx`. The terminal it writes to
 is in [terminal.md](terminal.md); the socket underneath in [viewers.md](viewers.md).
 
 ## Where it sits
 
 Under the terminal, the full width of the terminal's pane, in `main`'s column: the terminal (`flex-1`), the slot for the
-avatars' strip, then the box. The slot is an 8 px gap today; the avatars make it their 48 px strip, whose floor is the
-box's top edge, or the page's bottom when the box is hidden. The box shows only while a session is open, and it is keyed
+avatars' strip, then the box. With the avatars off the slot is an 8 px gap; with them on it is their 48 px strip
+([avatars.md](avatars.md)), whose floor is the box's top edge, or the page's bottom when the box is hidden. The box shows only while a session is open, and it is keyed
 by session and block, so a half-written text never lands in another session (it is dropped on a switch; the history
 stays).
 
@@ -82,9 +82,11 @@ a browser that refuses storage still switches for the visit.
 
 ## Seams for the briefs after it
 
-- **The avatars:** the slot in `App.tsx` between the terminal's wrapper and the box, and the box's top edge as their floor.
-- **ui-sdk:** the box uses Base UI only through `TextArea` and `Switch` in `web/src/components/ui/`; the trial swaps those
-  two, and marks the box `data-agent-hidden` in `MessageBox.tsx`.
+- **The avatars** (built on 2026-12-18, [avatars.md](avatars.md)): the slot in `App.tsx` between the terminal's wrapper
+  and the box, and the box's top edge as their floor.
+- **ui-sdk** (done on 2026-12-18, [ui-sdk-trial.md](ui-sdk-trial.md)): the box uses its parts only through `TextArea` and
+  `Switch` in `web/src/components/ui/`, Base UI's until the trial swapped them, and is `data-agent-hidden` in
+  `MessageBox.tsx`.
 - **Status:** `statusReported` on `MessageBox`, fed from the session's feed once it reaches the page.
 - **The link:** `TerminalView`'s `onLink` hands out `{ submit, focus, alternate, onAlternateChange }` and null when the
   terminal goes; `App.tsx` passes it to the box as its `target`. Compose never imports the terminal.

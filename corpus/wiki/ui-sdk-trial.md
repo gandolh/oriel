@@ -1,5 +1,5 @@
 ---
-summary: The ui-sdk trial in Oriel, built by brief 24 on 2026-12-18. The page's five wrappers moved from Base UI 1.9.0 to ui-sdk 0.1.0-beta.25 (@ui-sdk/react and @ui-sdk/core, pinned exactly) with the same names, props, classes and look, and the page gained ui-sdk's agent bridge behind a default-deny policy (an agent may open a session and make one; the theme and the message box's off switch are refused; the message box is hidden). The JS it cost (gzipped, main entry and total, before, after the swap and after the bridge), what the checks no longer see, what was easier, what was harder, the policy as built, and the verdict, under the same headings Lectern and Orangery use.
+summary: The ui-sdk trial in Oriel, built by brief 24 on 2026-12-18. The page's five wrappers moved from Base UI 1.9.0 to ui-sdk 0.1.0-beta.25 (@ui-sdk/react and @ui-sdk/core, pinned exactly) with the same names, props, classes and look, and the page gained ui-sdk's agent bridge behind a default-deny policy (an agent may open a session and make one; the theme and the message box's and the avatars' off switches are refused; the message box is hidden). The JS it cost (gzipped, main entry and total, before, after the swap and after the bridge), what the checks no longer see, what was easier, what was harder, the policy as built, and the verdict, under the same headings Lectern and Orangery use; then what each later brief that touched the page found (23, the avatars).
 updated: 2026-12-18
 ---
 
@@ -99,6 +99,7 @@ and the page has none. Without WebMCP in the browser, nothing is registered.
 | "Make a session" | `button`, `press` | allowed | makes a session with that label, touching no other |
 | "Theme" | `radio`, `setValue` | refused | |
 | "Message box", the off switch | `switch`, `setChecked` | refused | |
+| "Avatars", the off switch | `switch`, `setChecked` | refused | |
 | The message box and its Send button | | hidden (`data-agent-hidden`) | not listed; a step that names it is told it isn't available to agents |
 
 Nothing that closes, renames or removes exists yet; when the page shell and the management brief add those, they
@@ -110,3 +111,11 @@ through the tools a fake `document.modelContext` kept.
 
 Keep: the swap was invisible on the page and cost about 17 KB, and the bridge gave an agent a safe, tested way in for
 about 22 KB more. The risk is the beta's pace, which the exact pins hold until the owner decides after all three apps.
+
+## Later briefs
+
+**23, the avatars (2026-12-18).** The only part it used is `Switch`, through its wrapper, for the Avatars switch in the
+header. Easier: the switch reached the bridge's snapshot with no code, and the default-deny policy refused it with no new
+line; the agent test only had to name it and check it stays on. The avatars are plain elements in an `aria-hidden`
+layer, not ui-sdk parts, so an agent doesn't see them, and the session list opens the same sessions. Harder: nothing
+new; the two tests that list every control the bridge sees both needed the new name ([avatars.md](avatars.md)).

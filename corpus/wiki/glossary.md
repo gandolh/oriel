@@ -1,6 +1,6 @@
 ---
-summary: Oriel's vocabulary, settled 2026-12-06 from Rex's own protocol document. Session, window (a tab in the UI), block (a pane in the UI), layout and split, client, owner, the control and data connections, the stream and its snapshot, rex1 messages, redraw, viewer, the status words working / waiting / done, and the message box, each with the words they replace. UI text uses Rex.app's words; code uses the API's.
-updated: 2026-12-17
+summary: Oriel's vocabulary, settled 2026-12-06 from Rex's own protocol document. Session, window (a tab in the UI), block (a pane in the UI), layout and split, client, owner, the control and data connections, the stream and its snapshot, rex1 messages, redraw, viewer, the status words working / waiting / done, the message box, the avatars and the ground strip they walk on, each with the words they replace. UI text uses Rex.app's words; code uses the API's.
+updated: 2026-12-18
 ---
 
 # Glossary
@@ -75,3 +75,13 @@ _Avoid_: idle, blocked, alert (for the status itself)
 The box under the terminal where a command or a message is written and then sent to the open session's focused
 block in one go, as a paste and an Enter ([message-box.md](message-box.md)).
 _Avoid_: prompt box, input bar, composer (in the page's text; the code's folder is `compose`)
+
+**Avatar**:
+A small pixel character on the page for one Rex session, its look fixed by the session's id and its pose and mark by the
+session's status; a click opens the session ([avatars.md](avatars.md)).
+_Avoid_: pet, sprite (the art it is drawn from), mascot
+
+**Ground strip**:
+The 48 px row between the terminal and the message box that the avatars walk on; its floor is the box's top edge, or the
+page's bottom when the box is hidden.
+_Avoid_: floor (only its bottom edge), dock, tray

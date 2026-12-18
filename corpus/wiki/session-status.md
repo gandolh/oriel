@@ -7,8 +7,8 @@ updated: 2026-12-18
 
 Programs in Rex's terminals report what they are doing with OSC 7501 (Claude Code does), and Rex keeps those
 reports per block ([rex-api.md](rex-api.md#program-status-and-titles-brief-20-2026-12-18)). Oriel's server keeps
-them for every session and pushes each session's status to the page. The page shows nothing new yet: the avatars
-([briefs/todo/23](../briefs/todo/23-avatars-on-the-message-box.md)) and a planned status brief use it.
+them for every session and pushes each session's status to the page. The avatars show it ([avatars.md](avatars.md),
+[briefs/done/23](../briefs/done/23-avatars-on-the-message-box.md)), and a planned status brief will too.
 
 ## The model (`server/src/domain/status/`)
 

@@ -10,7 +10,7 @@
 
 Rex knows what the program in each terminal is doing: programs report working, blocked, done and so on with OSC 7501, and Claude Code does. Oriel's server already receives those reports from Rex, but reads none of them, and the page learns about sessions by asking every 5 seconds. This brief keeps each session's status and its terminal's title on the server and pushes them to the page as they change.
 
-Two later briefs use it: the avatars ([23](../todo/23-avatars-on-the-message-box.md)) and the planned brief that shows status in the sidebar, the tab's title and its icon. This brief shows nothing new on the page.
+Two later briefs use it: the avatars ([23](../done/23-avatars-on-the-message-box.md)) and the planned brief that shows status in the sidebar, the tab's title and its icon. This brief shows nothing new on the page.
 
 ## What is known (checked 2026-12-12)
 
