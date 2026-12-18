@@ -129,10 +129,12 @@ describe("making a session", () => {
 
 describe("opening a session", () => {
   it("attaches and answers the active window's focused block", async () => {
+    const attaches = () => fake.requests.filter((r) => r.method === "session.attach").length;
+    await waitFor(() => attaches() === 2, "every session attached in the background");
     const res = await post("/api/sessions/s1/attach");
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ id: "s1", label: "work", blockId: "b2" });
-    expect(fake.requests.filter((r) => r.method === "session.attach")).toHaveLength(1);
+    expect(attaches()).toBe(3);
   });
 
   it("answers 404 for a session Rex doesn't have and 503 while Rex is down", async () => {

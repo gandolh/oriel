@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { buildApp, type AppOptions } from "../app.js";
 import { StreamsManager } from "../domain/mirror/index.js";
 import { RexClient, SessionModel } from "../domain/rex/index.js";
+import { StatusModel } from "../domain/status/index.js";
 import { testGhostty } from "./ghostty.js";
 
 export const TEST_VERSION = "0.0.0-test";
@@ -10,9 +11,27 @@ export const TEST_PORT = 7690;
 export const TEST_HOST = `oriel.localhost:${TEST_PORT}`;
 export const TEST_ORIGIN = `http://${TEST_HOST}`;
 
-export function idleRexParts(rex: RexClient, socketPath: string): { sessions: SessionModel; streams: StreamsManager } {
+export function idleRexParts(
+  rex: RexClient,
+  socketPath: string,
+): { sessions: SessionModel; streams: StreamsManager; status: StatusModel } {
   const sessions = new SessionModel(rex);
-  return { sessions, streams: new StreamsManager({ client: rex, ghostty: testGhostty(), sessions, socketPath }) };
+  return {
+    sessions,
+    streams: new StreamsManager({ client: rex, ghostty: testGhostty(), sessions, socketPath }),
+    status: new StatusModel(rex, sessions),
+  };
+}
+
+/** A status model that knows no sessions, for tests that build the app around a stand-in session model. */
+export function noStatus(): AppOptions["status"] {
+  return {
+    list: () => [],
+    seen: () => undefined,
+    onListChanged: () => () => undefined,
+    onSessionChanged: () => () => undefined,
+    close: () => undefined,
+  };
 }
 
 export async function buildTestApp(options: Partial<AppOptions> = {}): Promise<FastifyInstance> {

@@ -54,6 +54,7 @@ beforeEach(async () => {
   model = new SessionModel(client, undefined, { backoff: () => retryMs });
   client.start();
   await waitFor(() => model.sessions().length === 2, "the session list");
+  await waitFor(() => model.isAttached("s1") && model.isAttached("s2"), "every session attached");
 });
 
 afterEach(async () => {
@@ -62,11 +63,45 @@ afterEach(async () => {
 });
 
 describe("the session list", () => {
-  it("bootstraps with all events and attaches none", () => {
+  it("bootstraps with all events, then attaches every session it lists, read only", () => {
     expect(fake.requests[0]).toEqual({
       method: "session.bootstrap",
       payload: { event_scope: "all", attach_session_ids: [] },
     });
+    const calls = fake.requests.slice(1).map((r) => [r.method, r.payload]);
+    expect(calls).toEqual([
+      ["session.attach", { session_id: "s1" }],
+      ["session.attach", { session_id: "s2" }],
+    ]);
+    expect(model.view("s2")?.windows?.[0]?.window_id).toBe("w1");
+  });
+
+  it("attaches a session as soon as it is created, and none it already holds", async () => {
+    fake.latest().push({ type: "session_created", payload: { session: summary("s3", "three") } });
+    await waitFor(() => model.isAttached("s3"), "s3 attached");
+    fake.latest().pushSessionEvent("s3", { type: "session_label_changed", payload: { label: "tres" } });
+    await waitFor(() => model.sessions().at(2)?.label === "tres", "label");
+    const attaches = fake.requests.filter((r) => r.method === "session.attach").map((r) => r.payload);
+    expect(attaches).toEqual([{ session_id: "s1" }, { session_id: "s2" }, { session_id: "s3" }]);
+  });
+
+  it("tries attaching again after a failure, and gives up on a session that is gone", async () => {
+    let failures = 1;
+    fake.on("session.attach", (payload) => {
+      const id = (payload as { session_id: string }).session_id;
+      if (id === "s4") return new FakeError("session_not_found", "no such session", 404);
+      if (failures-- > 0) return new FakeError("timeout", "the attach timed out", 504);
+      return { client_id: "c", view: view(id, revision) };
+    });
+    const before = fake.requests.length;
+    fake.latest().push({ type: "session_created", payload: { session: summary("s3", "three") } });
+    fake.latest().push({ type: "session_created", payload: { session: summary("s4", "four") } });
+    await waitFor(() => model.isAttached("s3"), "s3 attached on the second try");
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    const attaches = fake.requests.slice(before).map((r) => (r.payload as { session_id: string }).session_id);
+    expect(attaches.filter((id) => id === "s3")).toHaveLength(2);
+    expect(attaches.filter((id) => id === "s4")).toHaveLength(1);
+    expect(model.isAttached("s4")).toBe(false);
   });
 
   it("follows created, label changed, and destroyed", async () => {
@@ -95,7 +130,6 @@ describe("views", () => {
     const attached = await model.attach("s1");
     expect(attached.revision).toBe(1);
     expect(model.view("s1")?.windows?.[0]?.window_id).toBe("w1");
-    expect(model.view("s2")).toBeUndefined();
   });
 
   it("reads again for a higher revision and coalesces a burst into few reads", async () => {
@@ -135,18 +169,18 @@ describe("after a reset", () => {
     fake.drop();
     await waitFor(() => model.view("s1")?.revision === 7, "the new view");
     const last = fake.requests.filter((r) => r.method === "session.bootstrap").at(-1);
-    expect(last?.payload).toEqual({ event_scope: "all", attach_session_ids: ["s1"] });
+    expect(last?.payload).toEqual({ event_scope: "all", attach_session_ids: ["s1", "s2"] });
   });
 
-  it("reads the list and each attached view without attaching again when the client resumes", async () => {
-    await model.attach("s1");
+  it("reads the list and each attached view when the client resumes, attaching only a session that is new", async () => {
     revision = 9;
     sessions = [summary("s1", "one"), summary("s4", "four")];
     const attachesBefore = fake.requests.filter((r) => r.method === "session.attach").length;
     fake.drop();
-    await waitFor(() => model.view("s1")?.revision === 9, "the new view");
+    await waitFor(() => model.view("s1")?.revision === 9 && model.isAttached("s4"), "the new view and s4");
     expect(model.sessions().map((s) => s.session_id)).toEqual(["s1", "s4"]);
-    expect(fake.requests.filter((r) => r.method === "session.attach")).toHaveLength(attachesBefore);
+    const attaches = fake.requests.filter((r) => r.method === "session.attach").slice(attachesBefore);
+    expect(attaches.map((r) => r.payload)).toEqual([{ session_id: "s4" }]);
     expect(fake.requests.filter((r) => r.method === "session.bootstrap")).toHaveLength(1);
   });
 
@@ -245,9 +279,11 @@ describe("reads that fail between resets", () => {
     await model.attach("s1");
     retryMs = 300;
     fake.on("session.view", (payload) => {
+      const id = (payload as { session_id: string }).session_id;
+      if (id !== "s1") return view(id, revision);
       viewReads += 1;
       if (viewReads === 1) return new FakeError("timeout", "the view timed out", 504);
-      return view((payload as { session_id: string }).session_id, revision);
+      return view(id, revision);
     });
     fake.latest().pushSessionEvent("s1", { type: "session_view_changed", payload: { revision: 6 } });
     await waitFor(() => viewReads === 1, "the failed refresh");

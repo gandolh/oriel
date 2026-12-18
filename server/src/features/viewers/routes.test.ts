@@ -6,7 +6,7 @@ import { StreamsManager } from "../../domain/mirror/index.js";
 import { RexClient } from "../../domain/rex/index.js";
 import { listenOnHosts } from "../../listen.js";
 import { OWNER_COOKIE, OWNER_KEY } from "../../testing/access.js";
-import { TEST_HOST, TEST_ORIGIN, TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
+import { noStatus, TEST_HOST, TEST_ORIGIN, TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
 import { FakeRex } from "../../testing/fake-rex.js";
 import type { FakeStream } from "../../testing/fake-rex-data.js";
 import { scriptFormat, type FormatHandle } from "../../testing/fake-rex-format.js";
@@ -56,6 +56,7 @@ beforeEach(async () => {
     rex,
     sessions: { sessions: () => [], attach: async () => ({}) as never },
     streams,
+    status: noStatus(),
     viewerLimits: { perBlock: 2 },
   });
   appClosed = false;

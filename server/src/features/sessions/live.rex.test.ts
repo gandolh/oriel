@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../app.js";
 import { StreamsManager } from "../../domain/mirror/index.js";
 import { RexClient, RexError, SessionModel } from "../../domain/rex/index.js";
+import { StatusModel } from "../../domain/status/index.js";
 import { ownerHeaders } from "../../testing/access.js";
 import { TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
 import { waitFor } from "../../testing/waitFor.js";
@@ -41,6 +42,7 @@ describe("the sessions routes against the real Rex", () => {
       rex: client,
       sessions: model,
       streams: new StreamsManager({ client, ghostty: testGhostty(), sessions: model, socketPath }),
+      status: new StatusModel(client, model),
     });
   });
 

@@ -16,19 +16,12 @@ export function App() {
 function Shell() {
   const health = useHealth();
   const sessions = useSessions();
-  const { state: opened, open } = useOpenSession();
+  const { state: opened, open } = useOpenSession(sessions);
   const [active, setActive] = useState(false);
   const [link, setLink] = useState<MessageTarget | null>(null);
   const [boxShown, setBoxShown] = useMessageBoxShown();
   useLeaveGuard(active);
-  const { refresh } = sessions;
-  const onCreated = useCallback(
-    (session: { id: string }) => {
-      refresh();
-      open(session.id);
-    },
-    [refresh, open],
-  );
+  const onCreated = useCallback((session: { id: string }) => open(session.id), [open]);
   const openId = opened.status === "open" ? opened.block.sessionId : opened.status === "none" ? null : opened.sessionId;
 
   return (
@@ -47,7 +40,7 @@ function Shell() {
       </header>
       <div className="flex min-h-0 flex-1 flex-col wide:flex-row">
         <aside className="flex shrink-0 flex-col gap-6 overflow-y-auto border-b border-line p-4 wide:w-64 wide:border-r wide:border-b-0">
-          <SessionList state={sessions.state} openId={openId} onOpen={open} />
+          <SessionList state={sessions} openId={openId} onOpen={open} />
           <NewSession onCreated={onCreated} />
           <div className="mt-auto text-small text-ink-muted">
             <HealthStatus state={health} />

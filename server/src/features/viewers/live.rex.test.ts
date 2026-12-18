@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../app.js";
 import { StreamsManager } from "../../domain/mirror/index.js";
 import { readFormat, RexClient, RexError, SessionModel } from "../../domain/rex/index.js";
+import { StatusModel } from "../../domain/status/index.js";
 import { sameScreen } from "../../lib/screen-text.js";
 import { listenOnHosts } from "../../listen.js";
 import { TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
@@ -72,6 +73,7 @@ describe("viewing a block of the real Rex through the route", () => {
       rex: client,
       sessions,
       streams,
+      status: new StatusModel(client, sessions),
     });
     port = await listenOnHosts(app, ["127.0.0.1"], 0, testBinders(app));
   });
