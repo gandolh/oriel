@@ -15,6 +15,8 @@ function Entries({ sessions, openId, onOpen }: { sessions: SessionListItem[] } &
         <li key={session.id}>
           <Button
             look="quiet"
+            aria-label={`Open ${session.label}`}
+            data-session-entry
             aria-current={session.id === openId}
             onClick={() => onOpen(session.id)}
             className="w-full"

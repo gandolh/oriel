@@ -15,14 +15,14 @@ describe("SessionList", () => {
 
   it("lists the sessions by label and marks the open one", () => {
     render(<SessionList state={{ status: "ok", sessions }} openId="s2" onOpen={() => undefined} />);
-    expect(screen.getByRole("button", { name: "work" }).getAttribute("aria-current")).toBe("false");
-    expect(screen.getByRole("button", { name: "play" }).getAttribute("aria-current")).toBe("true");
+    expect(screen.getByRole("button", { name: "Open work" }).getAttribute("aria-current")).toBe("false");
+    expect(screen.getByRole("button", { name: "Open play" }).getAttribute("aria-current")).toBe("true");
   });
 
   it("opens the session that is clicked", async () => {
     const onOpen = vi.fn();
     render(<SessionList state={{ status: "ok", sessions }} openId={null} onOpen={onOpen} />);
-    await userEvent.click(screen.getByRole("button", { name: "work" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open work" }));
     expect(onOpen).toHaveBeenCalledWith("s1");
   });
 

@@ -140,8 +140,9 @@ export function MessageBox({ sessionId, target, statusReported = false }: Messag
     }
   };
 
+  // An agent neither reads nor fills the box: it types into a terminal, and can hold a password typed for sudo.
   return (
-    <div className="flex shrink-0 items-start gap-2">
+    <div data-agent-hidden className="flex shrink-0 items-start gap-2">
       <TextArea
         ref={fieldRef}
         label="Message to the terminal"
