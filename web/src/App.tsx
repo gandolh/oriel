@@ -1,5 +1,7 @@
+import type { SessionStatus } from "@oriel/shared";
 import { Suspense, useCallback, useState } from "react";
 import { SignIn, useAccess } from "./features/access";
+import { AvatarGround, AvatarLayer, AvatarsSwitch, useAvatarsShown } from "./features/avatars";
 import { MessageBox, MessageBoxSwitch, useMessageBoxShown, type MessageTarget } from "./features/compose";
 import { HealthStatus, useHealth } from "./features/health";
 import { NewSession, SessionList, useOpenSession, useSessions } from "./features/sessions";
@@ -20,9 +22,20 @@ function Shell() {
   const [active, setActive] = useState(false);
   const [link, setLink] = useState<MessageTarget | null>(null);
   const [boxShown, setBoxShown] = useMessageBoxShown();
+  const [avatarsShown, setAvatarsShown] = useAvatarsShown();
+  const [ground, setGround] = useState<HTMLDivElement | null>(null);
   useLeaveGuard(active);
   const onCreated = useCallback((session: { id: string }) => open(session.id), [open]);
   const openId = opened.status === "open" ? opened.block.sessionId : opened.status === "none" ? null : opened.sessionId;
+  const box = opened.status === "open" && boxShown ? opened.block : null;
+  // The open session's own avatar opens nothing: opening again would drop and redraw its terminal, and its finishes
+  // are already said seen while the page is in front.
+  const openFromAvatar = useCallback(
+    (sessionId: string) => {
+      if (opened.status !== "open" || opened.block.sessionId !== sessionId) open(sessionId);
+    },
+    [opened, open],
+  );
 
   return (
     <div className="flex h-dvh flex-col">
@@ -35,6 +48,7 @@ function Shell() {
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <MessageBoxSwitch shown={boxShown} onShownChange={setBoxShown} />
+          <AvatarsSwitch shown={avatarsShown} onShownChange={setAvatarsShown} />
           <ThemeSwitch />
         </div>
       </header>
@@ -48,37 +62,41 @@ function Shell() {
         </aside>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col p-3">
           {opened.status === "open" ? (
-            <>
-              <div className="flex min-h-0 flex-1 flex-col">
-                <Suspense fallback={<Placeholder opened={{ status: "opening", sessionId: opened.block.sessionId }} />}>
-                  <TerminalView
-                    key={`${opened.block.sessionId}/${opened.block.blockId}`}
-                    sessionId={opened.block.sessionId}
-                    blockId={opened.block.blockId}
-                    label={opened.block.label}
-                    onActiveChange={setActive}
-                    onLink={setLink}
-                  />
-                </Suspense>
-              </div>
-              {/* The avatars' strip, a gap until they come: its floor is the box's top edge, or the page's bottom. */}
-              <div className="h-2 shrink-0" />
-              {boxShown && (
-                <MessageBox
+            <div className="flex min-h-0 flex-1 flex-col">
+              <Suspense fallback={<Placeholder opened={{ status: "opening", sessionId: opened.block.sessionId }} />}>
+                <TerminalView
                   key={`${opened.block.sessionId}/${opened.block.blockId}`}
                   sessionId={opened.block.sessionId}
-                  target={link}
+                  blockId={opened.block.blockId}
+                  label={opened.block.label}
+                  onActiveChange={setActive}
+                  onLink={setLink}
                 />
-              )}
-            </>
+              </Suspense>
+            </div>
           ) : (
             <Placeholder opened={opened} />
           )}
+          {avatarsShown ? (
+            <AvatarGround ref={setGround} last={box === null} />
+          ) : (
+            box && <div className="h-2 shrink-0" />
+          )}
+          {box && <MessageBox key={`${box.sessionId}/${box.blockId}`} sessionId={box.sessionId} target={link} />}
         </main>
       </div>
+      {avatarsShown && (
+        <AvatarLayer
+          sessions={sessions.status === "ok" ? sessions.sessions : NO_SESSIONS}
+          ground={ground}
+          onOpen={openFromAvatar}
+        />
+      )}
     </div>
   );
 }
+
+const NO_SESSIONS: readonly SessionStatus[] = [];
 
 function Placeholder({ opened }: { opened: ReturnType<typeof useOpenSession>["state"] }) {
   return (

@@ -22,6 +22,7 @@ describe("the agent bridge", () => {
     expect(listed.map((control) => control.label)).toEqual([
       "Theme",
       "Message box",
+      "Avatars",
       "Open work",
       "Open play",
       "New session",
@@ -73,5 +74,13 @@ describe("the agent bridge", () => {
     expect(screen.getByRole("switch", { name: "Message box" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("textbox", { name: /Message/ })).toBeDefined();
     expect(requests).toEqual([]);
+  });
+
+  it("refuses the avatars' switch and leaves them on", async () => {
+    render(<AgentPage />);
+    const result = await createPageAgent().act({ steps: [{ ref: "Avatars", action: "setChecked", args: [false] }] });
+    expect(result.error?.message).toMatch(/refused setChecked/);
+    expect(screen.getByRole("switch", { name: "Avatars" }).getAttribute("aria-checked")).toBe("true");
+    expect(localStorage.getItem("oriel.avatars")).toBeNull();
   });
 });

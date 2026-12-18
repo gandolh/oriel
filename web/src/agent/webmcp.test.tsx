@@ -61,6 +61,7 @@ describe("the tools offered through WebMCP", () => {
     expect(listed.map((control) => control.label)).toEqual([
       "Theme",
       "Message box",
+      "Avatars",
       "Open work",
       "Open play",
       "New session",

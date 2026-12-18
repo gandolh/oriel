@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { vi } from "vitest";
+import { AvatarsSwitch, useAvatarsShown } from "../features/avatars";
 import { MessageBox, MessageBoxSwitch, type MessageTarget } from "../features/compose";
 import { NewSession, SessionList, useOpenSession } from "../features/sessions";
 import { ThemeSwitch } from "../features/theme";
@@ -20,12 +21,14 @@ const terminal: MessageTarget = {
 export function AgentPage() {
   const { state, open } = useOpenSession(SESSIONS);
   const [shown, setShown] = useState(true);
+  const [avatars, setAvatars] = useAvatarsShown();
   const [made, setMade] = useState<string | null>(null);
   const openId = state.status === "open" ? state.block.sessionId : null;
   return (
     <>
       <ThemeSwitch />
       <MessageBoxSwitch shown={shown} onShownChange={setShown} />
+      <AvatarsSwitch shown={avatars} onShownChange={setAvatars} />
       <SessionList state={SESSIONS} openId={openId} onOpen={open} />
       <NewSession onCreated={(session) => setMade(session.id)} />
       {made !== null && <p>Made {made}</p>}

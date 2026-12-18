@@ -21,8 +21,9 @@ function isSessionEntry(label: string): boolean {
 /**
  * What an agent may do on the page. Every step is refused unless a line here lists its component, action and label,
  * so a control a later brief adds stays refused until that brief lists it. An agent may open sessions and make one;
- * it never closes, renames or removes anything, never changes a setting, and never types into a terminal (the
- * message box is `data-agent-hidden`).
+ * it never closes, renames or removes anything, never changes a setting (the theme, the message box's switch, the
+ * avatars' switch), and never types into a terminal (the message box is `data-agent-hidden`). The avatars aren't
+ * ui-sdk controls, so an agent doesn't see them; the session list opens the same sessions.
  */
 const AGENT_POLICY: readonly Allowed[] = [
   {
