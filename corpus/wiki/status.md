@@ -1,5 +1,5 @@
 ---
-summary: Where Oriel stands, as of 2026-12-18. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; the owner took brief 18's verdict on 2026-12-17, and the mirror moved to libghostty (25, done 2026-12-18); two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; the images todo follows.
+summary: Where Oriel stands, as of 2026-12-18. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; the owner took brief 18's verdict on 2026-12-17, and the mirror moved to libghostty (25, done 2026-12-18), and session status reached the page over an events socket (20, done 2026-12-18); two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; the images todo follows.
 updated: 2026-12-18
 ---
 
@@ -8,7 +8,7 @@ updated: 2026-12-18
 Briefs 01-11 are done (09, 10 and 11 built out of turn: `service:rollback`, the open routes marked on the routes,
 and socket activation for the stable service, which waits for the owner's test after a `service:update`), and so is
 12 (house-style 1.7.0), 15 (the mouse and the wheel), 16 and 17 (security updates, Node 26), 18 (the libghostty spike),
-13 (session reads retry), 19 (the Kitty pictures spike), 21 (the avatar art), 22 (the message box) and 25 (the mirror on libghostty). The owner took 18's verdict on 2026-12-17: 25 moved the mirror to libghostty on 2026-12-18, 13 (the session reads' retries) is done on 2026-12-17, and 14 is superseded. 20 and 23 bring the avatars onto the box,
+13 (session reads retry), 19 (the Kitty pictures spike), 20 (session status reaches the page), 21 (the avatar art), 22 (the message box) and 25 (the mirror on libghostty). The owner took 18's verdict on 2026-12-17: 25 moved the mirror to libghostty on 2026-12-18, 13 (the session reads' retries) is done on 2026-12-17, and 14 is superseded. 20 put every session's status on an events socket the page's list reads; 23 brings the avatars onto the box,
 and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the page shell, 26, comes after them and is not written yet. Two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
@@ -66,6 +66,11 @@ and 24 moves the page from Base UI to ui-sdk, a trial with its agent bridge; the
   a re-seed only after a picture, a trap or refused call starting the stream over, and a block over 2,000,000 cells
   reported as too large to show; `@xterm/headless` left the server ([streams-and-mirror.md](streams-and-mirror.md));
   checked in Chromium against the real Rex.
+- 2026-12-18: session status reaches the page (brief 20): the server attaches every session read only, keeps each
+  terminal's OSC 7501 records and title, shows a session's most urgent one with a finish kept as unseen until the page
+  says seen, and pushes the list and each change (at most 4 a second) over `GET /api/events`; the page's session list
+  reads it in place of the 5 s poll ([session-status.md](session-status.md)); checked against the real Rex and in
+  Chromium.
 
 ## Briefs in order
 
@@ -92,7 +97,7 @@ Briefs are written one or two ahead, so each starts from what the one before it 
 | 17 | Node 26.15.0 and npm 11.21.3, in the image and locally | done |
 | 18 | Spike: libghostty-vt for the mirror (decode Rex's snapshot, follow the stream, costs) | done (2026-12-16): replace the xterm mirror with libghostty; the owner agreed on 2026-12-17 |
 | 19 | Spike: Kitty images, and what Rex tells programs | done (2026-12-17): Oriel loses pictures and shifts the rows after them; the images todo follows |
-| 20 | Session status reaches the page: Rex's program status and titles kept on the server, pushed over an events socket | written (todo, 2026-12-12); after 13 |
+| 20 | Session status reaches the page: Rex's program status and titles kept on the server, pushed over an events socket | done (2026-12-18) |
 | 21 | Avatar art: three pixel characters and their marks | done |
 | 22 | A message box under the terminal | done |
 | 23 | Avatars on the message box | written (todo, 2026-12-12); after 20, 21, 22 |
@@ -142,6 +147,7 @@ Other pages name the planned briefs by name, not number, since the numbers keep 
 
 ## Waiting on the owner
 
-`npm run service:update` when convenient, so the stable service runs the libghostty mirror (brief 25), and the test
+`npm run service:update` when convenient, so the stable service runs the libghostty mirror (brief 25) and the events
+socket (brief 20), and the test
 image built with `npm run test:up` checked by the controller. Brief 08's two checks need the owner's machine: which Ctrl keys reach the terminal in a Chrome or
 Edge tab, and whether Firefox opens `oriel.localhost` and runs it ([open-questions.md](open-questions.md)).

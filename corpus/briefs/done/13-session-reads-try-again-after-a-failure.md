@@ -1,6 +1,6 @@
 # Task 13: Session reads try again after a failure
 
-**Depends on:** nothing. Rewritten on 2026-12-17: it was "The mirror has one way to fail", and its mirror half went to [25](../done/25-the-mirror-is-libghostty.md) when the owner chose libghostty for the mirror ([decisions.md](../../wiki/decisions.md)). Runs before 25 and [20](../todo/20-session-status-reaches-the-page.md), which change `sessions.ts` too.
+**Depends on:** nothing. Rewritten on 2026-12-17: it was "The mirror has one way to fail", and its mirror half went to [25](../done/25-the-mirror-is-libghostty.md) when the owner chose libghostty for the mirror ([decisions.md](../../wiki/decisions.md)). Runs before 25 and [20](../done/20-session-status-reaches-the-page.md), which change `sessions.ts` too.
 
 **Builder:** Sonnet: one helper and three call sites, with tests.
 

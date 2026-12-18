@@ -10,7 +10,7 @@
 
 Rex knows what the program in each terminal is doing: programs report working, blocked, done and so on with OSC 7501, and Claude Code does. Oriel's server already receives those reports from Rex, but reads none of them, and the page learns about sessions by asking every 5 seconds. This brief keeps each session's status and its terminal's title on the server and pushes them to the page as they change.
 
-Two later briefs use it: the avatars ([23](23-avatars-on-the-message-box.md)) and the planned brief that shows status in the sidebar, the tab's title and its icon. This brief shows nothing new on the page.
+Two later briefs use it: the avatars ([23](../todo/23-avatars-on-the-message-box.md)) and the planned brief that shows status in the sidebar, the tab's title and its icon. This brief shows nothing new on the page.
 
 ## What is known (checked 2026-12-12)
 
@@ -71,3 +71,33 @@ All settled. None is open.
 ## Owner steps
 
 - `npm run service:update` when convenient.
+
+## Outcome (2026-12-18)
+
+Built as decided, in a Linux cloud container against a Rex 1.0.1 (API revision 31) started there for the purpose, not
+the owner's. `brief-board` isn't installed in that container, so `brief-board guide` wasn't run.
+
+- **Step 1.** Attaching from a second connection changed nothing for the first (size, owner, view, revision); five
+  reads each of `program_status` and `title` left Rex's memory unchanged on an idle terminal holding 400,000 lines, so
+  the server reads both when it learns of a block. Both reads also work on a session the connection hasn't attached,
+  unlike what the context assumed ([rex-api.md](../../wiki/rex-api.md)).
+- **Every session is attached**, read only, by the `SessionModel`: `session.view` needs it, and the view names a
+  session's terminals and its focused block. A failed attach is retried unless the session is gone.
+- **The model** is `server/src/domain/status/`, the socket `server/src/features/events/`, the `seen` route beside the
+  sessions routes, the page's hook `useSessions` over an `EventsConnection` ([session-status.md](../../wiki/session-status.md)).
+- **Beyond the brief.** The socket also sends Rex's state (`{ type: "rex" }`), so the list can still say Rex is down,
+  as the poll's 503 did. `GET /api/sessions` stays for scripts. Files outside the list changed only to wire it:
+  `app.ts`, `server.ts`, `buildTestApp.ts`, `App.tsx`, `web/src/lib/api.ts` (`listSessions` went, `markSeen` and the
+  events URL came), `shared/src/api.ts` (a `RexState` type), and the two viewer route tests, which now pass the
+  required `status` option. The retry delays are copied into `events-connection.ts`, since the terminal feature that
+  holds the viewer's copy was off limits.
+- **Acceptance.** `grep -rn POLL_MS web/src` still finds `useHealth`'s 10 s health poll: it is outside this brief's
+  files and is how the page notices Oriel coming back or the sign-in lapsing, so it stays. Every other line holds.
+  `npm run check`: 62 files, 563 tests (58 and 508 before), all passing but the 13 that need `::1`, which the
+  container lacks, as before. `npm run test:rex` passes (5 files, 13 tests), the new events test included.
+- **Leftovers.** The new live test's first runs built the session model after the client was ready, so it never
+  bootstrapped, never attached the new session, and `session.destroy` answered `conflict`: three `oriel-test-`
+  sessions were left and then ended with `rex kill`. The test now builds the model first and attaches before
+  destroying; `rex-client.md` says to build the model before `start()`.
+- **Checked in Chromium** against the real Rex: the list arrived over the socket with no `GET /api/sessions`, a shell
+  printing working then done in the open session showed `done` unseen, then seen, said by the page.

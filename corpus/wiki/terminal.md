@@ -1,6 +1,6 @@
 ---
-summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (read every 5 s, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. Kitty pictures are dropped and shift the rows after them (brief 19, terminal-features.md). The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks.
-updated: 2026-12-17
+summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (pushed over the events socket since brief 20 on 2026-12-18, read every 5 s before, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. Kitty pictures are dropped and shift the rows after them (brief 19, terminal-features.md). The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks.
+updated: 2026-12-18
 ---
 
 # The terminal
@@ -22,9 +22,11 @@ All three sit behind the access gate. Rex not connected is 503 (`unavailable`), 
 `conflict` from Rex 409 with Rex's message, and anything else Rex refuses is logged and answered 500. Attaching
 is a POST because it changes Rex's state; no GET in Oriel does ([access.md](access.md)).
 
-The page reads the list every 5 seconds while visible. The form keeps one idempotency key until a session is
+The page keeps the list from the events socket ([session-status.md](session-status.md)); until 2026-12-18 it
+read `GET /api/sessions` every 5 seconds, a route kept for scripts. Making a session needs no extra read: Rex's
+`session_created` reaches the socket. The form keeps one idempotency key until a session is
 made (or the label changes), so trying again after a lost answer makes one session, not two. Opening a session
-attaches it and shows that block; a focus change made later by another client doesn't move the page (brief 09
+attaches it, says `seen` and shows that block; a focus change made later by another client doesn't move the page (brief 09
 follows it). A block made by `session.create` has no owner, so its size follows the pane at once.
 
 ## The view
@@ -142,7 +144,7 @@ a composition and a dead key, a release only after a sent press), the input glue
 first key when the sizes differ and not when they match, paste from the paste event, focus), the size rules,
 the close policy, the connection against a fake socket (messages, backoff, stop), the theme mapping, the
 bounded counts (`ESC[2147483647S` finishes at once), the session list, the form's idempotency key, opening, the
-polling, and the three routes against the fake Rex. Brief 15 added `mouse.test.ts`: the buttons, held buttons and
+events socket (brief 20 replaced the polling tests), and the three routes against the fake Rex. Brief 15 added `mouse.test.ts`: the buttons, held buttons and
 modifiers, the cell at the screen's edges, the notches (a wheel, lines, a page, a trackpad adding up, the cap), the
 move limit with fake timers, and the routes (selection with Shift or no program, a click with its cell and claim,
 drags only under 1002, motion only under 1003, the three wheel cases, Ctrl to the browser). `npm run test:rex` runs
