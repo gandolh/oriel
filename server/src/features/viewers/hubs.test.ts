@@ -140,7 +140,7 @@ describe("joining", () => {
     expect(r.acquires).toBe(2);
   });
 
-  it("sends the state, then a snapshot once live, then output, with one serialise for viewers joining together", async () => {
+  it("sends the state, then a snapshot once live, then output, with one snapshot for viewers joining together", async () => {
     const r = rig();
     const a = r.connect();
     const b = r.connect();

@@ -81,3 +81,45 @@ All settled. None is open.
 ## Owner steps
 
 - `npm run service:update` when convenient.
+
+## Outcome (2026-12-18)
+
+Built as decided, in a Linux cloud container against a Rex 1.0.1 (API revision 31) started there for the purpose, not
+the owner's. `brief-board` isn't installed in that container, so `brief-board guide` wasn't run.
+
+- **Commits.** Step 1 is `cec988c`. Steps 2 and 3 landed as one commit, `0947c27`, not one each: the binding, the
+  mirror, what goes and `too_large` were built and tested together, and splitting them after the fact would have
+  meant commits that were never run green on their own.
+- **The mirror** (`server/src/domain/mirror/block-mirror.ts`): one instance per block; staged decode with the bounds
+  set between `ready` and the history pages; the snapshot must end at its last byte; the vt redraw seeds a fresh
+  terminal when it doesn't decode, ends early or is over 32 MiB (the data stream hands over `null` then). A trap or a
+  refused call drops the copy and starts the stream over. `@xterm/headless`, `@xterm/addon-serialize` and the
+  server's `bounded-counts.ts` are gone; the binding gained a small `webassembly.d.ts`, since xterm's typings had been
+  what brought the WebAssembly types in.
+- **One addition the brief didn't name:** a snapshot carries `continuation`, the sequence the program left
+  unfinished, and the hub sends it before the bytes that finish it. Encoding a terminal mid-sequence fails with
+  `INVALID_VALUE` unless it keeps a continuation, so each terminal keeps up to 64 KiB, and a viewer needs those bytes
+  for the program's next ones to make sense.
+- **Pictures:** the mirror looks for `ESC _ G` in the program's bytes, also split across chunks, and re-seeds from the
+  vt redraw at the next quiet moment; ordinary output is never compared with Rex.
+- **`too_large`:** `state: "opening"` with the reason `too_large` and `cols`/`rows` in `shared/src/viewer.ts`; the page
+  says "This terminal is too large to show (5000 × 5000)." and opens again when the block shrinks.
+- **Tests:** a decoded snapshot matches its source (rows, history, styles, VT); a damaged or missing one falls back;
+  a real wasm trap (the binding spied on so the module reads past its memory) and a refused resize restart the
+  stream; `too_large` and back; the primary then the alternate screen; brief 19's picture leaves Rex's rows once
+  quiet, and a second viewer gets the same. `npm run check`: 58 files, 508 tests, 495 passing; the 13 that fail
+  (`listen`, `socket-activation`, `link`) need `::1`, which this container lacks, and failed the same way before the
+  brief. `npm run test:rex`: 4 files, 12 tests, including the live snapshot compared row by row with `format` text.
+- **Costs** (`corpus/verify/25-libghostty-mirror/cost.ts`, history full): snapshot 2, 8 and 35 ms at 80x24, 250x60
+  and 1000x1000; decode on open 9, 22 and 108 ms. With the alternate screen up, 11, 38 and 229 ms: the 1000x1000 case
+  is over the 150 ms target, from the copy's encode and decode, and is a
+  [todo](../../todos/alternate-screen-snapshot-at-large-sizes.md). Brief 18's `cost.ts` on the vendored file is under
+  every target.
+- **Browser check** in Chromium against that Rex: a shell with colours, unicode and 2,000 lines of history, `vi` with a
+  second viewer joining while it was up, leaving `vi`, and resizes and a viewer joining while lines flowed all drew
+  as `rex capture` has them; the server logged no warning. It found the page drawing an emoji one cell wide
+  ([todo](../../todos/emoji-width-in-the-page.md)), which predates this brief.
+- **For the controller:** build the image with `npm run test:up` and check that it carries `server/vendor/ghostty-vt/`
+  (the Dockerfile copies it since `cec988c`), that the server's log says `libghostty-vt 1.1.1-dev+5d1dc62, checked
+  against its manifest`, and that a session opens and draws. Brief 07's `parse-cost.ts` measures the xterm mirror and
+  now runs only at `cec988c`; brief 18's `viewer.ts` needs `@xterm/headless` added with `--no-save` (both READMEs say so).

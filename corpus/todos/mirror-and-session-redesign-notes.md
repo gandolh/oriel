@@ -6,6 +6,13 @@ status: promoted
 
 **Promoted on 2026-12-12 to [brief 13](../briefs/done/13-session-reads-try-again-after-a-failure.md).**
 
+**The mirror's half, 2026-12-18:** [brief 25](../briefs/done/25-the-mirror-is-libghostty.md) replaced the xterm mirror
+with libghostty, which settles the first two items: every libghostty call is synchronous and checked, and any fault
+has one reaction (the stream starts over); there is no write queue to overflow (only the 4 MiB held while opening
+remains). The third gets rare: a live re-seed now runs only after a picture, and viewers still wait for its read. The
+last item stands for the page alone:
+`web/src/features/terminal/bounded-counts.ts` is the only copy, and the server's went with xterm.
+
 The 2026-12-07 `/simplify` review (altitude and efficiency angles) found these deeper shapes. Each changes
 behaviour or reaches past the code it reviewed, so none was applied; weigh them when the viewers brief (07)
 touches the mirror and the session model.

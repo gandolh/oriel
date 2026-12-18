@@ -30,7 +30,8 @@ minisign signature; the spike didn't check it.
 
 ## Running
 
-From the repo root, after `npm install`, with the Node in `.nvmrc`. The Rex scripts need Rex running (`rex` on the
+From the repo root, after `npm install`, with the Node in `.nvmrc`. `viewer.ts` writes into `@xterm/headless`, which the server no
+longer depends on since brief 25 (2026-12-18): add it first with `npm install --no-save -w @oriel/server @xterm/headless@6.0.0`. The Rex scripts need Rex running (`rex` on the
 `PATH`, its socket at `$XDG_RUNTIME_DIR/rex/server.sock`, or `REX_SOCKET`). Each makes sessions labelled
 `oriel-test-18-<case>-<random>` in the system temp folder, kills them at the end, even after a failure, and prints any
 `oriel-test-18-` session left. They touch no other session. Captured terminal output stays in memory; `faults.ts`

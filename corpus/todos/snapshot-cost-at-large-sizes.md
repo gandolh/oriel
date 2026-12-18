@@ -6,6 +6,12 @@ status: promoted
 
 **Promoted on 2026-12-12 to [brief 14](../briefs/superseded/14-a-large-terminal-does-not-stall-the-others.md).**
 
+**Answered on 2026-12-18 by [brief 25](../briefs/done/25-the-mirror-is-libghostty.md):** the mirror is libghostty, and
+with 5,000 lines of history full a snapshot costs 2 ms at 80x24, 8 ms at 250x60 and 35 ms at 1000x1000; a block over
+2,000,000 cells, such as 5000x5000, keeps no copy and its viewers are told it is too large to show. One case stays
+over: the alternate screen at 1000x1000 ([its own todo](alternate-screen-snapshot-at-large-sizes.md)). The figures
+below are the xterm mirror's.
+
 Brief 07 measured the mirror (`corpus/verify/07-viewers/parse-cost.ts`, table in
 [streams-and-mirror.md](../wiki/streams-and-mirror.md)). Every sequence stays under 100 ms at 1000x1000, but
 `snapshot()` serialises the whole screen and the 5,000-line scrollback in one synchronous call inside a write

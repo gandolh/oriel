@@ -1,4 +1,4 @@
-> Superseded on 2026-12-17: the owner chose libghostty for the mirror, which meets this brief's targets without cutting the history by cells; its `too_large` rule moved into [25](../todo/25-the-mirror-is-libghostty.md).
+> Superseded on 2026-12-17: the owner chose libghostty for the mirror, which meets this brief's targets without cutting the history by cells; its `too_large` rule moved into [25](../done/25-the-mirror-is-libghostty.md).
 
 # Task 14: A large terminal doesn't stall the others
 

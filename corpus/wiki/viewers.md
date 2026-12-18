@@ -1,6 +1,6 @@
 ---
-summary: How a page views one Rex block, as built by brief 07 on 2026-12-09. One WebSocket per block at GET /api/sessions/:sessionId/blocks/:blockId/view, protocol oriel.view.v1, behind the access gate. A hub per viewed block acquires it once from the StreamsManager and gives each viewer a shared snapshot, then every output byte past it, with no gap and no overlap. A viewer more than 4 MiB behind gets no output until its socket drains, then a fresh snapshot. Typing (input, key, paste), focus and size requests go to Rex through one queue per block, one call at a time; Oriel takes a block's ownership only on a resize with claim. The mouse and the wheel go to Rex as block events through the same queue, a waiting move replaced by the newer (brief 15, 2026-12-16). The messages both ways, the close codes (1000, 1001, 1008, 1009, 4000, 4001, 4002), the limits and the tests.
-updated: 2026-12-16
+summary: How a page views one Rex block, as built by brief 07 on 2026-12-09. One WebSocket per block at GET /api/sessions/:sessionId/blocks/:blockId/view, protocol oriel.view.v1, behind the access gate. A hub per viewed block acquires it once from the StreamsManager and gives each viewer a shared snapshot, then every output byte past it, with no gap and no overlap. A viewer more than 4 MiB behind gets no output until its socket drains, then a fresh snapshot. Typing (input, key, paste), focus and size requests go to Rex through one queue per block, one call at a time; Oriel takes a block's ownership only on a resize with claim. The mouse and the wheel go to Rex as block events through the same queue, a waiting move replaced by the newer (brief 15, 2026-12-16). Since brief 25 (2026-12-18) the snapshot is taken synchronously from the libghostty mirror, the first binary frame carries any unfinished sequence first, and a block too large to keep is reported as opening with the reason too_large and its size. The messages both ways, the close codes (1000, 1001, 1008, 1009, 4000, 4001, 4002), the limits and the tests.
+updated: 2026-12-18
 ---
 
 # Viewers
@@ -44,8 +44,8 @@ in order, continuing the last snapshot.
 
 | Oriel to page | When |
 | --- | --- |
-| `state { state, reason? }` | On joining and on every change of the block's stream: `opening`, `live`, `closed` |
-| `snapshot { cols, rows, epoch, data, theme, exitCode }` | The serialised screen (`data`, a string); `theme` and `exitCode` may be null. The binary frames after it continue it. |
+| `state { state, reason?, cols?, rows? }` | On joining and on every change of the block's stream: `opening`, `live`, `closed`. `opening` with the reason `too_large` and the block's size (added by brief 25): the block is over 2,000,000 cells and the server keeps no copy; the page says "This terminal is too large to show (5000 × 5000)." Each new size while too large sends another. |
+| `snapshot { cols, rows, epoch, data, theme, exitCode }` | The screen and history as VT (`data`, a string); `theme` and `exitCode` may be null. The binary frames after it continue it; the first starts with any sequence the program left unfinished. |
 | `resize { cols, rows }` | The block's size changed, in order with the output |
 | `theme { theme }` | Rex sent a new theme (`foreground`, `background`, `cursor`, `palette`, `scheme`, each may be null) |
 | `exited { code }` | The block's program exited |
@@ -71,16 +71,16 @@ it, and the registry drops the hub at once, so the next viewer starts a new one.
 4002.
 
 **Joining without a gap.** A viewer joins as `joining` and gets the current `state`. Once the block is `live`, the
-hub takes one `snapshot()` for every viewer waiting (one serialise however many join at once) and sends each the
-`snapshot` message, then `since(epoch, position)` as one binary frame, then every `onOutput` chunk of that epoch
+hub takes one `snapshot()` for every viewer waiting (one formatter call however many join at once, synchronous, so
+nothing arrives while it runs) and sends each the `snapshot` message, then the snapshot's continuation and
+`since(epoch, position)` as one binary frame, then every `onOutput` chunk of that epoch
 past the viewer's position. A chunk that starts past the position (a gap), one from another epoch, or `since`
 returning null sends the viewer back to `joining`. A redraw (`onRedraw`) sends every viewer through a fresh
 shared snapshot.
 
 **Sizes, themes and exits in order.** The mirror announces a live resize when `resize()` takes it, between the
 output before and after it; during a seed the redraw that follows covers it instead. Live viewers get `resize`,
-`theme` and `exited` in that order with the bytes. A resize that lands while a snapshot is being taken makes the
-snapshot stale (`since` doesn't carry sizes), so it is taken again.
+`theme` and `exited` in that order with the bytes.
 
 **Slow viewers.** Each viewer counts the bytes queued on its socket (sent, minus those whose send callback has
 fired). Past 4 MiB, plus the size of the snapshot it was last sent, the viewer is `behind`: it gets no output and
@@ -123,20 +123,23 @@ client that creates a block owns it, an owner whose connection drops loses the b
 | A mouse or wheel cell | 0 to 999 columns and rows |
 | Waiting for the page's close frame | 1.5 s |
 
-What a snapshot costs grows with the cells it holds, scrollback included: about 40 ms at 80x24 and 130 ms at
-250x60 with 5,000 lines of scrollback, 400 ms at 1000x1000 (measured 2026-12-09; the table is in
-[streams-and-mirror.md](streams-and-mirror.md)). The hub shares one snapshot among the viewers joining together.
+What a snapshot costs grows with the cells it holds, history included: with 5,000 lines of history full, 2 ms at
+80x24, 8 ms at 250x60 and 35 ms at 1000x1000, and 11 ms, 38 ms and 229 ms with the alternate screen up (measured
+2026-12-18; the table is in [streams-and-mirror.md](streams-and-mirror.md)). The hub shares one snapshot among the
+viewers joining together.
 
 ## Tests
 
-`npm run check` runs `hubs.test.ts` against a fake viewer socket and stub streams (one acquire for two viewers and
-the release after the last, one serialise for two joins, every byte end to end while output flows, a redraw, an
-in-band resize and one during a pending snapshot, a slow viewer cut off and redrawn while a fast one keeps up,
+`npm run check` runs `hubs.test.ts` against a fake viewer socket and stub streams over a real libghostty mirror (one
+acquire for two viewers and the release after the last, one snapshot for two joins, a join at once with later resizes
+as messages, an unfinished sequence sent before the bytes that finish it, the primary screen then the alternate one,
+`too_large` with its size and the snapshot once the block shrinks (added by brief 25), every byte end to end while output flows, a redraw, an
+in-band resize, a slow viewer cut off and redrawn while a fast one keeps up,
 typing in order, the mouse and the wheel in Rex's shapes, a waiting move replaced and moves past the bound dropped
 without an error (added by brief 15), `busy`, a refused call, `rex_unavailable`, 1008, 4000, 4001, 4002 and 1001), and
 `routes.test.ts` over a real loopback socket with the fake Rex (each refusal at the door, the bad ids, the echoed
-protocol, the 404, two viewers seeing the screen and the output and typing reaching Rex, 4000, 4002, and 1001 on
-shutdown within 3 s). `npm run test:rex` runs `live.rex.test.ts` against the real Rex, on `127.0.0.1` only: in an
+protocol, the 404, two viewers seeing the screen and the output and typing reaching Rex, a viewer redrawn from Rex once quiet after a
+Kitty picture with a second viewer getting the same rows, 4000, 4002, and 1001 on shutdown within 3 s). `npm run test:rex` runs `live.rex.test.ts` against the real Rex, on `127.0.0.1` only: in an
 `oriel-test-` session it creates, two viewers' screens equal Rex's text once quiet, `seq 1 50` typed with `input`
 reaches both, ctrl-c as a `key` interrupts `sleep 30`, a `resize` without a claim reaches both as `resize`, one
 with `claim: true` makes Oriel the block's owner (added by brief 08), and destroying the session closes both with
