@@ -6,14 +6,16 @@ import { StreamsManager } from "../../domain/mirror/index.js";
 import { RexClient } from "../../domain/rex/index.js";
 import { listenOnHosts } from "../../listen.js";
 import { OWNER_COOKIE, OWNER_KEY } from "../../testing/access.js";
-import { TEST_HOST, TEST_ORIGIN, TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
+import { noStatus, TEST_HOST, TEST_ORIGIN, TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
 import { FakeRex } from "../../testing/fake-rex.js";
 import type { FakeStream } from "../../testing/fake-rex-data.js";
-import { scriptFormat } from "../../testing/fake-rex-format.js";
+import { scriptFormat, type FormatHandle } from "../../testing/fake-rex-format.js";
 import { testBinders } from "../../testing/listenTestApp.js";
 import { rawRequest } from "../../testing/rawRequest.js";
 import { openViewer, viewerPath, type TestViewer } from "../../testing/viewer-client.js";
 import { waitFor } from "../../testing/waitFor.js";
+import { rowsDrawnBy, snapshotOf, testGhostty } from "../../testing/ghostty.js";
+import { kittyPicture } from "../../testing/kitty-picture.js";
 
 const SESSION = "session:1";
 const BLOCK = "block:1";
@@ -24,25 +26,28 @@ let block: FakeStream;
 let app: FastifyInstance;
 let port: number;
 let appClosed: boolean;
+let format: FormatHandle;
 
 beforeEach(async () => {
   fake = new FakeRex();
   await fake.listen();
-  scriptFormat(fake, { vt: "prompt\r\n", text: "prompt" }, 1000);
+  format = scriptFormat(fake, { vt: "prompt\r\n", text: "prompt" }, 1000);
   for (const method of ["client.key", "block.event", "session.own_block", "com.superlogical.terminal.resize"]) {
     fake.on(method, () => ({}));
   }
   fake.on("com.superlogical.terminal.write", () => ({ bytes_written: 1 }));
   block = fake.data.stream(BLOCK);
+  block.snapshot = snapshotOf("prompt\r\n");
   const rex = new RexClient({ socketPath: fake.socketPath, version: TEST_VERSION, backoff: () => 20 });
   rex.start();
   await waitFor(() => rex.getStatus().state === "ready", "ready");
   const streams = new StreamsManager({
     client: rex,
+    ghostty: testGhostty(),
     sessions: { attach: async () => ({}) as never },
     socketPath: fake.socketPath,
     backoff: () => 10,
-    mirror: { quietMs: 60_000 },
+    mirror: { quietMs: 40 },
   });
   app = await buildApp({
     config: { version: TEST_VERSION, publicPort: TEST_PORT },
@@ -51,6 +56,7 @@ beforeEach(async () => {
     rex,
     sessions: { sessions: () => [], attach: async () => ({}) as never },
     streams,
+    status: noStatus(),
     viewerLimits: { perBlock: 2 },
   });
   appClosed = false;
@@ -126,6 +132,22 @@ describe("viewing a block through Rex", () => {
     await waitFor(() => fake.requests.some((r) => r.method === "block.event"), "the paste");
     const write = fake.requests.find((r) => r.method === "com.superlogical.terminal.write");
     expect(write?.payload).toEqual({ session_id: SESSION, block_id: BLOCK, args: { data: "ls\r" } });
+    a.socket.close();
+    b.socket.close();
+  });
+
+  it("redraws a viewer from Rex once quiet after a picture, and a second viewer gets the same rows", async () => {
+    const rex = "prompt\r\nIMG\r\n\r\n\r\n\r\nAFTER\r\n";
+    format.script.vt = rex;
+    const a = await liveViewer();
+    block.send(`IMG\r\n${kittyPicture()}AFTER\r\n`);
+    await waitFor(() => a.messages.filter((m) => m.type === "snapshot").length === 2, "a redraw after the picture");
+    const b = await liveViewer();
+    const rows = (viewer: TestViewer): string[] => rowsDrawnBy(viewer.screen() ?? "", 80, 24);
+    expect(rows(a)).toEqual(["prompt", "IMG", "", "", "", "AFTER"]);
+    expect(rows(b)).toEqual(rows(a));
+    expect(rows(a)).toEqual(rowsDrawnBy(rex, 80, 24));
+    expect(format.formatArgs.filter((args) => args["format"] === "vt")).toHaveLength(1);
     a.socket.close();
     b.socket.close();
   });

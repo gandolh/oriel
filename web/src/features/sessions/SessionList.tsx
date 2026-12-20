@@ -1,9 +1,8 @@
 import type { SessionListItem } from "@oriel/shared";
 import { Button } from "../../components/ui/Button";
-import type { SessionsState } from "./useSessions";
 
 export interface SessionListProps {
-  state: SessionsState;
+  state: { status: "loading" } | { status: "ok"; sessions: SessionListItem[] } | { status: "down"; message: string };
   openId: string | null;
   onOpen: (sessionId: string) => void;
 }
@@ -16,6 +15,8 @@ function Entries({ sessions, openId, onOpen }: { sessions: SessionListItem[] } &
         <li key={session.id}>
           <Button
             look="quiet"
+            aria-label={`Open ${session.label}`}
+            data-session-entry
             aria-current={session.id === openId}
             onClick={() => onOpen(session.id)}
             className="w-full"

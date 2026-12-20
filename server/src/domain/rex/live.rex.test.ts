@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import xtermHeadless from "@xterm/headless";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sameScreen } from "../../lib/screen-text.js";
 import { StreamsManager, type BlockHandle } from "../mirror/index.js";
@@ -9,8 +8,7 @@ import { RexClient, type ResetInfo } from "./client.js";
 import { RexError } from "./errors.js";
 import { readFormat } from "./format.js";
 import { SessionModel } from "./sessions.js";
-
-const { Terminal } = xtermHeadless;
+import { rowsDrawnBy, testGhostty } from "../../testing/ghostty.js";
 
 const runtimeDir = process.env["XDG_RUNTIME_DIR"] ?? join("/run/user", String(process.getuid?.() ?? 1000));
 const socketPath = process.env["REX_SOCKET"] ?? join(runtimeDir, "rex", "server.sock");
@@ -111,7 +109,7 @@ describe("a block's stream and mirror against the real Rex", () => {
   beforeAll(async () => {
     client = new RexClient({ socketPath, version: "0.0.0-live" });
     model = new SessionModel(client);
-    manager = new StreamsManager({ client, sessions: model, socketPath });
+    manager = new StreamsManager({ client, ghostty: testGhostty(), sessions: model, socketPath });
     client.start();
     await waitFor(() => client.getStatus().state === "ready", "Rex to be ready", 10_000);
     before = await listSessions(client);
@@ -131,14 +129,9 @@ describe("a block's stream and mirror against the real Rex", () => {
   });
 
   async function screenMatchesRex(handle: BlockHandle, id: string, blockId: string): Promise<boolean> {
-    const snapshot = await handle.mirror.snapshot();
+    const snapshot = handle.mirror.snapshot();
     if (!snapshot) return false;
-    const term = new Terminal({ cols: snapshot.cols, rows: snapshot.rows, scrollback: 5000, allowProposedApi: true });
-    await new Promise<void>((resolve) => term.write(snapshot.data, resolve));
-    const lines: string[] = [];
-    const buffer = term.buffer.active;
-    for (let y = 0; y < buffer.length; y += 1) lines.push(buffer.getLine(y)?.translateToString(true) ?? "");
-    term.dispose();
+    const lines = rowsDrawnBy(snapshot.data, snapshot.cols, snapshot.rows);
     return sameScreen(lines, await readFormat(client, id, blockId, "text"), snapshot.rows);
   }
 

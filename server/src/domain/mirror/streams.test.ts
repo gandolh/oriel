@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeRex } from "../../testing/fake-rex.js";
 import type { FakeStream } from "../../testing/fake-rex-data.js";
 import { scriptFormat, type FormatHandle } from "../../testing/fake-rex-format.js";
+import { rowsDrawnBy, snapshotOf, testGhostty } from "../../testing/ghostty.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { RexClient } from "../rex/index.js";
 import { StreamsManager, type BlockHandle } from "./streams.js";
@@ -22,11 +23,13 @@ beforeEach(async () => {
   attachCalls = [];
   format = scriptFormat(fake, { vt: "prompt\r\n", text: "prompt" }, 1000);
   block = fake.data.stream(BLOCK);
+  block.snapshot = snapshotOf("prompt\r\n");
   client = new RexClient({ socketPath: fake.socketPath, version: "0.0.0", backoff: () => 20 });
   client.start();
   await waitFor(() => client.getStatus().state === "ready", "ready");
   manager = new StreamsManager({
     client,
+    ghostty: testGhostty(),
     sessions: {
       attach: async (id) => {
         attachCalls.push(id);
@@ -52,15 +55,16 @@ async function liveHandle(): Promise<BlockHandle> {
 }
 
 describe("the streams manager", () => {
-  it("attaches the session, opens the stream, seeds the mirror and feeds it live bytes", async () => {
+  it("attaches the session, opens the stream, decodes its snapshot and feeds the mirror live bytes", async () => {
     const handle = await liveHandle();
     expect(attachCalls).toEqual([SESSION]);
     block.send("hello\r\n");
     await waitFor(() => handle.mirror.since(handle.mirror.currentEpoch(), 0)?.length === 7, "output");
-    const snap = await handle.mirror.snapshot();
-    expect(snap?.data).toContain("prompt");
-    expect(snap?.data).toContain("hello");
-    expect(snap?.position).toBe(7);
+    const snap = handle.mirror.snapshot();
+    if (!snap) throw new Error("no snapshot");
+    expect(rowsDrawnBy(snap.data, snap.cols, snap.rows)).toEqual(["prompt", "hello"]);
+    expect(snap.position).toBe(7);
+    expect(format.formatArgs).toEqual([]);
   });
 
   it("keeps one stream for two holders and closes it with 1000 after the last release", async () => {
@@ -87,7 +91,7 @@ describe("the streams manager", () => {
     expect(states).toEqual(["closed"]);
   });
 
-  it("starts every stream over after a control reset that did not resume, and seeds again", async () => {
+  it("starts every stream over after a control reset that did not resume, and decodes again", async () => {
     const handle = await liveHandle();
     const epoch = handle.mirror.currentEpoch();
     fake.forgetClients();
@@ -96,11 +100,20 @@ describe("the streams manager", () => {
       () => fake.data.ticketsIssued === 2 && handle.state().state === "live" && handle.mirror.currentEpoch() > epoch,
       "a restarted stream",
     );
-    expect(format.formatArgs.filter((a) => a["format"] === "vt")).toHaveLength(2);
+    expect(format.formatArgs).toEqual([]);
     expect(attachCalls).toHaveLength(2);
   });
 
-  it("keeps the block opening when the seed fails, and seeds on the next reset", async () => {
+  it("seeds from Rex's redraw when the snapshot doesn't decode", async () => {
+    block.snapshot = Buffer.from("GHOSTSNP\x01 not a snapshot");
+    const handle = await liveHandle();
+    expect(format.formatArgs.filter((a) => a["format"] === "vt")).toHaveLength(1);
+    const snap = handle.mirror.snapshot();
+    expect(snap && rowsDrawnBy(snap.data, snap.cols, snap.rows)).toEqual(["prompt"]);
+  });
+
+  it("keeps the block opening when the fallback read fails, and seeds on the next reset", async () => {
+    block.snapshot = Buffer.from("GHOSTSNP\x01 not a snapshot");
     format.failNext = "internal";
     const handle = manager.acquire(SESSION, BLOCK);
     await waitFor(() => format.formatArgs.length === 1, "the failed read");
@@ -109,6 +122,27 @@ describe("the streams manager", () => {
     fake.drop();
     await waitFor(() => handle.state().state === "live", "live after the reset", 5000);
     expect(fake.data.ticketsIssued).toBe(1);
+  });
+
+  it("reports a block too large to keep with its size, and starts its stream over once it shrinks", async () => {
+    const handle = await liveHandle();
+    const states: unknown[] = [];
+    handle.onState((state) => states.push(state));
+    block.sendResize(2500, 1000);
+    await waitFor(() => handle.state().state === "opening", "too large");
+    expect(handle.state()).toEqual({ state: "opening", tooLarge: { cols: 2500, rows: 1000 } });
+    block.sendResize(5000, 5000);
+    await waitFor(() => states.length === 2, "the new size");
+    block.snapshot = null;
+    block.sendResize(100, 30);
+    await waitFor(() => handle.state().state === "live" && fake.data.ticketsIssued === 2, "a fresh stream");
+    expect(states).toEqual([
+      { state: "opening", tooLarge: { cols: 2500, rows: 1000 } },
+      { state: "opening", tooLarge: { cols: 5000, rows: 5000 } },
+      { state: "opening" },
+      { state: "live" },
+    ]);
+    expect(handle.mirror.snapshot()).toMatchObject({ cols: 100, rows: 30 });
   });
 
   it("starts a stream that ended with an error again when it is acquired again", async () => {

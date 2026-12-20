@@ -5,6 +5,7 @@ export { SessionModel } from "./sessions.js";
 export {
   REX_API_REVISION,
   silentLogger,
+  TERMINAL_CREATOR,
   type RexEvent,
   type RexLogger,
   type RexState,

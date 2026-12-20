@@ -8,7 +8,7 @@
 
 ## Context
 
-Oriel will show a small pixel avatar for each Rex session, walking on top of the message box ([23](../todo/23-avatars-on-the-message-box.md)). This brief draws the art: three characters, each with a few animation frames, and the small marks shown over their heads for a session's status. It draws them the way Oriel's logo was drawn, with sprite-gen's `pixel-draw`, and packs them into a module the page can import.
+Oriel will show a small pixel avatar for each Rex session, walking on top of the message box ([23](../done/23-avatars-on-the-message-box.md)). This brief draws the art: three characters, each with a few animation frames, and the small marks shown over their heads for a session's status. It draws them the way Oriel's logo was drawn, with sprite-gen's `pixel-draw`, and packs them into a module the page can import.
 
 ## What is known (checked 2026-12-12)
 

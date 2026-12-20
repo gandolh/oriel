@@ -2,18 +2,20 @@ import {
   attachedSessionSchema,
   createdSessionSchema,
   errorBodySchema,
+  EVENTS_PATH,
+  EVENTS_PROTOCOL,
   healthResponseSchema,
   KEY_HEADER,
   KEY_PROTOCOL_PREFIX,
   sessionKeySchema,
-  sessionListSchema,
   sessionResponseSchema,
+  sessionStatusSchema,
   VIEWER_PROTOCOL,
   type AttachedSession,
   type CreatedSession,
   type HealthResponse,
-  type SessionListItem,
   type SessionResponse,
+  type SessionStatus,
 } from "@oriel/shared";
 
 const KEY_STORAGE = "oriel.key";
@@ -126,10 +128,6 @@ function postJson(path: string, body?: unknown): Promise<Response> {
   });
 }
 
-export async function listSessions(signal?: AbortSignal): Promise<SessionListItem[]> {
-  return (await readAnswer(await apiFetch("/api/sessions", { signal }), sessionListSchema)).sessions;
-}
-
 /** Makes a session with one shell. The same `idempotencyKey` again answers the same session. */
 export async function createSession(label: string, idempotencyKey: string): Promise<CreatedSession> {
   const body = label === "" ? { idempotencyKey } : { label, idempotencyKey };
@@ -140,17 +138,35 @@ export async function attachSession(sessionId: string): Promise<AttachedSession>
   return readAnswer(await postJson(`/api/sessions/${encodeURIComponent(sessionId)}/attach`), attachedSessionSchema);
 }
 
-export function viewerUrl(sessionId: string, blockId: string): string {
-  const url = new URL(
-    `/api/sessions/${encodeURIComponent(sessionId)}/blocks/${encodeURIComponent(blockId)}/view`,
-    window.location.href,
-  );
+/** Tells Oriel the owner has looked at the session, so a finish stops showing as unseen. */
+export async function markSeen(sessionId: string): Promise<SessionStatus> {
+  return readAnswer(await postJson(`/api/sessions/${encodeURIComponent(sessionId)}/seen`), sessionStatusSchema);
+}
+
+function socketUrl(path: string): string {
+  const url = new URL(path, window.location.href);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   return url.href;
 }
 
-/** The viewer's protocol, then the stored key the way a WebSocket can carry it. */
-export function viewerProtocols(): string[] {
+/** A socket's protocol, then the stored key the way a WebSocket can carry it. */
+function socketProtocols(protocol: string): string[] {
   const key = storedKey();
-  return key === null ? [VIEWER_PROTOCOL] : [VIEWER_PROTOCOL, `${KEY_PROTOCOL_PREFIX}${key}`];
+  return key === null ? [protocol] : [protocol, `${KEY_PROTOCOL_PREFIX}${key}`];
+}
+
+export function viewerUrl(sessionId: string, blockId: string): string {
+  return socketUrl(`/api/sessions/${encodeURIComponent(sessionId)}/blocks/${encodeURIComponent(blockId)}/view`);
+}
+
+export function viewerProtocols(): string[] {
+  return socketProtocols(VIEWER_PROTOCOL);
+}
+
+export function eventsUrl(): string {
+  return socketUrl(EVENTS_PATH);
+}
+
+export function eventsProtocols(): string[] {
+  return socketProtocols(EVENTS_PROTOCOL);
 }

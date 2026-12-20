@@ -27,10 +27,15 @@ interface Unread {
   views: Set<string>;
 }
 
+/**
+ * Rex's sessions and the views of the attached ones. Every session is attached, read only: attaching takes no
+ * ownership and sends no size, and it is what lets the server read a session's blocks.
+ */
 export class SessionModel {
   private list: SessionSummary[] = [];
   private readonly views = new Map<string, SessionView>();
   private readonly attached = new Set<string>();
+  private readonly attaching = new Set<string>();
   private readonly refreshing = new Map<string, { again: boolean; wait: AbortController }>();
   private readonly listListeners = new Set<Listener<SessionSummary[]>>();
   private readonly viewListeners = new Set<Listener<{ sessionId: string; view: SessionView | null }>>();
@@ -309,6 +314,23 @@ export class SessionModel {
   private setList(list: SessionSummary[]): void {
     this.list = list;
     for (const listener of [...this.listListeners]) listener([...list]);
+    for (const { session_id: id } of list) this.attachInBackground(id);
+  }
+
+  /** Attaches a session no one asked for yet, trying again after a failure until the session or the client goes. */
+  private attachInBackground(sessionId: string): void {
+    if (this.attached.has(sessionId) || this.attaching.has(sessionId)) return;
+    this.attaching.add(sessionId);
+    const gone = (err: unknown): boolean =>
+      err instanceof RexError && (err.code === "session_not_found" || err.code === "not_found");
+    void retryWithBackoff(() => this.attach(sessionId), {
+      ...this.retryOptions(this.retries.signal, `the session ${sessionId}`),
+      retryable: (err: unknown) => !(err instanceof RexDisconnected) && !gone(err),
+    })
+      .catch((err: unknown) => {
+        if (!gone(err)) this.logRefreshFailure(`the session ${sessionId}`, err);
+      })
+      .finally(() => this.attaching.delete(sessionId));
   }
 
   private setView(sessionId: string, view: SessionView, force = false): void {

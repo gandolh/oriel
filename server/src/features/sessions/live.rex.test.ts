@@ -5,9 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../app.js";
 import { StreamsManager } from "../../domain/mirror/index.js";
 import { RexClient, RexError, SessionModel } from "../../domain/rex/index.js";
+import { StatusModel } from "../../domain/status/index.js";
 import { ownerHeaders } from "../../testing/access.js";
 import { TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
 import { waitFor } from "../../testing/waitFor.js";
+import { testGhostty } from "../../testing/ghostty.js";
 
 const runtimeDir = process.env["XDG_RUNTIME_DIR"] ?? join("/run/user", String(process.getuid?.() ?? 1000));
 const socketPath = process.env["REX_SOCKET"] ?? join(runtimeDir, "rex", "server.sock");
@@ -39,7 +41,8 @@ describe("the sessions routes against the real Rex", () => {
       webDist: "/nonexistent-web-dist",
       rex: client,
       sessions: model,
-      streams: new StreamsManager({ client, sessions: model, socketPath }),
+      streams: new StreamsManager({ client, ghostty: testGhostty(), sessions: model, socketPath }),
+      status: new StatusModel(client, model),
     });
   });
 

@@ -6,6 +6,7 @@ export const CHALLENGE_HEADER = "x-oriel-challenge";
 export const PROOF_HEADER = "x-oriel-proof";
 
 export const rexStateSchema = z.enum(["connecting", "ready", "rex-down", "incompatible"]);
+export type RexState = z.infer<typeof rexStateSchema>;
 
 export const healthResponseSchema = z.object({
   ok: z.literal(true),

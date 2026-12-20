@@ -10,4 +10,17 @@ export default [
     ignores: ["design/**", "corpus/**"],
     typed: { allowDefaultProject: ["scripts/*.test.ts"] },
   }),
+  {
+    name: "oriel/ui-sdk-only-in-wrappers",
+    files: ["web/src/**/*.{ts,tsx}"],
+    ignores: ["web/src/components/ui/**", "web/src/agent/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [{ group: ["@ui-sdk/*"], message: "Import ui-sdk only in a wrapper under web/src/components/ui." }],
+        },
+      ],
+    },
+  },
 ];

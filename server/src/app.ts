@@ -3,10 +3,12 @@ import type { Socket } from "node:net";
 import { serializerCompiler, validatorCompiler } from "@fastify/type-provider-zod";
 import fastifyWebsocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
-import { VIEWER_MAX_MESSAGE_BYTES, VIEWER_PROTOCOL, type ErrorBody } from "@oriel/shared";
+import { EVENTS_PROTOCOL, VIEWER_MAX_MESSAGE_BYTES, VIEWER_PROTOCOL, type ErrorBody } from "@oriel/shared";
 import type { Config } from "./config.js";
 import type { StreamsManager } from "./domain/mirror/index.js";
 import type { RexClient, RexLogger, SessionModel } from "./domain/rex/index.js";
+import type { StatusModel } from "./domain/status/index.js";
+import { EventsHub, eventsRoutes, type EventsLimits } from "./features/events/index.js";
 import { healthRoutes } from "./features/health/index.js";
 import { sessionRoutes } from "./features/session/index.js";
 import { sessionsRoutes } from "./features/sessions/index.js";
@@ -57,7 +59,9 @@ export interface AppOptions {
   rex: RexClient;
   sessions: Pick<SessionModel, "sessions" | "attach">;
   streams: Pick<StreamsManager, "acquire" | "close">;
+  status: Pick<StatusModel, "list" | "seen" | "onListChanged" | "onSessionChanged" | "close">;
   viewerLimits?: Partial<ViewerLimits>;
+  eventsLimits?: Partial<EventsLimits>;
   logger?: FastifyServerOptions["logger"];
   server?: Pick<FastifyServerOptions, "connectionTimeout" | "requestTimeout" | "keepAliveTimeout">;
 }
@@ -91,17 +95,20 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     logger: log,
     limits: options.viewerLimits,
   });
+  const events = new EventsHub({ status: options.status, rex: options.rex, limits: options.eventsLimits });
 
   const websocketOptions = {
     maxPayload: VIEWER_MAX_MESSAGE_BYTES,
     perMessageDeflate: false,
     closeTimeout: WEBSOCKET_CLOSE_TIMEOUT_MS,
-    handleProtocols: (protocols: Set<string>) => (protocols.has(VIEWER_PROTOCOL) ? VIEWER_PROTOCOL : false),
+    handleProtocols: (protocols: Set<string>) =>
+      [VIEWER_PROTOCOL, EVENTS_PROTOCOL].find((protocol) => protocols.has(protocol)) ?? false,
   };
   await app.register(fastifyWebsocket, {
     options: websocketOptions,
     preClose: (done) => {
       hubs.close();
+      events.close();
       app.websocketServer.close(() => done());
     },
   });
@@ -111,6 +118,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(pagePlugin, { webDist: options.webDist });
 
   app.addHook("onClose", async () => {
+    options.status.close();
     options.streams.close();
     options.rex.close();
   });
@@ -121,8 +129,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     rexStatus: () => options.rex.getStatus(),
     credentials,
   });
-  await app.register(sessionsRoutes, { rex: options.rex, sessions: options.sessions, logger: log });
+  await app.register(sessionsRoutes, {
+    rex: options.rex,
+    sessions: options.sessions,
+    status: options.status,
+    logger: log,
+  });
   await app.register(viewerRoutes, { hubs });
+  await app.register(eventsRoutes, { hub: events });
 
   return app;
 }

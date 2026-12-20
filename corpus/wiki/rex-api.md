@@ -1,6 +1,6 @@
 ---
-summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), terminal.format's vt redraw as the way around decoding the snapshot, the mouse and wheel payloads of block.event, found by a probe on 2026-12-16, what brief 18's spike found about the snapshot the same day (Ghostty's prebuilt wasm decodes it, it ends exactly at the marker, it carries Rex's 64 MiB history limit), and what Rex tells the programs in its sessions, found by brief 19 on 2026-12-17 (TERM=xterm-rex, Kitty graphics answered OK, a picture's bytes passed on unchanged and its pixels kept in the snapshot but not in the vt redraw).
-updated: 2026-12-17
+summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), terminal.format's vt redraw as the way around decoding the snapshot, the mouse and wheel payloads of block.event, found by a probe on 2026-12-16, what brief 18's spike found about the snapshot the same day (Ghostty's prebuilt wasm decodes it, it ends exactly at the marker, it carries Rex's 64 MiB history limit), what Rex tells the programs in its sessions, found by brief 19 on 2026-12-17 (TERM=xterm-rex, Kitty graphics answered OK, a picture's bytes passed on unchanged and its pixels kept in the snapshot but not in the vt redraw), and the program status and title reads and events, probed by brief 20 on 2026-12-18 (OSC 7501, reads work unattached and don't wake an idle terminal, attaching is read only, destroy needs the session attached).
+updated: 2026-12-18
 ---
 
 # Rex's API, as Oriel uses it
@@ -32,7 +32,8 @@ One WebSocket at `GET /api/control`, subprotocol `rex.control.v1`, one JSON obje
   check the size first. Keep the hello under 512 bytes and uncompressed.
 - Requests: `{"type":"request","id":"<unique>","method":"…","payload":{…}}`; responses carry the id and a
   `payload` or an `error`. Events arrive unasked. Skip unknown message types.
-- A connection must attach before using a session. `session.bootstrap` (watch everything and attach to
+- A connection must attach before using a session (the terminal's `program_status` and `title` reads are the
+  exception, and `session.destroy` answers `conflict` 409 for a session it hasn't attached). `session.bootstrap` (watch everything and attach to
   named sessions, returning server status) is what an app sends first. Only `session.attach` or
   `session.bootstrap` lets a connection open data connections or claim blocks; `session.attach_all` alone
   does not.
@@ -111,6 +112,29 @@ Asked from inside `oriel-test-19-` sessions ([terminal-features.md](terminal-fea
   `resize` Oriel sends carries no cell size.
 - A picture's APC `G` sequences reach the data stream byte for byte as the program wrote them. Rex's snapshot keeps
   the picture's decoded pixels; `format` vt doesn't carry the picture, only the rows it covers.
+
+## Program status and titles (brief 20, 2026-12-18)
+
+Programs report their state with OSC 7501, and Rex keeps the reports per terminal block. Claude Code writes
+`ESC ] 7501 ; state=<state>:app=claude-code[:id=<id>][:kind=<kind>][:progress=<n>][:title=<b64>][:msg=<b64>] ST`;
+`state=clear` (with an optional `:id=`) removes a record. A shell `printf` of the same bytes is enough for a test.
+
+- Reads: `com.superlogical.terminal.program_status` answers `{records}` (the root record has no `id`) and
+  `com.superlogical.terminal.title` answers `{title, owner?}`. Both work on a session the connection hasn't
+  attached. An unknown block answers `not_found` 404, an unknown session `session_not_found` 404.
+- Events, inside `block_event` (`{block_id, creator_name, name, payload}`): `program_status_changed`
+  `{id ("" for the root), record, reason: "report"}`, where a record has `state`, `kind`, `progress`, `app`,
+  `effective_app`, `title`, `msg`, `updated_at` and `owner`; `program_status_removed` `{ids, reason}` with reason
+  `clear`, `child_exited`, `reset`, `prompt`, `foreground` or `evicted`; `title_changed` `{title, owner?}`.
+- Seen on Rex 1.0.1: a root `done` stays after the shell's prompt returns when the shell sends no OSC 133 prompt
+  mark; a child record (`id=sub`) went with reason `foreground`; `state=clear` removed `[""]` with reason `clear`.
+- Probed on an idle `oriel-test-` terminal holding 400,000 lines (Rex at about 61.6 MB): five reads each of
+  `program_status` and `title` left Rex's memory unchanged, where `modes` added 8 kB and `format` text about 11 MB,
+  so the two reads don't wake an idle terminal.
+- Attaching is read only: a second connection bootstrapping with the session in `attach_session_ids` and reading
+  its status and title changed nothing for the first (size, owner, view, revision); the first saw only
+  `client_connected` and `client_disconnected`. Oriel's server now attaches every session
+  ([session-status.md](session-status.md)).
 
 ## Drawing a terminal without decoding the snapshot
 

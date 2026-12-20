@@ -8,6 +8,7 @@ import {
 } from "../../domain/mirror/index.js";
 import { BLOCK_CLOSED_REASON, RexCallNotSent, RexError } from "../../domain/rex/index.js";
 import { FakeViewerSocket } from "../../testing/fake-viewer-socket.js";
+import { rowsDrawnBy, snapshotOf, testGhostty } from "../../testing/ghostty.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { ViewerHubs, type ViewerLimits } from "./hubs.js";
 
@@ -20,6 +21,7 @@ interface Rig {
   mirror: BlockMirror;
   acquires: number;
   releases: number;
+  restarts: number;
   snapshots: MirrorSnapshot[];
   calls: Array<{ method: string; payload: unknown }>;
   setState(state: BlockStreamState): void;
@@ -38,8 +40,12 @@ afterEach(() => {
 
 function rig(limits: Partial<ViewerLimits> = {}, fail?: { method: string; error: Error }): Rig {
   const mirror = new BlockMirror({
+    ghostty: testGhostty(),
     quietMs: 60_000,
-    format: { vt: async () => "one\r\ntwo\r\n", text: async () => "one\ntwo" },
+    format: { vt: async () => "one\r\ntwo\r\n" },
+    restart: () => {
+      result.restarts += 1;
+    },
   });
   let state: BlockStreamState = { state: "opening" };
   const listeners = new Set<(state: BlockStreamState) => void>();
@@ -47,11 +53,19 @@ function rig(limits: Partial<ViewerLimits> = {}, fail?: { method: string; error:
     state = next;
     for (const listener of [...listeners]) listener(next);
   };
-  mirror.onState((m) => setState(m === "live" ? { state: "live" } : { state: "opening" }));
+  mirror.onState((m) =>
+    setState(
+      m === "live"
+        ? { state: "live" }
+        : m === "too_large"
+          ? { state: "opening", tooLarge: mirror.size() }
+          : { state: "opening" },
+    ),
+  );
   const snapshots: MirrorSnapshot[] = [];
   const snapshot = mirror.snapshot.bind(mirror);
-  mirror.snapshot = async () => {
-    const taken = await snapshot();
+  mirror.snapshot = () => {
+    const taken = snapshot();
     if (taken) snapshots.push(taken);
     return taken;
   };
@@ -68,6 +82,7 @@ function rig(limits: Partial<ViewerLimits> = {}, fail?: { method: string; error:
     calls,
     acquires: 0,
     releases: 0,
+    restarts: 0,
     setState,
     hubs: new ViewerHubs({
       limits,
@@ -104,8 +119,8 @@ function rig(limits: Partial<ViewerLimits> = {}, fail?: { method: string; error:
   return result;
 }
 
-async function live(r: Rig): Promise<void> {
-  r.mirror.open({ type: "resize", cols: 20, rows: 5 });
+async function live(r: Rig, text = "one\r\ntwo\r\n", cols = 20, rows = 5): Promise<void> {
+  r.mirror.open({ type: "resize", cols, rows }, snapshotOf(text, cols, rows));
   await waitFor(() => r.mirror.getState() === "live", "the mirror to be live");
 }
 
@@ -125,7 +140,7 @@ describe("joining", () => {
     expect(r.acquires).toBe(2);
   });
 
-  it("sends the state, then a snapshot once live, then output, with one serialise for viewers joining together", async () => {
+  it("sends the state, then a snapshot once live, then output, with one snapshot for viewers joining together", async () => {
     const r = rig();
     const a = r.connect();
     const b = r.connect();
@@ -134,7 +149,7 @@ describe("joining", () => {
     await waitFor(() => b.ofType("snapshot").length === 1 && a.ofType("snapshot").length === 1, "snapshots");
     expect(r.snapshots).toHaveLength(1);
     expect(a.ofType("snapshot")[0]).toMatchObject({ cols: 20, rows: 5, theme: null, exitCode: null });
-    expect(a.ofType("snapshot")[0]?.data).toContain("two");
+    expect(rowsDrawnBy(a.ofType("snapshot")[0]?.data ?? "", 20, 5)).toEqual(["one", "two"]);
     r.mirror.bytes(Buffer.from("three\r\n"));
     expect(a.bytesAfterLastSnapshot().toString()).toBe("three\r\n");
     expect(b.bytesAfterLastSnapshot().toString()).toBe("three\r\n");
@@ -171,7 +186,7 @@ describe("redraws, sizes, themes and exits", () => {
     await live(r);
     await waitFor(() => b.ofType("snapshot").length === 1, "first snapshots");
     r.mirror.startOver();
-    r.mirror.open({ type: "resize", cols: 30, rows: 6 });
+    r.mirror.open({ type: "resize", cols: 30, rows: 6 }, snapshotOf("again", 30, 6));
     await waitFor(() => a.ofType("snapshot").length === 2 && b.ofType("snapshot").length === 2, "new snapshots");
     expect(a.ofType("snapshot")[1]).toMatchObject({ cols: 30, rows: 6 });
     expect(a.ofType("snapshot")[1]?.epoch).toBeGreaterThan(a.ofType("snapshot")[0]?.epoch ?? 0);
@@ -200,15 +215,62 @@ describe("redraws, sizes, themes and exits", () => {
     expect(a.ofType("exited")[0]).toEqual({ type: "exited", code: 2 });
   });
 
-  it("takes the snapshot again when a resize lands while it is pending", async () => {
+  it("joins a viewer at once from one snapshot, and sends it later resizes as messages", async () => {
     const r = rig();
     await live(r);
     const viewer = r.connect();
+    expect(viewer.ofType("snapshot")).toHaveLength(1);
     r.mirror.resize({ type: "resize", cols: 33, rows: 7 });
-    await waitFor(() => viewer.ofType("snapshot").length === 1, "a snapshot");
-    expect(r.snapshots).toHaveLength(2);
-    expect(viewer.ofType("snapshot")[0]).toMatchObject({ cols: 33, rows: 7 });
-    expect(viewer.ofType("resize")).toEqual([]);
+    expect(r.snapshots).toHaveLength(1);
+    expect(viewer.ofType("snapshot")[0]).toMatchObject({ cols: 20, rows: 5 });
+    expect(viewer.ofType("resize")).toEqual([{ type: "resize", cols: 33, rows: 7 }]);
+  });
+
+  it("sends an unfinished sequence after the snapshot, before the bytes that finish it", async () => {
+    const r = rig();
+    await live(r);
+    r.mirror.bytes(Buffer.from("\x1b[3"));
+    const viewer = r.connect();
+    r.mirror.bytes(Buffer.from("1mX"));
+    expect(viewer.bytesAfterLastSnapshot().toString()).toBe("\x1b[31mX");
+    const snapshot = viewer.ofType("snapshot")[0];
+    if (!snapshot) throw new Error("no snapshot");
+    expect(rowsDrawnBy(Buffer.concat([Buffer.from(snapshot.data), viewer.bytesAfterLastSnapshot()]), 20, 5)).toEqual([
+      "one",
+      "two",
+      "X",
+    ]);
+  });
+
+  it("draws the primary screen and then the alternate one for a viewer while a full-screen program is up", async () => {
+    const r = rig();
+    await live(r, "shell 1\r\nshell 2\r\n\x1b[?1049h\x1b[Hvi screen");
+    const viewer = r.connect();
+    const snapshot = viewer.ofType("snapshot")[0];
+    if (!snapshot) throw new Error("no snapshot");
+    expect(rowsDrawnBy(snapshot.data, 20, 5)).toEqual(["vi screen"]);
+    expect(rowsDrawnBy(`${snapshot.data}\x1b[?1049l`, 20, 5)).toEqual(["shell 1", "shell 2"]);
+  });
+
+  it("tells viewers a block is too large to show, with its size, and draws it again once it shrinks", async () => {
+    const r = rig();
+    const viewer = r.connect();
+    await live(r);
+    r.mirror.resize({ type: "resize", cols: 5000, rows: 5000 });
+    expect(viewer.ofType("state").at(-1)).toEqual({
+      type: "state",
+      state: "opening",
+      reason: "too_large",
+      cols: 5000,
+      rows: 5000,
+    });
+    r.mirror.resize({ type: "resize", cols: 80, rows: 24 });
+    expect(r.restarts).toBe(1);
+    expect(viewer.ofType("state").at(-1)).toEqual({ type: "state", state: "opening" });
+    r.mirror.startOver();
+    r.mirror.open({ type: "resize", cols: 80, rows: 24 }, snapshotOf("back", 80, 24));
+    await waitFor(() => viewer.ofType("snapshot").length === 2, "a snapshot once kept again");
+    expect(viewer.ofType("snapshot")[1]).toMatchObject({ cols: 80, rows: 24 });
   });
 });
 
@@ -234,7 +296,8 @@ describe("slow viewers", () => {
     slow.holding = false;
     slow.drain();
     await waitFor(() => slow.ofType("snapshot").length === 2, "a fresh snapshot for the slow viewer");
-    expect(slow.ofType("snapshot")[1]?.data).toContain("199");
+    const redrawn = slow.ofType("snapshot")[1];
+    expect(redrawn && rowsDrawnBy(redrawn.data, 20, 5).at(-1)).toBe(" 199");
     r.mirror.bytes(Buffer.from("after\r\n"));
     expect(slow.bytesAfterLastSnapshot().toString()).toBe("after\r\n");
     expect(fast.ofType("snapshot")).toHaveLength(1);

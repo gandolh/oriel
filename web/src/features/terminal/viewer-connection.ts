@@ -1,5 +1,6 @@
 import {
   VIEWER_CLOSE,
+  VIEWER_TOO_LARGE,
   viewerServerMessageSchema,
   type BlockTheme,
   type ViewerClientMessage,
@@ -23,7 +24,7 @@ type Snapshot = Extract<ViewerServerMessage, { type: "snapshot" }>;
 
 export type ConnectionStatus =
   | { kind: "connecting" }
-  | { kind: "opening" }
+  | { kind: "opening"; tooLarge?: { cols: number; rows: number } }
   | { kind: "live" }
   | { kind: "retrying"; delayMs: number }
   | { kind: "stopped"; message: string | null };
@@ -110,7 +111,12 @@ export class ViewerConnection {
     const message = parsed.data;
     switch (message.type) {
       case "state":
-        if (message.state === "opening") events.status({ kind: "opening" });
+        if (message.state !== "opening") return;
+        if (message.reason === VIEWER_TOO_LARGE && message.cols !== undefined && message.rows !== undefined) {
+          events.status({ kind: "opening", tooLarge: { cols: message.cols, rows: message.rows } });
+        } else {
+          events.status({ kind: "opening" });
+        }
         return;
       case "snapshot":
         this.attempt = 0;

@@ -4,6 +4,7 @@ import {
   createdSessionSchema,
   createSessionBodySchema,
   sessionListSchema,
+  sessionStatusSchema,
   viewerIdSchema,
 } from "@oriel/shared";
 import { z } from "zod";
@@ -15,6 +16,7 @@ import {
   type SessionModel,
   type SessionView,
 } from "../../domain/rex/index.js";
+import type { StatusModel } from "../../domain/status/index.js";
 import { ApiError } from "../../lib/errors.js";
 
 const SHELL = "com.superlogical.terminal.shell";
@@ -29,6 +31,7 @@ const createResultSchema = z.looseObject({
 export interface SessionsRoutesOptions {
   rex: Pick<RexClient, "call" | "getStatus">;
   sessions: Pick<SessionModel, "sessions" | "attach">;
+  status: Pick<StatusModel, "seen">;
   logger: RexLogger;
 }
 
@@ -51,7 +54,7 @@ function rexFailure(err: unknown, logger: RexLogger): ApiError {
 }
 
 export const sessionsRoutes: FastifyPluginAsyncZod<SessionsRoutesOptions> = async (app, options) => {
-  const { rex, sessions, logger } = options;
+  const { rex, sessions, status, logger } = options;
 
   app.get("/api/sessions", { schema: { response: { 200: sessionListSchema } } }, async () => {
     if (rex.getStatus().state !== "ready") throw new ApiError("unavailable", REX_DOWN);
@@ -96,6 +99,19 @@ export const sessionsRoutes: FastifyPluginAsyncZod<SessionsRoutesOptions> = asyn
         throw rexFailure(err, logger);
       }
       return { id: request.params.sessionId, label: view.label ?? "", blockId: focusedBlock(view) };
+    },
+  );
+
+  app.post(
+    "/api/sessions/:sessionId/seen",
+    {
+      bodyLimit: MAX_BODY_BYTES,
+      schema: { params: z.object({ sessionId: viewerIdSchema }), response: { 200: sessionStatusSchema } },
+    },
+    async (request) => {
+      const seen = status.seen(request.params.sessionId);
+      if (!seen) throw new ApiError("not_found", "Rex has no such session");
+      return seen;
     },
   );
 };

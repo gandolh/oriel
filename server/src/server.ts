@@ -2,6 +2,7 @@ import closeWithGrace from "close-with-grace";
 import { buildApp } from "./app.js";
 import { GhosttyVendorError, loadVendoredGhostty, StreamsManager, type GhosttyModule } from "./domain/mirror/index.js";
 import { RexClient, SessionModel, type RexLogger } from "./domain/rex/index.js";
+import { StatusModel } from "./domain/status/index.js";
 import { ConfigError, loadConfig, takeInheritedSockets, webDistPath, type Config } from "./config.js";
 import { ListenError, listenOnHosts, listenOnInherited, type Adopt, type Bind } from "./listen.js";
 import { loadSecret, SecretError } from "./lib/secret.js";
@@ -33,7 +34,8 @@ const rexLogger: RexLogger = {
 const rex = new RexClient({ socketPath: config.rexSocket, version: config.version, logger: rexLogger });
 
 const sessions = new SessionModel(rex, rexLogger);
-const streams = new StreamsManager({ client: rex, sessions, socketPath: config.rexSocket, logger: rexLogger });
+const streams = new StreamsManager({ client: rex, ghostty, sessions, socketPath: config.rexSocket, logger: rexLogger });
+const status = new StatusModel(rex, sessions, { logger: rexLogger });
 
 const app = await buildApp({
   config,
@@ -41,6 +43,7 @@ const app = await buildApp({
   rex,
   sessions,
   streams,
+  status,
   webDist: webDistPath(),
   logger: true,
   server: {

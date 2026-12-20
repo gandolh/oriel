@@ -1,22 +1,53 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { resetAfterTest } from "../../testing/helpers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sessionStatus } from "../../testing/events-socket";
+import { resetAfterTest, setVisibility } from "../../testing/helpers";
 import { useOpenSession } from "./useOpenSession";
+import type { SessionsState } from "./useSessions";
 
-function answer(body: unknown, status = 200) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => Response.json(body, { status })),
-  );
+let attach: { body: unknown; status: number };
+let focused: boolean;
+
+const seenCalls = () =>
+  vi.mocked(fetch).mock.calls.filter(([path]) => typeof path === "string" && path.endsWith("/seen")).length;
+
+function listed(...extra: Parameters<typeof sessionStatus>[1][]): SessionsState {
+  return { status: "ok", sessions: [sessionStatus("s1", extra[0] ?? {})] };
+}
+
+function render(initial: SessionsState) {
+  return renderHook(({ sessions }) => useOpenSession(sessions), { initialProps: { sessions: initial } });
+}
+
+async function openS1(result: { current: ReturnType<typeof useOpenSession> }) {
+  act(() => result.current.open("s1"));
+  await vi.waitFor(() => expect(result.current.state).toMatchObject({ status: "open" }));
 }
 
 describe("useOpenSession", () => {
-  afterEach(resetAfterTest);
+  beforeEach(() => {
+    attach = { body: { id: "s1", label: "work", blockId: "b1" }, status: 200 };
+    focused = true;
+    setVisibility("visible");
+    vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        path.endsWith("/seen")
+          ? Response.json(sessionStatus("s1"))
+          : Response.json(attach.body, { status: attach.status }),
+      ),
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetAfterTest();
+  });
 
   it("attaches the session and opens its focused block", async () => {
-    answer({ id: "s1", label: "work", blockId: "b1" });
-    const { result } = renderHook(() => useOpenSession());
+    const { result } = render(listed());
     act(() => result.current.open("s1"));
     expect(result.current.state).toEqual({ status: "opening", sessionId: "s1" });
     await vi.waitFor(() =>
@@ -29,14 +60,59 @@ describe("useOpenSession", () => {
   });
 
   it("says so when the session has no block, or Oriel refused", async () => {
-    answer({ id: "s1", label: "work", blockId: null });
-    const { result } = renderHook(() => useOpenSession());
+    attach = { body: { id: "s1", label: "work", blockId: null }, status: 200 };
+    const { result } = render(listed());
     act(() => result.current.open("s1"));
     await vi.waitFor(() => expect(result.current.state).toMatchObject({ status: "failed", sessionId: "s1" }));
-    answer({ code: "not_found", message: "Rex has no such session" }, 404);
+    attach = { body: { code: "not_found", message: "Rex has no such session" }, status: 404 };
     act(() => result.current.open("s1"));
     await vi.waitFor(() =>
       expect(result.current.state).toEqual({ status: "failed", sessionId: "s1", message: "Rex has no such session" }),
     );
+    expect(seenCalls()).toBe(0);
+  });
+
+  it("says seen when it opens a session", async () => {
+    const { result } = render(listed({ state: "done", unseen: true }));
+    await openS1(result);
+    await vi.waitFor(() => expect(seenCalls()).toBe(1));
+    expect(fetch).toHaveBeenCalledWith("/api/sessions/s1/seen", expect.objectContaining({ method: "POST" }));
+  });
+
+  it("says seen at once when the open session finishes while the page is in front", async () => {
+    const { result, rerender } = render(listed({ state: "working" }));
+    await openS1(result);
+    await vi.waitFor(() => expect(seenCalls()).toBe(1));
+    rerender({ sessions: listed({ state: "done", unseen: true }) });
+    await vi.waitFor(() => expect(seenCalls()).toBe(2));
+  });
+
+  it("waits for the page to come to the front when the session finishes behind it", async () => {
+    const { result, rerender } = render(listed({ state: "working" }));
+    await openS1(result);
+    await vi.waitFor(() => expect(seenCalls()).toBe(1));
+    setVisibility("hidden");
+    rerender({ sessions: listed({ state: "done", unseen: true }) });
+    focused = false;
+    setVisibility("visible");
+    await Promise.resolve();
+    expect(seenCalls()).toBe(1);
+    focused = true;
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await vi.waitFor(() => expect(seenCalls()).toBe(2));
+  });
+
+  it("says nothing for a finish in a session that isn't open", async () => {
+    const { result, rerender } = render({
+      status: "ok",
+      sessions: [sessionStatus("s1"), sessionStatus("s2")],
+    });
+    await openS1(result);
+    await vi.waitFor(() => expect(seenCalls()).toBe(1));
+    rerender({ sessions: { status: "ok", sessions: [sessionStatus("s1"), sessionStatus("s2", { unseen: true })] } });
+    await Promise.resolve();
+    expect(seenCalls()).toBe(1);
   });
 });

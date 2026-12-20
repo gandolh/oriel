@@ -1,7 +1,6 @@
-import { VIEWER_CLOSE, type BlockTheme } from "@oriel/shared";
+import { VIEWER_CLOSE, VIEWER_TOO_LARGE, type BlockTheme, type ViewerServerMessage } from "@oriel/shared";
 import type { BlockHandle, BlockStreamState } from "../../domain/mirror/index.js";
-import { BLOCK_CLOSED_REASON, type RexLogger } from "../../domain/rex/index.js";
-import { errorMessage } from "../../lib/errors.js";
+import { BLOCK_CLOSED_REASON } from "../../domain/rex/index.js";
 import type { ThemeMessage } from "../../lib/rex1.js";
 import type { InputQueue } from "./input-queue.js";
 import type { Viewer } from "./viewer.js";
@@ -9,7 +8,6 @@ import type { Viewer } from "./viewer.js";
 export interface BlockHubOptions {
   handle: BlockHandle;
   input: InputQueue;
-  logger: RexLogger;
   maxQueuedBytes: number;
   onEmpty: () => void;
 }
@@ -29,8 +27,6 @@ export class BlockHub {
   private readonly options: BlockHubOptions;
   private readonly viewers = new Set<Viewer>();
   private readonly unsubscribe: Array<() => void>;
-  private snapshotting = false;
-  private snapshotStale = false;
   private disposed = false;
 
   constructor(options: BlockHubOptions) {
@@ -116,7 +112,6 @@ export class BlockHub {
   }
 
   private onResize(cols: number, rows: number): void {
-    if (this.snapshotting) this.snapshotStale = true;
     this.toLive((viewer) => viewer.sendMessage({ type: "resize", cols, rows }));
   }
 
@@ -139,27 +134,14 @@ export class BlockHub {
     }
   }
 
+  /** Joins every waiting viewer from one snapshot of the mirror, taken at once, then the bytes after it. */
   private requestSnapshot(): void {
-    if (this.disposed || this.snapshotting || this.options.handle.state().state !== "live") return;
+    if (this.disposed || this.options.handle.state().state !== "live") return;
     if (![...this.viewers].some((viewer) => viewer.phase === "joining")) return;
-    this.snapshotting = true;
-    this.snapshotStale = false;
-    this.takeSnapshot().catch((err: unknown) => {
-      this.snapshotting = false;
-      this.options.logger.error(`a viewer's snapshot failed: ${errorMessage(err)}`);
-    });
-  }
-
-  private async takeSnapshot(): Promise<void> {
     const { mirror } = this.options.handle;
-    const snapshot = await mirror.snapshot();
-    this.snapshotting = false;
-    if (this.disposed) return;
-    const rest = snapshot && !this.snapshotStale ? mirror.since(snapshot.epoch, snapshot.position) : null;
-    if (!snapshot || !rest) {
-      this.requestSnapshot();
-      return;
-    }
+    const snapshot = mirror.snapshot();
+    const rest = snapshot ? mirror.since(snapshot.epoch, snapshot.position) : null;
+    if (!snapshot || !rest) return;
     const theme = mirror.theme();
     for (const viewer of this.viewers) {
       if (viewer.phase !== "joining") continue;
@@ -172,7 +154,7 @@ export class BlockHub {
         theme: theme ? toBlockTheme(theme) : null,
         exitCode: mirror.exitCode(),
       });
-      viewer.sendBytes(rest);
+      viewer.sendBytes(Buffer.concat([snapshot.continuation, rest]));
       viewer.phase = "live";
       viewer.epoch = snapshot.epoch;
       viewer.position = snapshot.position + rest.length;
@@ -181,8 +163,10 @@ export class BlockHub {
   }
 }
 
-function stateMessage(state: BlockStreamState) {
-  return state.state === "closed"
-    ? { type: "state" as const, state: state.state, reason: state.reason }
-    : { type: "state" as const, state: state.state };
+function stateMessage(state: BlockStreamState): ViewerServerMessage {
+  if (state.state === "closed") return { type: "state", state: state.state, reason: state.reason };
+  if (state.state === "opening" && state.tooLarge) {
+    return { type: "state", state: state.state, reason: VIEWER_TOO_LARGE, ...state.tooLarge };
+  }
+  return { type: "state", state: state.state };
 }

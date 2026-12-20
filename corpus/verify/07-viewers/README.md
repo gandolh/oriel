@@ -7,7 +7,9 @@ the whole screen, a screen of text, and a snapshot with and without a full scrol
 time until the write's callback and the longest stretch the event loop was blocked (the widest gap between
 two `setImmediate` ticks). Results: `corpus/wiki/streams-and-mirror.md`.
 
-It needs no Rex. From the repo root, after `npm install`:
+It needs no Rex. It measures the xterm mirror, which brief 25 replaced with libghostty on 2026-12-18: run it in a
+worktree at commit `cec988c`, the last with that mirror (`git worktree add <folder> cec988c`). From that folder's root,
+after `npm install`:
 
 ```sh
 npx tsc -b shared

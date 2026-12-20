@@ -1,6 +1,6 @@
 ---
-summary: Oriel's Rex control client as built by brief 03 on 2026-12-06. A RexClient in server/src/domain/rex/ holds one WebSocket to Rex's unix socket and reports connecting, ready, rex-down (with the last error) or incompatible. Calls fail with RexError (Rex's code, message, status), RexDisconnected (the connection dropped, never retried), or a local request_too_large. Events are unwrapped and combined with state results by seq. Every welcome emits a reset so the SessionModel reads its state again. client_call, client_perform and prompt requests are refused with not_supported, which takes only Oriel out of a prompt. Also the fake Rex in tests, and how to run npm run test:rex against the owner's Rex.
-updated: 2026-12-06
+summary: Oriel's Rex control client as built by brief 03 on 2026-12-06. A RexClient in server/src/domain/rex/ holds one WebSocket to Rex's unix socket and reports connecting, ready, rex-down (with the last error) or incompatible. Calls fail with RexError (Rex's code, message, status), RexDisconnected (the connection dropped, never retried), or a local request_too_large. Events are unwrapped and combined with state results by seq. Every welcome emits a reset so the SessionModel reads its state again; since 2026-12-18 it attaches every session, read only. client_call, client_perform and prompt requests are refused with not_supported, which takes only Oriel out of a prompt. Also the fake Rex in tests, and how to run npm run test:rex against the owner's Rex.
+updated: 2026-12-18
 ---
 
 # The Rex client
@@ -63,6 +63,13 @@ resume, one session's failed view read doesn't stop the others, and the whole re
 `session_view_changed` with a revision above the kept one reads `session.view`, one read at a time per session
 so a burst costs one or two. `attach(id)` calls `session.attach`. Subscribe with `onSessionsChanged` and
 `onViewChanged` (`view` is null when the session went away).
+
+Since brief 20 (2026-12-18) it attaches every session it lists, in the background, so the status model can follow
+every terminal ([session-status.md](session-status.md)). Attaching is read only: no ownership, no size. A failed
+attach is tried again with the backoff, except after a dropped connection or for a session that is gone. The model
+loads on the client's reset, so build it before `client.start()`: one built after the client is ready never
+bootstraps and hears of no new session (a live test that did so left its session behind, since `session.destroy`
+needs the session attached).
 
 ## Tests
 

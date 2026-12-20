@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { offerAgentTools } from "./agent";
 import { App } from "./App";
 import "./styles/index.css";
 
@@ -10,3 +11,4 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+offerAgentTools();

@@ -8,7 +8,7 @@
 
 ## Context
 
-The owner asked for a box under the terminal to write commands or messages for Claude in, like the prompt box in chat apps or in VS Code's Claude extension. Text is written and edited in the box, then sent to the terminal in one go. Typing in the terminal keeps working as it does now. The box's top edge is also the floor the avatars walk on ([23](../todo/23-avatars-on-the-message-box.md)).
+The owner asked for a box under the terminal to write commands or messages for Claude in, like the prompt box in chat apps or in VS Code's Claude extension. Text is written and edited in the box, then sent to the terminal in one go. Typing in the terminal keeps working as it does now. The box's top edge is also the floor the avatars walk on ([23](../done/23-avatars-on-the-message-box.md)).
 
 ## What is known (checked 2026-12-12)
 

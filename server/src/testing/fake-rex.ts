@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WebSocketServer, type WebSocket } from "ws";
 import { FakeData } from "./fake-rex-data.js";
+import { FakeStatus } from "./fake-rex-status.js";
 
 export interface FakeContext {
   connection: FakeConnection;
@@ -61,6 +62,7 @@ export class FakeRex {
   readonly tokens: string[] = [];
   helloCount = 0;
   readonly data = new FakeData();
+  readonly status = new FakeStatus((sessionId, event) => this.latest().pushSessionEvent(sessionId, event));
 
   private folder = "";
   private path = "";
@@ -79,6 +81,18 @@ export class FakeRex {
       const blockId = (payload as { block_id?: unknown } | null)?.block_id;
       if (typeof blockId !== "string") return new FakeError("invalid_argument", "block_id is required", 400);
       return { ticket: this.data.issueTicket(blockId) };
+    });
+    const blockOf = (payload: unknown): string | null => {
+      const blockId = (payload as { block_id?: unknown } | null)?.block_id;
+      return typeof blockId === "string" ? blockId : null;
+    };
+    this.handlers.set("com.superlogical.terminal.program_status", (payload) => {
+      const blockId = blockOf(payload);
+      return blockId ? this.status.readStatus(blockId) : new FakeError("invalid_argument", "block_id is required", 400);
+    });
+    this.handlers.set("com.superlogical.terminal.title", (payload) => {
+      const blockId = blockOf(payload);
+      return blockId ? this.status.readTitle(blockId) : new FakeError("invalid_argument", "block_id is required", 400);
     });
     this.options = { maxMessageBytes: options.maxMessageBytes ?? 1_048_576, apiRevision: options.apiRevision ?? 31 };
   }
