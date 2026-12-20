@@ -1,8 +1,10 @@
 ---
 title: Kitty pictures in the browser, a spike
 created: 2026-12-17
-status: open
+status: promoted
 ---
+
+**Promoted on 2026-12-20 to [brief 29](../briefs/todo/29-spike-kitty-pictures-in-the-page.md), on the owner's call to run the spike now. Its "Related, smaller" fix was built by brief 25 (the mirror re-seeds after an APC `G`).**
 
 Found by [brief 19](../briefs/done/19-spike-kitty-images-and-what-rex-tells-programs.md)
 ([terminal-features.md](../wiki/terminal-features.md)): Rex answers the Kitty graphics query with OK, programs that

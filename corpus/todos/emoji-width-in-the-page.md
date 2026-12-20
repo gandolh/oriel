@@ -1,8 +1,10 @@
 ---
 title: The page draws an emoji one cell wide
 created: 2026-12-18
-status: open
+status: promoted
 ---
+
+**Promoted on 2026-12-20 to [brief 28](../briefs/todo/28-the-page-counts-an-emoji-two-cells-wide.md): `@xterm/addon-unicode11`.**
 
 Seen in brief 25's browser check (2026-12-18): bash echoing `printf '... 😀\n'` drew the emoji over the `\` after it.
 The page's xterm.js uses its default Unicode 6 widths, where most emoji are one cell; Rex's terminal (Ghostty) and

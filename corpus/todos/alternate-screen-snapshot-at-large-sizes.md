@@ -1,8 +1,10 @@
 ---
 title: The alternate screen's snapshot at 1000x1000 blocks for over 200 ms
 created: 2026-12-18
-status: open
+status: dropped
 ---
+
+**Dropped on 2026-12-20, in the backlog grill.** With history full, the cost runs about 27 to 38 ms per million cells (history included): 11 ms at 80x24, 38 ms at 250x60, 229 ms at 1000x1000 ([the table](../wiki/streams-and-mirror.md)). A 1080p screen at a 12 px font is about 270x70, roughly 40 ms; a 4K screen is about 550x145, roughly 85 to 110 ms, between the 60 ms set for 250x60 and the 150 ms set for 1000x1000. Only sizes near the 1000x1000 cap (`VIEWER_MAX_SIZE`) pass 150 ms, and it is paid once per viewer join and per redraw while a full-screen program is up. Reopen if a measured pane passes 150 ms.
 
 Found by [brief 25](../briefs/done/25-the-mirror-is-libghostty.md) (`corpus/verify/25-libghostty-mirror/cost.ts`,
 table in [streams-and-mirror.md](../wiki/streams-and-mirror.md)). libghostty's formatter writes only the active screen,

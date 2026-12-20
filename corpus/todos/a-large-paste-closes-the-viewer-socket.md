@@ -1,8 +1,10 @@
 ---
 title: A large paste closes the viewer socket for good
 created: 2026-12-16
-status: open
+status: promoted
 ---
+
+**Promoted on 2026-12-20 to [brief 27](../briefs/todo/27-a-large-paste-is-refused-not-the-socket.md): refused with the message box's helper, not split.**
 
 Seen while reading the terminal code for [brief 22](../briefs/done/22-a-message-box-under-the-terminal.md) (not
 checked in a browser yet).

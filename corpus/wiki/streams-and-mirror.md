@@ -1,6 +1,6 @@
 ---
 summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06 and moved to libghostty by brief 25 on 2026-12-18. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, and starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger, 3 a minute). It hands Rex's Ghostty snapshot to the mirror, then splits the stream into program bytes and rex1 messages. A BlockMirror is one libghostty-vt wasm instance per block, decoded from that snapshot (the vt redraw only when it doesn't decode), with epochs and positions so a joining viewer gets a synchronous snapshot() then since() with no gap. Its only quiet re-seed follows a Kitty picture. A trap or a refused call starts the stream over; a block over 2,000,000 cells keeps no copy (too_large). The limits are 5,000 lines of history, 4 MiB of recent output, 4 MiB held while opening, 32 MiB of snapshot and 64 KiB for a rex1 message's body. Costs measured on 2026-12-18.
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # Streams and the mirror
@@ -153,5 +153,5 @@ Brief 18's `cost.ts` against the vendored file, the same day: written out as VT 
 15 ms; no other sequence over 7 ms. The xterm mirror took 39 ms, 119 ms and 393 ms for a snapshot with its
 scrollback full (2026-12-09). The brief's targets (60 ms at 80x24 and 250x60, 150 ms at 1000x1000) hold for every
 case but the alternate screen at 1000x1000, where the copy of the primary costs an encode (about 65 ms) and a
-decode (about 70 ms) on top of the formatting ([todo](../todos/alternate-screen-snapshot-at-large-sizes.md)).
+decode (about 70 ms) on top of the formatting. That case was dropped on 2026-12-20: a 4K pane comes to about 85 to 110 ms, and only sizes near the cap pass 150 ms ([the todo](../todos/alternate-screen-snapshot-at-large-sizes.md)).
 Blocks over 2,000,000 cells, such as 5000x5000, keep no copy.
