@@ -4,7 +4,7 @@ created: 2026-12-17
 status: promoted
 ---
 
-**Promoted on 2026-12-20 to [brief 29](../briefs/todo/29-spike-kitty-pictures-in-the-page.md), on the owner's call to run the spike now. Its "Related, smaller" fix was built by brief 25 (the mirror re-seeds after an APC `G`).**
+**Promoted on 2026-12-20 to [brief 29](../briefs/done/29-spike-kitty-pictures-in-the-page.md), on the owner's call to run the spike now. Its "Related, smaller" fix was built by brief 25 (the mirror re-seeds after an APC `G`). Brief 29 ran on 2026-12-21; its build is [kitty-pictures-in-the-page.md](kitty-pictures-in-the-page.md).**
 
 Found by [brief 19](../briefs/done/19-spike-kitty-images-and-what-rex-tells-programs.md)
 ([terminal-features.md](../wiki/terminal-features.md)): Rex answers the Kitty graphics query with OK, programs that

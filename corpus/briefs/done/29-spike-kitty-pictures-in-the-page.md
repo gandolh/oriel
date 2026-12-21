@@ -99,3 +99,36 @@ All settled. None is open.
 ## Owner steps
 
 None from the spike. A build brief it files waits for the owner's go.
+
+## Outcome (2026-12-21)
+
+Verdict: build xterm.js with a picture layer of our own, and move the server's mirror to libghostty-vt built from
+source with Kitty graphics on, so the 300 ms re-seed can go and a viewer that joins later gets the pictures.
+Everything is in [spike-kitty-pictures.md](../../wiki/spike-kitty-pictures.md); the build is outlined in
+[kitty-pictures-in-the-page.md](../../todos/kitty-pictures-in-the-page.md), and its two owner calls are in
+[open-questions.md](../../wiki/open-questions.md).
+
+- **Step 1:** today's page put the rows after each fixed picture 3 high and drew none; the re-seed repaired the rows.
+- **Step 2:** Zig 0.17.0, Ghostty `5d1dc62`, three one-line patches (`build-wasm.sh`); the wasm is 1,775,129 bytes,
+  sha256 `556ba618c0ea34a95ea892e11dfafc6bc4d302fe24d395ce663e8d1355c7169b`. `decode.ts` passed 10 of 10 (two fixed
+  placements and four placeholder rows listed, brief 19's exact pixels, Rex's rows, a snapshot that keeps them).
+- **Step 3:** wterm 0.6.1 and xterm.js with the layer drew `a=T` and `a=p`; our own renderer drew those and `U=1`.
+  All three kept Rex's rows at 80x24 and 250x60. ghostty-web 0.4.0 and next.33 drew nothing and drifted. Every
+  picture vanished at the re-seed. Gzipped: wterm 252,661 bytes, ghostty-web 184,838 and 461,081, our own 531,246,
+  xterm.js with the layer 92,012, against today's terminal chunk at 126,947.
+- **Step 4:** 1 and 5 MiB of base64 reached wterm in 25 and 90 frames (largest 65,538 bytes), drawn, the socket open.
+- **Step 5:** the verdict and the todo above. **Step 6:** every `oriel-test-29-` session was killed; `rex ls` showed
+  none afterwards. Screenshots stayed in a scratch folder and were deleted.
+- **Checks:** page check 23 of 23 (four candidates), 5 of 5 (baseline), 3 of 3 (limits); `bash corpus/lint.sh`
+  clean. No `npm run check`: only `corpus/` changed, which ESLint, Prettier and knip ignore.
+- **Deviations.**
+  - The first builder stopped at the 2026-12-21 wrap-up, and a second one finished from its hand-off.
+  - The page check's first runs could read the previous run's screen, before the shell's `clear` arrived. That
+    looked like a race in our own renderer. Each run now prints a tag and is read from it, so the four candidates
+    ran again. ghostty-web 0.4.0 did not, since its renderer hangs for 150 s at 250x60; its earlier rows had drifted,
+    so they were the new output.
+  - ghostty-web's `next` build (0.4.0-next.33) was added beside 0.4.0.
+  - The candidate pages were served under the container's origin through Playwright, with Chromium's local network
+    access checks off for them.
+  - The sizes in step 4 are MiB of base64.
+  - Keyboard, selection, copy and the mouse were compared from each package's API, since no adapter wired input.

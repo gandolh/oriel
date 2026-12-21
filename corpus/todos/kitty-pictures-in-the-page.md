@@ -4,7 +4,7 @@ created: 2026-12-21
 status: open
 ---
 
-From [brief 29's spike](../briefs/todo/29-spike-kitty-pictures-in-the-page.md)
+From [brief 29's spike](../briefs/done/29-spike-kitty-pictures-in-the-page.md)
 ([spike-kitty-pictures.md](../wiki/spike-kitty-pictures.md)): its verdict, outlined as a build. It waits for the
 owner's go and the two calls at the end.
 
