@@ -8,15 +8,13 @@ describe("refusal", () => {
 
   it("refuses one byte more, saying how large the text is", () => {
     expect(refusal("a".repeat(32 * 1024 + 1))).toBe(
-      "Not sent: the text is 32.1 KiB, and the box sends at most 32 KiB at once.",
+      "Not sent: the text is 32.1 KiB, and Oriel sends at most 32 KiB at once.",
     );
   });
 
   it("counts the text as UTF-8, not as characters", () => {
     // 16,385 characters of two bytes each: 32,770 bytes.
-    expect(refusal("é".repeat(16_385))).toBe(
-      "Not sent: the text is 32.1 KiB, and the box sends at most 32 KiB at once.",
-    );
+    expect(refusal("é".repeat(16_385))).toBe("Not sent: the text is 32.1 KiB, and Oriel sends at most 32 KiB at once.");
   });
 
   it("refuses a text whose escaped message would be over 64 KiB", () => {

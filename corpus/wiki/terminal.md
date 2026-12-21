@@ -1,6 +1,6 @@
 ---
 summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (pushed over the events socket since brief 20 on 2026-12-18, read every 5 s before, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. Kitty pictures are dropped and shift the rows after them (brief 19, terminal-features.md). The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks.
-updated: 2026-12-18
+updated: 2026-12-21
 ---
 
 # The terminal
@@ -60,7 +60,7 @@ and sends Rex `key` messages; xterm.js's `onData` (its own key bytes and its rep
 | --- | --- |
 | Ctrl+C with a selection, Ctrl+Shift+C | Copies the selection (`navigator.clipboard.writeText`) and clears it; nothing is sent |
 | Ctrl+C with nothing selected | The key, so the program gets an interrupt |
-| Ctrl+V, Ctrl+Shift+V | Kept from xterm.js but not prevented: the browser fires its `paste` event, which the page sends as `paste` (right-click Paste takes the same path). No clipboard-read prompt |
+| Ctrl+V, Ctrl+Shift+V | Kept from xterm.js but not prevented: the browser fires its `paste` event, which the page sends as `paste` (right-click Paste takes the same path). No clipboard-read prompt. A paste over 32 KiB of UTF-8, or whose JSON message passes 64 KiB once escaped, is not sent (the socket would close for good): the block isn't claimed, the terminal doesn't scroll, and the notice line says "Not sent: the text is 40.0 KiB, and Oriel sends at most 32 KiB at once." for 10 s; it is not split, since a program with bracketed paste would get several pastes (brief 27, 2026-12-21) |
 | A composition (`isComposing`, `Process`, `Dead`) | Left to xterm.js, which draws it; the finished text (`compositionend`) is sent as `input` |
 | Anything else | `key` with `action` `press` or `repeat`, and `release` on keyup for a key whose press was sent |
 
@@ -141,7 +141,7 @@ browser's `beforeunload` prompt).
 `npm run check` covers the key mapping (letters, shifted digits, arrows, F keys, the numpad, a Ctrl chord with
 empty text, AltGr, the sides, a release, an unknown code), the bridge (copy with and without a selection, paste,
 a composition and a dead key, a release only after a sent press), the input glue (claiming once before the
-first key when the sizes differ and not when they match, paste from the paste event, focus), the size rules,
+first key when the sizes differ and not when they match, paste from the paste event, a paste of exactly 32 KiB going and one byte more or an escaped message over 64 KiB refused with nothing sent or claimed, focus), the size rules,
 the close policy, the connection against a fake socket (messages, backoff, stop), the theme mapping, the
 bounded counts (`ESC[2147483647S` finishes at once), the session list, the form's idempotency key, opening, the
 events socket (brief 20 replaced the polling tests), and the three routes against the fake Rex. Brief 15 added `mouse.test.ts`: the buttons, held buttons and

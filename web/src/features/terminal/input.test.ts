@@ -29,7 +29,7 @@ function pasteEvent(text: string | null) {
 
 let sent: ViewerClientMessage[];
 let selected: string;
-let target: InputTarget & { copied: string[]; scrolled: number };
+let target: InputTarget & { copied: string[]; scrolled: number; refusals: string[] };
 let sizes: SizeKeeper;
 let input: TerminalInput;
 
@@ -40,6 +40,8 @@ describe("TerminalInput", () => {
     target = {
       copied: [],
       scrolled: 0,
+      refusals: [],
+      refused: (reason) => target.refusals.push(reason),
       send: (message) => sent.push(message) > 0,
       selection: () => selected,
       clearSelection: () => {
@@ -119,6 +121,33 @@ describe("TerminalInput", () => {
       { type: "paste", text: "ls -la\n" },
     ]);
     expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  it("sends a paste of exactly 32 KiB", () => {
+    input.paste(pasteEvent("a".repeat(32 * 1024)));
+    expect(sent).toHaveLength(1);
+    expect(target.refusals).toEqual([]);
+  });
+
+  it("refuses one byte more: nothing is sent, nothing claimed, nothing scrolled, and the reason is reported", () => {
+    sizes.setBlock({ cols: 80, rows: 24 });
+    sizes.setFitted({ cols: 100, rows: 24 });
+    const event = pasteEvent("a".repeat(32 * 1024 + 1));
+    input.paste(event);
+    expect(sent).toEqual([]);
+    expect(target.scrolled).toBe(0);
+    expect(target.refusals).toEqual(["Not sent: the text is 32.1 KiB, and Oriel sends at most 32 KiB at once."]);
+    expect(event.preventDefault).toHaveBeenCalled();
+    input.paste(pasteEvent("ls"));
+    expect(sent.map((message) => message.type)).toEqual(["resize", "paste"]);
+  });
+
+  it("refuses a text within 32 KiB whose escaped message passes 64 KiB", () => {
+    // 32,768 backslashes are 32 KiB of text, and each is two bytes in the JSON: 65,536 plus 26 for the rest.
+    input.paste(pasteEvent("\\".repeat(32 * 1024)));
+    expect(sent).toEqual([]);
+    expect(target.refusals).toHaveLength(1);
+    expect(target.refusals[0]).toContain("on its way, over the 64 KiB limit");
   });
 
   it("submits text as one paste, then Enter pressed and released, and scrolls to the bottom", () => {

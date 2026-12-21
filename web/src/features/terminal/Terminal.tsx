@@ -171,6 +171,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
             .writeText(text)
             .catch(() => setNotice("The browser didn't let Oriel copy the selection."));
         },
+        refused: setNotice,
         scrollToBottom: () => term.scrollToBottom(),
       },
       sizes,

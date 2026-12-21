@@ -11,9 +11,9 @@ import {
 } from "react";
 import { Button } from "../../components/ui/Button";
 import { TextArea } from "../../components/ui/TextArea";
+import { refusal } from "../../lib/limits";
 import { HistoryWalk, onFirstLine, onLastLine, remember } from "./history";
 import { boxKeyAction } from "./keys";
-import { refusal } from "./limits";
 
 /** The terminal the box writes to: the open session's focused block. */
 export interface MessageTarget {

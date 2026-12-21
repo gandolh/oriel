@@ -124,3 +124,5 @@ header. Easier: the switch reached the bridge's snapshot with no code, and the d
 line; the agent test only had to name it and check it stays on. The avatars are plain elements in an `aria-hidden`
 layer, not ui-sdk parts, so an agent doesn't see them, and the session list opens the same sessions. Harder: nothing
 new; the two tests that list every control the bridge sees both needed the new name ([avatars.md](avatars.md)).
+
+**27, the refused paste (2026-12-21).** No ui-sdk part was involved: the notice is the terminal's own line, and the check moved to a shared helper in `web/src/lib/`.

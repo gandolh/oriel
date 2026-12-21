@@ -15,7 +15,7 @@ function kib(bytes: number): string {
 export function refusal(text: string): string | null {
   const bytes = encoder.encode(text).length;
   if (bytes > VIEWER_MAX_TEXT) {
-    return `Not sent: the text is ${kib(bytes)}, and the box sends at most ${VIEWER_MAX_TEXT / 1024} KiB at once.`;
+    return `Not sent: the text is ${kib(bytes)}, and Oriel sends at most ${VIEWER_MAX_TEXT / 1024} KiB at once.`;
   }
   const message = encoder.encode(JSON.stringify({ type: "paste", text })).length;
   if (message > VIEWER_MAX_MESSAGE_BYTES) {

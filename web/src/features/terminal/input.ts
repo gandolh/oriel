@@ -1,4 +1,5 @@
 import type { RexKey, ViewerClientMessage } from "@oriel/shared";
+import { refusal } from "../../lib/limits";
 import { KeyboardBridge } from "./keyboard";
 import type { KeyEventLike } from "./keys";
 import type { SizeKeeper } from "./sizes";
@@ -9,6 +10,8 @@ export interface InputTarget {
   selection(): string;
   clearSelection(): void;
   copy(text: string): void;
+  /** A paste that was not sent, and why. */
+  refused(reason: string): void;
   scrollToBottom(): void;
 }
 
@@ -90,6 +93,11 @@ export class TerminalInput {
     event.preventDefault();
     const text = event.clipboardData?.getData("text/plain") ?? "";
     if (text === "") return;
+    const reason = refusal(text);
+    if (reason !== null) {
+      this.target.refused(reason);
+      return;
+    }
     this.claim();
     this.target.send({ type: "paste", text });
     this.target.scrollToBottom();

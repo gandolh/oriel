@@ -1,11 +1,11 @@
 ---
 summary: The message box under the terminal, built by brief 22 on 2026-12-17. Text is written in a box the width of the terminal's pane and sent to the open session's focused block in one go, as one paste and then an Enter key, through the terminal's viewer socket and its claim. Enter sends, Shift+Enter adds a line, an Enter ending a composition never sends; text over 32 KiB of UTF-8, or whose message would pass 64 KiB once escaped, is refused with a message. Disabled while the block shows the alternate screen and no program reports a status. Up and Down walk the texts sent per session (100, in memory only); Escape gives focus back to the terminal; an off switch beside the theme switch is the one thing stored. How it reaches the terminal, the resizes it causes, the seams for the avatars and ui-sdk, and the tests.
-updated: 2026-12-18
+updated: 2026-12-21
 ---
 
 # The message box
 
-Code: `web/src/features/compose/` (the box, its keys, its history, its limits, the off switch), the ui-sdk wrappers
+Code: `web/src/features/compose/` (the box, its keys, its history, the off switch), the ui-sdk wrappers
 `web/src/components/ui/TextArea.tsx` and `Switch.tsx`, and the layout in `web/src/App.tsx`. The terminal it writes to
 is in [terminal.md](terminal.md); the socket underneath in [viewers.md](viewers.md).
 
@@ -34,7 +34,7 @@ A shell and Claude Code redraw; nothing is lost. Hiding the box gives the rows b
 | Shift+Enter | Left to the textarea, which adds a line |
 | An Enter that ends a composition | Nothing: `isComposing`, or Safari's late Enter with `keyCode` 229 (the web-platform skill's IME-safe Enter) |
 | Empty text | Nothing is sent. Text of spaces is sent as written: the box never trims |
-| Over 32 KiB of UTF-8 | Refused: "Not sent: the text is 40.2 KiB, and the box sends at most 32 KiB at once." The text stays whole |
+| Over 32 KiB of UTF-8 | Refused: "Not sent: the text is 40.2 KiB, and Oriel sends at most 32 KiB at once." The text stays whole |
 | A message over 64 KiB once escaped | Refused the same way: line breaks, quotes and backslashes take two bytes in the JSON, control characters six |
 | The terminal not connected | "Not sent: the terminal isn't connected."; the text stays, and the history doesn't take it |
 
@@ -46,8 +46,7 @@ that didn't (a shell running `cat`) gets the lines as typed. The terminal scroll
 **The limits.** The server's schema counts `paste` text in UTF-16 units (32 Ki) and `ws` refuses a frame over 64 KiB;
 either closes the viewer socket for good (1008 or 1009). The box counts UTF-8 bytes, which are never fewer than the
 UTF-16 units, so a text it lets through fits both; then it measures the encoded message itself, since 32 KiB of line
-breaks is 64 KiB and 26 bytes once escaped. `refusal()` in `limits.ts` is the one helper; the terminal's own paste
-doesn't use it yet ([the todo](../todos/a-large-paste-closes-the-viewer-socket.md)).
+breaks is 64 KiB and 26 bytes once escaped. `refusal()` in `web/src/lib/limits.ts` is the one helper, and the terminal's own paste uses it too ([terminal.md](terminal.md)): since brief 27 (2026-12-21) a paste over either limit is refused in the page with the notice line, not sent.
 
 ## Full-screen programs
 
