@@ -71,3 +71,24 @@ All settled. None is open.
 - `npm run check` exits 0.
 - `bash corpus/lint.sh` is clean.
 - The outcome names the owner step: `npm run service:update` (the page changes).
+
+## Outcome (2026-12-21)
+
+Built as decided, in one commit. `refusal()` and its test moved to `web/src/lib/limits.ts` (the words now say "Oriel
+sends at most 32 KiB at once"; the escaped-message sentence did not name the box and is unchanged). `InputTarget` gained
+`refused(reason)`, which `Terminal.tsx` wires to `setNotice`; `TerminalInput.paste()` runs `refusal()` before the claim and
+returns after reporting, so a refused paste claims, sends and scrolls nothing. Not split, as decided.
+
+- **Tests** (3 more, 611 to 614): exactly 32 KiB goes; one byte more sends nothing, claims nothing, scrolls nothing and
+  reports the reason (a later small paste then claims and goes); 32,768 backslashes (32 KiB of text, 65,562 bytes
+  escaped) are refused. With the check in `paste()` switched off by hand, the second and third failed; restored.
+- **Browser check** in Chromium against the real Rex, on the built server started from the checkout with a temporary
+  secret file (not the test container, which needs a Docker image build: the controller's step). In an `oriel-test-`
+  session a synthetic paste of 40 KiB showed "Not sent: the text is 40.0 KiB, and Oriel sends at most 32 KiB at once.",
+  the terminal still took typing, the page's viewer socket never closed, and a 1 KiB paste then ran. With the fix
+  switched off the same script failed: the socket closed. Its "no close in the server's log" line passed even then
+  (the server logs no close line), so the socket watch in the page is the real evidence. The session was killed and
+  Rex's list was as before. No screenshot kept.
+- **Acceptance:** `npm run check` exit 0, 72 files, 614 tests. Owner step: `npm run service:update`.
+- **Deviation:** the brief's example of 20,000 backslashes doesn't pass 64 KiB once escaped (40,000 bytes); the test
+  uses 32,768.
