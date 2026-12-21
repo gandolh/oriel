@@ -4,7 +4,7 @@ created: 2026-12-18
 status: promoted
 ---
 
-**Promoted on 2026-12-20 to [brief 26](../briefs/todo/26-security-update-vite-8-4-4.md).**
+**Promoted on 2026-12-20 to [brief 26](../briefs/done/26-security-update-vite-8-4-4.md).**
 
 Seen in brief 24 (2026-12-18), present before it: `npm audit` reports GHSA-p4f5-76q4-ffq7 (critical) for
 `vite` 8.3.0 to 8.3.6, a development server reachable over the network that permits remote code execution. Oriel

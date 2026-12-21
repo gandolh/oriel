@@ -1,6 +1,6 @@
 ---
 summary: Where Oriel stands, as of 2026-12-18. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; the owner took brief 18's verdict on 2026-12-17, and the mirror moved to libghostty (25, done 2026-12-18), and session status reached the page over an events socket (20, done 2026-12-18), and the page moved from Base UI to ui-sdk with an agent bridge, a trial (24, done 2026-12-18), and an avatar per session walks on a strip over the message box (23, done 2026-12-18); two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; the images todo follows.
-updated: 2026-12-18
+updated: 2026-12-21
 ---
 
 # Status
@@ -10,7 +10,7 @@ and socket activation for the stable service, which waits for the owner's test a
 12 (house-style 1.7.0), 15 (the mouse and the wheel), 16 and 17 (security updates, Node 26), 18 (the libghostty spike),
 13 (session reads retry), 19 (the Kitty pictures spike), 20 (session status reaches the page), 21 (the avatar art), 22 (the message box), 23 (the avatars), 24 (the ui-sdk trial) and 25 (the mirror on libghostty). The owner took 18's verdict on 2026-12-17: 25 moved the mirror to libghostty on 2026-12-18, 13 (the session reads' retries) is done on 2026-12-17, and 14 is superseded. 20 put every session's status on an events socket the page's list reads, and 24 moved the page from Base UI to
 ui-sdk, a trial with its agent bridge whose verdict the owner takes after Lectern and Orangery; 23 put an avatar per
-session on a strip over the box, and the page shell, 26, comes next and is not written yet. Two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
+session on a strip over the box, and the page shell, 26, comes next and is not written yet. Brief 26 (2026-12-21) moved `vite` to 8.4.4, which closed the dev-server advisory; `npm audit` reports 0. Two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
 

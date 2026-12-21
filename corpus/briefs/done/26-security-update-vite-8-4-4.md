@@ -65,3 +65,23 @@ All settled. None is open.
 - `bash corpus/lint.sh` is clean.
 - The outcome names the owner step: none for the stable service (it serves the built page; a rebuild ships the same
   code), unless the build's output changed, in which case `npm run service:update`.
+
+## Outcome (2026-12-21)
+
+Built as decided, in one commit; `vite` is pinned at exactly 8.4.4 in `web/package.json`. `npm ls vite` shows one copy
+(8.4.4, also under `@vitejs/plugin-react` and `@tailwindcss/vite`); the nested 8.3.5 under `web/node_modules` is gone,
+and the lockfile lost its nested wasm-runtime entries with it (rolldown moved from 1.3.4 to 1.5.1, `@oxc-project/types`
+to 0.163.0). No config change was needed.
+
+- **Sizes**, gzipped, from a clean build on each side: main entry 161,871 and total 281,343 bytes before; 160,514 and
+  279,239 after (-2,104; the terminal chunk 118,997 to 118,247). Over 2 KB, so the table says where it came from: the
+  bundler, not the app. The rows are in [ui-sdk-trial.md](../../wiki/ui-sdk-trial.md). Before this, the checkout's
+  `node_modules` predated Task 24 and had no `@ui-sdk`, so the baseline needed an `npm ci --ignore-scripts` first.
+- **Audit:** `npm audit` reports 0; `npm ci --ignore-scripts` passes.
+- **Dev server (step 4):** `npm run dev` ran with a temporary secret file, not the owner's; Chromium opened the page on
+  loopback through a fresh link, made an `oriel-test-` session, drew its prompt and, after a click on the terminal,
+  took a typed `echo` and showed its output. No page errors; the session was killed and Rex's list was the same
+  afterwards; both servers stopped. The first try typed without clicking the terminal and nothing arrived: the page
+  does not focus it on its own, as before.
+- **Acceptance:** `npm run check` exit 0, 72 files and 611 tests before and after. The built page changed, so the owner
+  step is `npm run service:update`.
