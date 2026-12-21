@@ -1,6 +1,6 @@
 ---
 summary: The ui-sdk trial in Oriel, built by brief 24 on 2026-12-18. The page's five wrappers moved from Base UI 1.9.0 to ui-sdk 0.1.0-beta.25 (@ui-sdk/react and @ui-sdk/core, pinned exactly) with the same names, props, classes and look, and the page gained ui-sdk's agent bridge behind a default-deny policy (an agent may open a session and make one; the theme and the message box's and the avatars' off switches are refused; the message box is hidden). The JS it cost (gzipped, main entry and total, before, after the swap and after the bridge), what the checks no longer see, what was easier, what was harder, the policy as built, and the verdict, under the same headings Lectern and Orangery use; then what each later brief that touched the page found (23, the avatars).
-updated: 2026-12-18
+updated: 2026-12-21
 ---
 
 # The ui-sdk trial
@@ -23,6 +23,11 @@ total also holds the terminal's chunk (xterm.js and its addons, 118,997 bytes, t
 | Before: Base UI 1.9.0 | 115,461 | 234,460 | |
 | After the swap: ui-sdk's parts | 132,325 | 251,801 | +17,341 (+16,864 in the main entry; ui-sdk also splits off a 475-byte `announce` chunk) |
 | After the bridge: `createAgent`, `registerTools` | 154,032 | 273,505 | +21,704 |
+| 2026-12-21, before Vite 8.4.4 (after brief 23's avatars) | 161,871 | 281,343 | +7,838 since the bridge |
+| 2026-12-21, after Vite 8.4.4 (brief 26) | 160,514 | 279,239 | -2,104 |
+
+The 2026-12-21 rows are Vite 8.3.5 and 8.4.4 on the same tree, the terminal's chunk 118,997 before and 118,247 after. The 2.1 KB
+fall comes from the bundler: `npm install` moved rolldown from 1.3.4 to 1.5.1 with Vite 8.4.4, and the app's source is the same.
 
 Measured before the brief was filed, in a smaller build of three parts, the swap cost about 14 KB and the bridge
 about 22; here, in the total, they cost 17.3 and 21.7.
