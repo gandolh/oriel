@@ -194,6 +194,8 @@ now gets right: emoji, CJK, combining marks and the check mark. What stays off: 
 sequence, which Ghostty draws as one glyph (grapheme clusters) and Unicode 11 widths count piece by piece; the skin
 tone was right before only because Unicode 6 gave the emoji one cell and the modifier one. They need the graphemes
 addon, which moves with imbatranimOS's blocked todo when it drops its experimental mark. Plain emoji are far more common
-in a shell than either sequence. Readline's redraw of a line with an emoji was not re-checked beyond the row widths.
+in a shell than either sequence. Readline's redraw, checked on the test container on 2026-12-21: the line
+`: a😀b 日本 e\u0301 ✔ |` pasted at a bash prompt, four Left presses, `X` typed, End, `Z` typed, came out the same on the
+page and in `rex capture` (`: a😀b 日本 éX ✔ |Z`), with the cursor after `Z` on both.
 
 JS cost, gzipped: the terminal's chunk 118,247 to 126,947 bytes (+8,700), the total 279,250 to 287,946, the main entry the same.

@@ -330,3 +330,14 @@ A paste into the terminal over 32 KiB of UTF-8, or whose JSON message passes 64 
 ## [2026-12-21] done | Task 28: the page counts an emoji two cells wide
 
 The page loads `@xterm/addon-unicode11` 0.9.0 (pinned exactly) and activates Unicode 11 widths, so an emoji takes two cells as in Rex, and CJK, a combining mark and the check mark keep the cells Rex gives them. Measured in Chromium against `rex capture` by wrapping 200 copies of each string. Still off: skin-tone and ZWJ sequences (Ghostty draws one glyph, Unicode 11 counts the pieces), which need the graphemes addon, still experimental; the skin-tone one was right before only by accident. The terminal's chunk is 8.7 KB gzipped larger. The readline check with arrow keys was not run. `npm run check`: 73 files, 617 tests (614 before). Owner step: `npm run service:update`. [Task 28](briefs/done/28-the-page-counts-an-emoji-two-cells-wide.md), [terminal-features.md](wiki/terminal-features.md).
+
+## [2026-12-21] verify | Tasks 25, 27 and 28 on the test container
+
+`npm run test:up` built the image from 4b3a8c8 (300 MB). It carries `server/vendor/ghostty-vt/` (the wasm, its
+`.minisig`, the manifest, the licence), and the server logs "libghostty-vt 1.1.1-dev+5d1dc62, checked against its
+manifest" before it listens; `/api/health` reports Rex ready. In Chromium against it, in `oriel-test-` sessions: a 40 KiB
+paste showed the notice, sent nothing and left the socket open, typing still worked and a 1 KiB paste arrived (8 of 8);
+the width table of [terminal-features.md](wiki/terminal-features.md) came out the same as Task 28's; a readline line
+with an emoji, edited with the arrow keys, matched `rex capture`. These were the checks Tasks 25, 27 and 28 left for the
+container. [Task 25](briefs/done/25-the-mirror-is-libghostty.md), [Task 27](briefs/done/27-a-large-paste-is-refused-not-the-socket.md),
+[Task 28](briefs/done/28-the-page-counts-an-emoji-two-cells-wide.md).
