@@ -20,16 +20,16 @@ patches); `ghostty-web` 0.4.0 and 0.4.0-next.33.g3b8e484 (MIT). One run of each,
 **Build candidate 4: xterm.js kept for text, the pictures drawn in a layer of our own.** It drew `a=T` and `a=p` at
 both sizes with the rows where Rex has them. It keeps everything the page has: the keys, the composition, selection
 and copy, the mouse and wheel, WebGL, the bounded counts and Unicode 11 widths. It also keeps the 2026-12-06 decision
-to draw with xterm.js ([decisions.md](decisions.md)). The layer is about 1.5 KB gzipped, and drawing costs what
-today's terminal costs. Against it: Oriel owns the Kitty parsing and Ghostty's rule for moving the cursor past a
+to draw with xterm.js ([decisions.md](decisions.md)). The layer is about 1.5 KB gzipped, and it drew at the cost
+of bare xterm.js on its DOM renderer, the lowest of the four (today's page, on WebGL, wasn't measured). Against it: Oriel owns the Kitty parsing and Ghostty's rule for moving the cursor past a
 picture. Only `a=T` and `a=p` at the cursor were tried: `C=1`, offsets, a scroll region, deletes (`a=d`) and the
 alternate screen were not. A mismatch puts the rows off until the next snapshot. Unicode placeholders still show as
 boxes until the layer reads the placeholder cells.
 
 The others, in order:
 
-- **wterm** comes second. Ghostty does the Kitty work, so the rows are right by construction, and its widths are Rex's
-  (grapheme clusters). But the terminal costs twice the JS (253 KB gzipped against 127 KB). Everything in
+- **wterm** comes second. Ghostty does the Kitty work, so the rows are right by construction, and its widths are
+  Ghostty's own, as Rex's are (not measured here). But the terminal costs twice the JS (253 KB gzipped against 127 KB). Everything in
   `web/src/features/terminal/` would be rewritten against its API. It doesn't draw `U=1` either. The decision log
   rejected it on 2026-12-06 as a Vercel Labs experiment, and it is still 0.6.1.
 - **Our own renderer** is the only one that drew `U=1` and can decode a Ghostty snapshot. But it is 531 KB gzipped,
@@ -53,7 +53,12 @@ the controller to take to the owner. The build is outlined in
 Today's page, read as soon as `AFTER-U` showed: rows from `IMG-T` at `AFTER-T` 2, `IMG-P` 3, `AFTER-P` 5, `IMG-U` 6,
 `AFTER-U` 11, where Rex has 5, 6, 11, 12 and 17. Each fixed picture leaves the rows after it 3 too high. No picture
 is drawn: a blank row where it was, and the placeholders as boxes. 1.5 s later one snapshot had arrived (the
-re-seed), and the rows matched Rex.
+re-seed), and the rows matched Rex. Run again with the committed script after the fix to its reads, with the same rows.
+
+```sh
+NODE_PATH=<playwright>/node_modules node corpus/verify/29-kitty-pictures/page-check.mjs --bundles <bundles> \
+  --wasm <kitty wasm> --wterm-wasm <@wterm/ghostty's wasm> --only baseline
+```
 
 ## Step 2: the build
 
@@ -78,6 +83,12 @@ terminal keeps the image and its placements (18,405 bytes, decoded in 4.4 ms). b
 `probe.ts image` with this wasm decoded Rex's own snapshot with the picture in it (one image, 16,384 bytes of
 pixels), and following the stream left the rows where Rex has them.
 
+```sh
+LIB_VERSION=1.1.1-dev+5d1dc62.kitty bash corpus/verify/29-kitty-pictures/build-wasm.sh <ghostty>/src <zig> <cache> <out>
+npx tsx corpus/verify/29-kitty-pictures/decode.ts <out>/bin/ghostty-vt.wasm
+npx tsx corpus/verify/19-terminal-features/probe.ts image <out>/bin/ghostty-vt.wasm
+```
+
 ## Step 3: the candidates
 
 Each candidate ran in a page of its own, served under the container's origin, at 80x24 and then 250x60. The page was
@@ -85,6 +96,13 @@ read as soon as the run's own `AFTER-U` showed, in one call. Every read came bef
 page loaded (each includes the spike's 1.1 KB gzipped harness). Today's terminal chunk is 488,713 bytes, 126,947
 gzipped (287,946 for the whole page). Draw cost is Chromium's main-thread task time for a full screen of 16-colour
 text written to a fresh terminal, then the picture over it, each followed by three frames.
+
+```sh
+node corpus/verify/29-kitty-pictures/bundle.mjs --out <bundles> --wterm <wterm>/node_modules \
+  --ghostty-web <gw>/node_modules --ghostty-web-next <gw-next>/node_modules
+NODE_PATH=<playwright>/node_modules node corpus/verify/29-kitty-pictures/page-check.mjs ... \
+  --only wterm,ghostty-web,ghostty-web-next,own,xterm-layer
+```
 
 | | 1. wterm 0.6.1 | 2. ghostty-web 0.4.0 / next.33 | 3. our own renderer | 4. xterm.js + layer |
 | --- | --- | --- | --- | --- |
@@ -102,10 +120,9 @@ prompt) and were deleted.
 
 - **wterm**'s DOM renderer draws pictures as canvases over the grid, from its core's graphics API (32 MiB of images a
   screen by default). Its README lists virtual placements, animation and path media as unsupported.
-- **ghostty-web** 0.4.0 (from an earlier run of the same check, whose drifted rows show it read the new output):
-  its renderer went to full CPU and stopped answering after the block grew to 250x60, twice, and
-  after a snapshot (reset, then write) its buffer kept rows from before. next.33's wasm has the render state's image
-  iterator, but its JavaScript draws no pictures, and its snapshot restore sets the image storage limit to 0.
+- **ghostty-web** 0.4.0 (an earlier run; its drifted rows show it read the new output) went to full CPU and stopped
+  answering after the block grew to 250x60, twice, and after a snapshot its buffer kept rows from before. next.33's
+  wasm has the image iterator, but its JavaScript draws no pictures and its snapshot restore sets image storage to 0.
 - **Our own renderer** is a 2D canvas over the render state's rows and image iterator, painting every cell with
   `fillText`: untuned, which is why the picture at 250x60 (a repaint of the whole grid) took 112 ms.
 - **xterm.js + layer** takes APC `G` out of the bytes before xterm.js sees them, keeps images sent as bytes, draws
@@ -113,8 +130,8 @@ prompt) and were deleted.
   right `c` columns). It was measured with xterm.js's DOM renderer; the page uses WebGL, where decorations are DOM
   elements over the canvas too (not tried).
 
-The draw costs are one run. An earlier run, whose page reads were wrong but whose costs were measured the same way,
-gave numbers up to 2.4 times apart (wterm's text at 250x60: 21 ms and 50 ms). Read them as rough.
+The draw costs are one run; an earlier run measured the same way gave numbers up to 2.4 times apart (wterm's text at
+250x60: 21 ms and 50 ms), so read them as rough.
 
 **Keyboard, selection, copy and the mouse**, against brief 08's and brief 15's lists in [terminal.md](terminal.md).
 No adapter wired input, so these come from each package's API, not from a browser:
@@ -126,11 +143,14 @@ No adapter wired input, so these come from each package's API, not from a browse
   `getSelectionText`) for copy, mouse modes 1000, 1002 and 1003 and their encodings from its core for `mouse.ts`, and
   its own history scrolling. The xterm.js-only pieces go: the bounded-counts hook (Ghostty bounds counts itself), the
   Unicode 11 addon and the WebGL addon (wterm has a WebGL renderer of its own).
-- **ghostty-web** has an xterm.js-like API (`onData`, `getSelection`, `modes`, `attachCustomKeyEventHandler`), no
-  decorations or markers, and draws no pictures.
-- **Our own renderer** has none of it.
+- **ghostty-web** has an xterm.js-like API (`onData`, `getSelection`, `modes`), no decorations; **our own** has none.
 
 ## Step 4: limits
+
+```sh
+npx tsx corpus/verify/29-kitty-pictures/decode.ts <kitty wasm>          # the server's side: written, encoded, decoded
+NODE_PATH=<playwright>/node_modules node corpus/verify/29-kitty-pictures/page-check.mjs ... --only limits
+```
 
 `VIEWER_MAX_MESSAGE_BYTES` (64 KiB) is the viewer socket's `maxPayload`: it bounds what the page sends, not what it
 gets. A picture travels as the program's bytes in binary frames. `big.mjs` sent raw RGBA in 4,096-byte chunks to an
@@ -173,16 +193,10 @@ Without one of these, a viewer that joins, reloads or falls behind gets Rex's ro
 Left out by the brief, and the owner's call in the build. Rex answers `OK` to `t=f` (a PNG file) and `t=t` (a
 temporary file), and the stream then carries only the path. To show one, Oriel's server would read the file, in WSL,
 as the owner's user, since the wasm can't (patch 2 refuses paths) and the browser has no files. It would then hand
-the bytes in as if sent with `t=d`. It would have to refuse:
-
-- anything but a regular file, with links resolved first;
-- devices, pipes, `/proc` and `/sys`;
-- a file over a size cap;
-- for `t=f`, anything but a PNG (Rex refuses raw pixels from a file);
-- for `t=t`, a path outside a temporary folder or without `tty-graphics-protocol` in it, the rule kitty applies
-  before it deletes one.
-
-A `t=t` file is the terminal's to delete once read, so Rex may have removed it before Oriel looks (not checked), and
-Oriel would never delete it. The
-risk is a program in a session making Oriel's server read a file it names and show it in the browser. The program
-runs as the same user and could read the file itself, but the read moves into Oriel.
+the bytes in as if sent with `t=d`. It would have to refuse anything but a regular file (links resolved first),
+devices, pipes, `/proc` and `/sys`, a file over a size cap, anything but a PNG for `t=f` (Rex refuses raw pixels from
+a file), and for `t=t` a path outside a temporary folder or without `tty-graphics-protocol` in it (kitty's rule before
+it deletes one). A `t=t` file is the terminal's to delete once read, so Rex may have removed it before Oriel looks
+(not checked); Oriel would never delete it. The risk: a program in a session makes Oriel's server read a file it
+names and show it in the browser. The program runs as the same user and could read the file itself, but the read
+moves into Oriel.
