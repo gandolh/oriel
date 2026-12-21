@@ -11,6 +11,7 @@ import { TerminalMouse } from "./mouse";
 import { SizeKeeper, type Size } from "./sizes";
 import { pageTheme, xtermTheme } from "./theme";
 import { ViewerConnection, type ConnectionStatus } from "./viewer-connection";
+import { countWidthsAsUnicode11 } from "./widths";
 
 const SCROLLBACK = 5_000;
 const NOTICE_MS = 10_000;
@@ -119,6 +120,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
       theme: pageTheme(frame),
     });
     boundCounts(term);
+    countWidthsAsUnicode11(term);
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(pane);

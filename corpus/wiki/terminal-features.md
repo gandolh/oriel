@@ -1,6 +1,6 @@
 ---
 summary: Brief 19's spike (2026-12-17) - what Rex 1.0.1 tells the programs in its sessions, and what Oriel does with a Kitty graphics picture. Rex sets TERM=xterm-rex and TERM_PROGRAM=rex, answers the Kitty graphics query with OK (bytes, a PNG file and a temporary file alike), and passes a picture's APC G bytes to Oriel unchanged; its snapshot keeps the picture's pixels, its vt redraw doesn't. xterm.js 6 drops the picture, and because it doesn't move the cursor past it, the page and the server's mirror draw the lines that follow 3 rows high for a 4-row picture until the block is redrawn. Brief 18's prebuilt wasm, built without Kitty graphics, drifts the same way when it follows the stream. A login shell and vim 8.2 print nothing else the page needs. Verdict - yes, Oriel loses pictures today; the drift matters more than the picture; the images todo holds the spike for drawing them.
-updated: 2026-12-17
+updated: 2026-12-21
 ---
 
 # Terminal features: Kitty pictures, and what Rex tells programs
@@ -165,3 +165,35 @@ to this bash, so no prompt marks. This is one bash and one vim, not what Rex all
 OSC 52, and a program such as Neovim would push Kitty keyboard flags.
 
 The page never sends xterm.js's own answers to queries, so its "yes" for them changes nothing.
+
+## Cell widths in the page (brief 28, 2026-12-21)
+
+xterm.js counts by Unicode 6 unless told otherwise, and Rex's terminal (Ghostty) counts emoji two cells wide, so a row
+with an emoji came out one cell off on the page and the shell's redraws landed on the wrong cells. The page now loads
+`@xterm/addon-unicode11` 0.9.0 (pinned exactly) and sets `unicode.activeVersion` to `"11"` (`web/src/features/terminal/widths.ts`,
+called in `Terminal.tsx`). Not the graphemes addon: it is still marked experimental.
+
+How it was measured: in an `oriel-test-` session a script printed `K` and one test string 200 times, and the terminal
+wrapped the row where its cells ran out; the copies on the first row give the width, `(cols - 1) / copies`, on the page
+(its row text) and in `rex capture` of the same 115-column block. `rex capture` gives text, not cell positions, so this
+is the way to read widths from it. Cells per character, Rex against the page:
+
+| Character | Rex | Page before (Unicode 6) | Page after (Unicode 11) |
+| --- | --- | --- | --- |
+| `a` | 1 | 1 | 1 |
+| 😀 | 2 | 1 (off) | 2 |
+| 日本 | 4 | 4 | 4 |
+| `e` + U+0301 (combining acute) | 1 | 1 | 1 |
+| ✔ | 1 | 1 | 1 |
+| 👍🏽 (thumbs up, skin tone) | 2 | 2 | 4 (off: 2 + 2) |
+| 👨‍👩‍👧 (ZWJ family) | 2 | 3 (off) | 6 (off: three emoji at 2) |
+
+The whole row `a😀b 日本 e\u0301 ✔ 👍🏽 👨‍👩‍👧 |` is 22 cells in Rex (the sum of its parts; 5 copies fit 115 columns), 21 on the
+page before and 27 after, so the `|` lands one cell left of Rex's before, and five to its right after. What the page
+now gets right: emoji, CJK, combining marks and the check mark. What stays off: a skin-tone sequence and a ZWJ
+sequence, which Ghostty draws as one glyph (grapheme clusters) and Unicode 11 widths count piece by piece; the skin
+tone was right before only because Unicode 6 gave the emoji one cell and the modifier one. They need the graphemes
+addon, which moves with imbatranimOS's blocked todo when it drops its experimental mark. Plain emoji are far more common
+in a shell than either sequence. Readline's redraw of a line with an emoji was not re-checked beyond the row widths.
+
+JS cost, gzipped: the terminal's chunk 118,247 to 126,947 bytes (+8,700), the total 279,250 to 287,946, the main entry the same.

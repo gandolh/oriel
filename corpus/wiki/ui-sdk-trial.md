@@ -126,3 +126,5 @@ layer, not ui-sdk parts, so an agent doesn't see them, and the session list open
 new; the two tests that list every control the bridge sees both needed the new name ([avatars.md](avatars.md)).
 
 **27, the refused paste (2026-12-21).** No ui-sdk part was involved: the notice is the terminal's own line, and the check moved to a shared helper in `web/src/lib/`.
+
+**28, emoji widths (2026-12-21).** No ui-sdk part was involved: the change is an xterm.js addon in the terminal's own chunk.

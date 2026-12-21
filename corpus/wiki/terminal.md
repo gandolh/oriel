@@ -136,6 +136,8 @@ browser's `beforeunload` prompt).
   the rows after a picture land too high until a resize or a fresh stream redraws the block. A login shell and vim
   print nothing else the page needs ([terminal-features.md](terminal-features.md), brief 19, 2026-12-17).
 
+The page counts cell widths by Unicode 11 (`@xterm/addon-unicode11`, brief 28, 2026-12-21), so an emoji is two cells as in Rex; skin-tone and ZWJ sequences still differ ([terminal-features.md](terminal-features.md)).
+
 ## Tests
 
 `npm run check` covers the key mapping (letters, shifted digits, arrows, F keys, the numpad, a Ctrl chord with

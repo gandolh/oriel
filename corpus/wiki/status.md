@@ -10,7 +10,7 @@ and socket activation for the stable service, which waits for the owner's test a
 12 (house-style 1.7.0), 15 (the mouse and the wheel), 16 and 17 (security updates, Node 26), 18 (the libghostty spike),
 13 (session reads retry), 19 (the Kitty pictures spike), 20 (session status reaches the page), 21 (the avatar art), 22 (the message box), 23 (the avatars), 24 (the ui-sdk trial) and 25 (the mirror on libghostty). The owner took 18's verdict on 2026-12-17: 25 moved the mirror to libghostty on 2026-12-18, 13 (the session reads' retries) is done on 2026-12-17, and 14 is superseded. 20 put every session's status on an events socket the page's list reads, and 24 moved the page from Base UI to
 ui-sdk, a trial with its agent bridge whose verdict the owner takes after Lectern and Orangery; 23 put an avatar per
-session on a strip over the box, and the page shell, 26, comes next and is not written yet. Brief 26 (2026-12-21) moved `vite` to 8.4.4, which closed the dev-server advisory; `npm audit` reports 0. Brief 27 (2026-12-21) made the terminal refuse a paste over the socket's limits with a notice, instead of closing the socket. Two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
+session on a strip over the box, and the page shell, 26, comes next and is not written yet. Brief 26 (2026-12-21) moved `vite` to 8.4.4, which closed the dev-server advisory; `npm audit` reports 0. Brief 27 (2026-12-21) made the terminal refuse a paste over the socket's limits with a notice, instead of closing the socket, and brief 28 loaded Unicode 11 widths so an emoji is two cells on the page. Two checks of brief 08 wait for the owner's machine ([open-questions.md](open-questions.md)).
 
 ## Done so far
 
