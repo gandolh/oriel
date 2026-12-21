@@ -1,5 +1,5 @@
 ---
-summary: Brief 19's spike (2026-12-17) - what Rex 1.0.1 tells the programs in its sessions, and what Oriel does with a Kitty graphics picture. Rex sets TERM=xterm-rex and TERM_PROGRAM=rex, answers the Kitty graphics query with OK (bytes, a PNG file and a temporary file alike), and passes a picture's APC G bytes to Oriel unchanged; its snapshot keeps the picture's pixels, its vt redraw doesn't. xterm.js 6 drops the picture, and because it doesn't move the cursor past it, the page and the server's mirror draw the lines that follow 3 rows high for a 4-row picture until the block is redrawn. Brief 18's prebuilt wasm, built without Kitty graphics, drifts the same way when it follows the stream. A login shell and vim 8.2 print nothing else the page needs. Verdict - yes, Oriel loses pictures today; the drift matters more than the picture; the images todo holds the spike for drawing them.
+summary: Brief 19's spike (2026-12-17) - what Rex 1.0.1 tells the programs in its sessions, and what Oriel does with a Kitty graphics picture. Rex sets TERM=xterm-rex and TERM_PROGRAM=rex, answers the Kitty graphics query with OK (bytes, a PNG file and a temporary file alike), and passes a picture's APC G bytes to Oriel unchanged; its snapshot keeps the picture's pixels, its vt redraw doesn't. xterm.js 6 drops the picture, and because it doesn't move the cursor past it, the page and the server's mirror draw the lines that follow 3 rows high for a 4-row picture until the block is redrawn. Brief 18's prebuilt wasm, built without Kitty graphics, drifts the same way when it follows the stream. A login shell and vim 8.2 print nothing else the page needs. Verdict - yes, Oriel loses pictures today; the drift matters more than the picture. Brief 29 (2026-12-21) drew them in three of four candidate renderers with a Kitty-on wasm built from source (spike-kitty-pictures.md).
 updated: 2026-12-21
 ---
 
@@ -32,7 +32,7 @@ nothing and push the rows after it out of place. Pictures may also arrive as a f
 file (`t=t`), and then the stream carries only the path, which nothing in a browser can open.
 
 **Where brief 18's pending decision changes the answer.** The picture is lost either way: drawing it needs a renderer
-with Kitty graphics in the page (the [images todo](../todos/images-in-the-browser.md)). The drift differs:
+with Kitty graphics in the page ([spike-kitty-pictures.md](spike-kitty-pictures.md) compares four). The drift differs:
 
 - Keeping the xterm mirror, a picture is repaired only by a later resize or a stream that starts over. Treating an
   APC `G` in the program's bytes as a trigger for the quiet re-sync would redraw the mirror and its viewers from Rex
@@ -40,9 +40,8 @@ with Kitty graphics in the page (the [images todo](../todos/images-in-the-browse
 - A libghostty mirror from today's prebuilt wasm, which has Kitty graphics off, drifts exactly as xterm does when it
   follows the stream (step 4), and brief 18's outline drops the quiet re-sync that repairs it today. So brief 18's
   "exact from the first byte" holds only for streams without pictures. That replacement would need a build with
-  Kitty graphics (from source, with Zig: neither prebuilt wasm on `tip` has them) or a redraw of its own after a
-  picture. A snapshot that
-  holds a picture decodes with the right rows, so a fresh stream repairs it.
+  Kitty graphics (from source, with Zig: neither prebuilt wasm on `tip` has them; brief 29 built one) or a redraw of
+  its own after a picture. A snapshot that holds a picture decodes with the right rows, so a fresh stream repairs it.
 
 ## Step 1: what Rex tells a program
 
@@ -135,7 +134,8 @@ Brief 18's wasm exports the 22 `ghostty_kitty_graphics_*` and image functions, b
 off: the decoder reports 0 images and no image steps, and `ghostty_terminal_get(KITTY_GRAPHICS)` answers
 `UNSUPPORTED`. The header says that count is zero in such a build, so this proves nothing about placements. Both
 prebuilt files of the `tip` fetched on 2026-12-17 (1.1.1-dev+96dfdb4), `ghostty-vt.wasm` and `ghostty-vt-small.wasm`,
-have Kitty graphics off too.
+have Kitty graphics off too. Built from source with them on (brief 29), the same commit lists the picture's placements
+and follows the stream with Rex's rows.
 
 Written the stream that followed the earlier snapshot, the same build put `AFTER-T` at 2, `IMG-P` 3, `AFTER-P` 5,
 `IMG-U` 6 and `AFTER-U` 11, as xterm.js does.

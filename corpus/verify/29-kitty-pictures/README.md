@@ -77,11 +77,11 @@ passes 10 of 10. Brief 19's own probe also runs on it:
 
 The three patches, each refused with a message if the line it looks for changed shape:
 
-1. `src/terminal/build_options.zig`: `kittyGraphics()` no longer turns Kitty graphics off for every freestanding
+1. `build_options.zig` (Ghostty's terminal folder): `kittyGraphics()` no longer turns Kitty graphics off for every freestanding
    target.
-2. `src/terminal/kitty/graphics_image.zig`: on a freestanding target every medium but direct bytes (`t=d`) is
+2. `graphics_image.zig` (its Kitty folder): on a freestanding target every medium but direct bytes (`t=d`) is
    refused before a path is read. Reading a file doesn't compile for wasm, and a browser has no files to read.
-3. `src/terminal/sys.zig`: Wuffs, which Ghostty links when Kitty graphics are on, becomes the library's default PNG
+3. `sys.zig` (the terminal folder): Wuffs, which Ghostty links when Kitty graphics are on, becomes the library's default PNG
    decoder. A library build has none, and a browser has no synchronous decoder to give it.
 
 ## Install the candidates and run the page check
