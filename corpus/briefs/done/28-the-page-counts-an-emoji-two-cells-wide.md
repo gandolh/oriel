@@ -64,3 +64,23 @@ All settled. None is open.
 - No screenshot goes into git: a capture shows the real prompt.
 - `bash corpus/lint.sh` is clean.
 - The outcome names the owner step: `npm run service:update` (the page changes).
+
+## Outcome (2026-12-21)
+
+Built as decided, in one commit. `@xterm/addon-unicode11` 0.9.0 is pinned exactly in `web/package.json`;
+`web/src/features/terminal/widths.ts` loads it and sets `activeVersion` to `"11"`, and `Terminal.tsx` calls it after
+`boundCounts`. The function is not named `use…` so the hooks lint leaves it alone.
+
+- **Test:** `widths.test.ts` (3 tests, 614 to 617; 72 to 73 files): `a😀b` leaves the cursor at column 3 by default and 4
+  with the addon; `日本` is 4, `e` + U+0301 is 1 and `✔` is 1; the active version is `"11"`. Dropping the call fails
+  the first and third.
+- **Widths against Rex** (Chromium on the built server, a temporary secret, one `oriel-test-` session; the numbers and
+  the method are in [terminal-features.md](../../wiki/terminal-features.md)): `a😀b`, `日本`, `e\u0301` and `✔` agree
+  with `rex capture` after the change (the emoji did not before). Still off: a skin-tone sequence (4 cells on the page, 2 in
+  Rex; it was right before only by accident) and a ZWJ family (6, against 2), as the brief expected. The whole row's `|`
+  is 22 cells in Rex, 21 on the page before and 27 after.
+- **JS** gzipped: the terminal's chunk 118,247 to 126,947 bytes (+8,700), the total 279,250 to 287,946, the main entry
+  unchanged. Not as small as the brief guessed: the addon carries the width tables.
+- **Not done:** the readline line edited with arrow keys, which step 3 also names, was not run, and not on the test
+  container (an image build, the controller's step): the same widths were read from a server started from the checkout.
+- **Acceptance:** `npm run check` exit 0, 73 files, 617 tests. Owner step: `npm run service:update`.
