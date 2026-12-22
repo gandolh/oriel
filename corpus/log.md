@@ -345,3 +345,14 @@ container. [Task 25](briefs/done/25-the-mirror-is-libghostty.md), [Task 27](brie
 ## [2026-12-21] done | Task 29: Kitty pictures in the page, a spike
 
 Brief 19's picture program ran on today's page and four candidates on the test container. libghostty-vt was built from source with Kitty graphics on: Zig 0.17.0, Ghostty `5d1dc62`, three one-line patches, wasm sha256 `556ba618…`. It lists the picture's placements, keeps brief 19's exact pixels and follows the stream with Rex's rows. wterm 0.6.1 with `@wterm/ghostty`, a canvas of our own over that wasm, and xterm.js with a picture layer of our own each drew the picture with Rex's rows at 80x24 and 250x60. Only our own drew Unicode placeholders. ghostty-web 0.4.0 and next.33 drew none. Every picture went 300 ms later at the mirror's re-seed. Gzipped, against today's terminal at 126,947 bytes: wterm 252,661, ghostty-web 184,838 and 461,081, our own 531,246, xterm.js with the layer 92,012, the layer about 1.5 KB. 1 and 5 MiB of base64 reached the page in 25 and 90 frames; the viewer socket's 64 KiB cap is inbound only. Verdict: build xterm.js with the layer, and move the mirror to the Kitty-on wasm so the re-seed goes and later viewers get pictures. The build is a todo, [kitty-pictures-in-the-page.md](todos/kitty-pictures-in-the-page.md). It waits on two owner calls in [open-questions.md](wiki/open-questions.md): pictures sent as a path, and the self-built wasm in place of the signed prebuilt one. The page check's first runs could read the previous run's screen; each run now reads from a tag of its own, and the candidates ran again. [Task 29](briefs/done/29-spike-kitty-pictures-in-the-page.md), [spike-kitty-pictures.md](wiki/spike-kitty-pictures.md).
+
+## [2026-12-22] todo | Tasks 30 to 32 filed: from the owner's answers of the same day
+
+The owner answered the open questions and approved writing this down. Nothing was built.
+
+- [Task 30](briefs/todo/30-the-servers-copy-keeps-pictures.md), The server's copy of a terminal keeps its pictures:
+  the mirror moves to our own build of Ghostty with pictures on, so a viewer that joins later can get them.
+- [Task 31](briefs/todo/31-the-page-draws-pictures.md), The page draws the pictures a program shows: pictures sent by
+  a program appear in the terminal, and are still there after a reload.
+- [Task 32](briefs/todo/32-ask-before-showing-a-picture-from-a-file.md), Ask before showing a picture from a file: a
+  picture named by its path waits behind a Show button.

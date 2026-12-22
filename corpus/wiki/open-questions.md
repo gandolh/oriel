@@ -1,6 +1,6 @@
 ---
 summary: Questions still open for Oriel, as of 2026-12-17. None blocks a brief; the sign-in (a token link, then a cookie) and the browser terminal (xterm.js) were settled on 2026-12-06 and are in decisions.md. Left to check - on the owner's machine, from brief 08 - which Ctrl keys reach the page's terminal in a Chrome or Edge tab, and paste and copy with a real clipboard (Firefox was answered on 2026-12-12: it opens oriel.localhost and runs the terminal); and, in the brief that needs it, whether an installed web app shares the browser's cookie. What Rex's programs print that xterm.js lacks was answered by brief 19 on 2026-12-17 (terminal-features.md). Brief 29's picture build (2026-12-21) leaves the owner two calls - whether Oriel's server reads pictures sent as a path, and whether the mirror moves to a wasm built from source with Kitty graphics on.
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Open questions
@@ -9,12 +9,9 @@ The sign-in and the browser terminal were settled on 2026-12-06 ([decisions.md](
 
 ## The owner's calls from brief 29
 
-Brief 29's spike (2026-12-21, [spike-kitty-pictures.md](spike-kitty-pictures.md)) recommends drawing Kitty pictures
-with xterm.js and a layer of our own. Its build ([the todo](../todos/kitty-pictures-in-the-page.md)) waits on two calls:
-
-- **Pictures sent as a path** (`t=f`, `t=t`): left out, or read by Oriel's server with the refusals the spike lists.
-- **The mirror's wasm**: built from source with Kitty graphics on, in place of the signed prebuilt file, so a viewer
-  that joins later gets the pictures; or the prebuilt kept, and later viewers get the rows without them.
+Answered on 2026-12-22. Pictures show and stay for viewers that join later, on a wasm built here with Kitty graphics on.
+Pictures sent as a path show only after the user says yes. The builds are [task 30](../briefs/todo/30-the-servers-copy-keeps-pictures.md),
+[task 31](../briefs/todo/31-the-page-draws-pictures.md) and [task 32](../briefs/todo/32-ask-before-showing-a-picture-from-a-file.md).
 
 ## The owner's checks from brief 08
 

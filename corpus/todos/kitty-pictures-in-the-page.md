@@ -1,7 +1,7 @@
 ---
 title: Kitty pictures in the page, with xterm.js and a picture layer
 created: 2026-12-21
-status: open
+status: promoted
 ---
 
 From [brief 29's spike](../briefs/done/29-spike-kitty-pictures-in-the-page.md)
