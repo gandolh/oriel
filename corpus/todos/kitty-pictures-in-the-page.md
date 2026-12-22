@@ -28,7 +28,7 @@ owner's go and the two calls at the end.
 
 ## The server
 
-- The mirror's wasm built from source with Kitty graphics on (`corpus/verify/29-kitty-pictures/build-wasm.sh`: Zig
+- The mirror's wasm built from source with Kitty graphics on (`server/vendor/ghostty-vt/build-wasm.sh`: Zig
   0.17.0, Ghostty `5d1dc62`, three patches). It is vendored like today's, with a manifest of commit, Zig version,
   patches, size and sha256, and checked when the server starts. This revisits [decisions.md](../wiki/decisions.md)'s
   prebuilt, signed file.

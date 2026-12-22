@@ -84,7 +84,7 @@ terminal keeps the image and its placements (18,405 bytes, decoded in 4.4 ms). b
 pixels), and following the stream left the rows where Rex has them.
 
 ```sh
-LIB_VERSION=1.1.1-dev+5d1dc62.kitty bash corpus/verify/29-kitty-pictures/build-wasm.sh <ghostty>/src <zig> <cache> <out>
+LIB_VERSION=1.1.1-dev+5d1dc62.kitty bash server/vendor/ghostty-vt/build-wasm.sh <ghostty>/src <zig> <cache> <out>
 npx tsx corpus/verify/29-kitty-pictures/decode.ts <out>/bin/ghostty-vt.wasm
 npx tsx corpus/verify/19-terminal-features/probe.ts image <out>/bin/ghostty-vt.wasm
 ```

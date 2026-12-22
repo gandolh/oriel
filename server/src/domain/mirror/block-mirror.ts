@@ -1,7 +1,8 @@
 import { errorMessage } from "../../lib/errors.js";
 import type { ResizeMessage, ThemeMessage } from "../../lib/rex1.js";
 import { silentLogger, type RexLogger } from "../rex/types.js";
-import { Ghostty, NO_LIMIT, type GhosttyModule, type GhosttyTerminal } from "./ghostty/binding.js";
+import { Ghostty, NO_LIMIT, type CellSize, type GhosttyModule, type GhosttyTerminal } from "./ghostty/binding.js";
+import { Pictures, type PictureNews } from "./pictures.js";
 
 export const HISTORY_LINES = 5000;
 export const RECENT_OUTPUT_BYTES = 4 * 1024 * 1024;
@@ -11,10 +12,18 @@ export const MAX_CELLS = 2_000_000;
 export const QUIET_MS = 300;
 /** The longest unfinished sequence or character a terminal keeps, so a copy can be encoded and a viewer finish it. */
 const CONTINUATION_MAX_BYTES = 64 * 1024;
-/** A program's APC string; Rex's own rex1 messages never reach the mirror, and this build draws no Kitty pictures. */
+/** A program's APC string, one piece of a picture included; Rex's own rex1 messages never reach the mirror. */
 const APC_MAX_BYTES = 64 * 1024;
+/** Decoded pictures each screen of a terminal keeps, the oldest dropped first: one of 2560x1440 is 14.1 MiB. */
+export const PICTURE_BYTES = 16 * 1024 * 1024;
+/**
+ * How often a block's stream may start over for a picture its copy refused. A stream gets three fresh starts a
+ * minute and then waits, with its terminal closed to viewers, so pictures leave one for a stream that breaks.
+ */
+const PICTURE_RESTARTS = { count: 2, windowMs: 60_000, gapMs: 5_000 };
+/** Rex's own cell size when no client gives it one. */
+const REX_CELL: CellSize = { width: 8, height: 16 };
 const LEAVE_ALTERNATE_SCREEN = Buffer.from("\x1b[?1049l");
-const KITTY_GRAPHICS = Buffer.from("\x1b_G");
 
 export type MirrorState = "opening" | "live" | "too_large";
 
@@ -54,18 +63,18 @@ export interface BlockMirrorOptions {
 }
 
 type Op = { kind: "bytes"; data: Buffer } | { kind: "resize"; cols: number; rows: number };
-type Reseed = "picture" | "dropped";
 type Listener<T> = (value: T) => void;
 
 interface Copy {
   instance: Ghostty;
   terminal: GhosttyTerminal;
+  pictures: Pictures;
 }
 
 /**
  * The server's copy of one block's terminal, in its own libghostty-vt instance, decoded from Rex's snapshot and
- * kept by every byte after it. Rex's vt redraw seeds it only when the snapshot doesn't decode, and again at the
- * next quiet moment after a picture, which this build drops and draws the rows after too high.
+ * kept by every byte after it, its pictures included. Rex's vt redraw, which carries no pictures, seeds it only when
+ * the snapshot doesn't decode. A picture the copy refuses starts the stream over, for Rex's snapshot of it.
  */
 export class BlockMirror {
   private readonly options: BlockMirrorOptions;
@@ -77,6 +86,7 @@ export class BlockMirror {
   private copy: Copy | null = null;
   private cols = 80;
   private rows = 24;
+  private cell = REX_CELL;
   private themeMessage: ThemeMessage | null = null;
   private exit: number | null = null;
   private epoch = 0;
@@ -89,8 +99,13 @@ export class BlockMirror {
   private restarting = false;
   private pending: Op[] = [];
   private pendingBytes = 0;
-  private reseed: Reseed | null = null;
-  private lastBytes = Buffer.alloc(0);
+  /** Output was dropped during a redraw, so the copy needs another. */
+  private dropped = false;
+  /** The copy refused a picture Rex may have taken. */
+  private refused = false;
+  /** Viewers that follow the output are missing something the copy has: a snapshot at the next quiet moment. */
+  private viewersBehind = false;
+  private pictureRestarts: number[] = [];
   private quietTimer: NodeJS.Timeout | null = null;
   private disposed = false;
   private readonly outputListeners = new Set<Listener<MirrorOutput>>();
@@ -171,8 +186,7 @@ export class BlockMirror {
   /** The snapshot ended at Rex's first resize. `snapshot` is null when it was over Oriel's limit. */
   open(message: ResizeMessage, snapshot: Buffer | null): void {
     if (this.disposed || this.restarting) return;
-    this.cols = message.cols;
-    this.rows = message.rows;
+    this.takeSize(message);
     if (this.tooLarge()) {
       this.enterTooLarge();
       return;
@@ -193,8 +207,7 @@ export class BlockMirror {
 
   resize(message: ResizeMessage): void {
     if (this.disposed || this.restarting) return;
-    this.cols = message.cols;
-    this.rows = message.rows;
+    this.takeSize(message);
     if (this.tooLarge()) {
       if (this.state === "too_large") this.notifyState();
       else this.enterTooLarge();
@@ -212,7 +225,7 @@ export class BlockMirror {
     const copy = this.copy;
     if (this.state !== "live" || !copy) return;
     try {
-      copy.terminal.resize(this.cols, this.rows);
+      copy.terminal.resize(this.cols, this.rows, this.cell);
     } catch (err) {
       this.fail(`refused a resize to ${this.cols}x${this.rows}`, err);
       return;
@@ -235,7 +248,7 @@ export class BlockMirror {
   resumePendingWork(): void {
     if (this.seeding || this.restarting || this.disposed) return;
     if (this.needSeed && this.state === "opening") void this.seed();
-    else if (this.state === "live" && this.reseed) this.armQuiet();
+    else if (this.state === "live" && this.dropped) this.armQuiet();
   }
 
   bytes(data: Buffer): void {
@@ -248,12 +261,14 @@ export class BlockMirror {
     this.apply(data);
   }
 
-  /** The screen and history as VT, with the primary screen first while the alternate one is up. */
+  /** The screen, history and pictures as VT, with the primary screen first while the alternate one is up. */
   snapshot(): MirrorSnapshot | null {
     const copy = this.copy;
     if (this.state !== "live" || !copy) return null;
+    // A viewer that joins between two pieces of a picture never gets the first ones.
+    if (copy.pictures.isArriving()) this.viewersBehind = true;
     try {
-      const active = copy.terminal.formatVt();
+      const active = copy.pictures.formatVt();
       const data = copy.terminal.alternate() ? Buffer.concat([this.primaryBehind(copy), active]) : active;
       return {
         cols: this.cols,
@@ -295,6 +310,13 @@ export class BlockMirror {
     this.exitListeners.clear();
   }
 
+  private takeSize(message: ResizeMessage): void {
+    this.cols = message.cols;
+    this.rows = message.rows;
+    const { cell_width_px: width = 0, cell_height_px: height = 0 } = message;
+    if (width > 0 && height > 0) this.cell = { width: Math.round(width), height: Math.round(height) };
+  }
+
   private tooLarge(): boolean {
     return this.cols * this.rows > this.maxCells;
   }
@@ -310,16 +332,25 @@ export class BlockMirror {
 
   private decode(snapshot: Buffer): Copy {
     const instance = new Ghostty(this.options.ghostty.module);
-    const { terminal, end } = instance.decodeSnapshot(snapshot, {
-      maxContinuationBytes: CONTINUATION_MAX_BYTES,
-      beforeHistory: (decoded) => this.bound(decoded),
-    });
+    const { terminal, end, pictureIds } = this.decodeInto(instance, snapshot);
     if (end !== snapshot.length) {
       terminal.free();
       throw new Error(`it ended at byte ${end} of ${snapshot.length}`);
     }
-    if (terminal.cols() !== this.cols || terminal.rows() !== this.rows) terminal.resize(this.cols, this.rows);
-    return { instance, terminal };
+    const pixels = terminal.pixelSize();
+    const sized = pixels.width === this.cols * this.cell.width && pixels.height === this.rows * this.cell.height;
+    if (terminal.cols() !== this.cols || terminal.rows() !== this.rows || !sized) {
+      terminal.resize(this.cols, this.rows, this.cell);
+    }
+    return { instance, terminal, pictures: new Pictures(terminal, pictureIds) };
+  }
+
+  private decodeInto(instance: Ghostty, snapshot: Buffer): ReturnType<Ghostty["decodeSnapshot"]> {
+    return instance.decodeSnapshot(snapshot, {
+      maxContinuationBytes: CONTINUATION_MAX_BYTES,
+      pictureBytes: PICTURE_BYTES,
+      beforeHistory: (decoded) => this.bound(decoded),
+    });
   }
 
   /** The limits Oriel sets on every terminal it keeps: the history, and what a program may make it hold. */
@@ -327,21 +358,22 @@ export class BlockMirror {
     terminal.setSize("SCROLLBACK_MAX_LINES", this.options.historyLines ?? HISTORY_LINES);
     terminal.setSize("SCROLLBACK_MAX_BYTES", NO_LIMIT);
     terminal.setSize("APC_MAX_BYTES", APC_MAX_BYTES);
-    terminal.setSize("APC_MAX_BYTES_KITTY", 0);
+    terminal.setPictureBytes(PICTURE_BYTES);
     terminal.setSize("UNKNOWN_MAX_BYTES", 0);
     terminal.setSize("CLIPBOARD_WRITE_MAX_BYTES", 0);
     terminal.setSize("CONTINUATION_MAX_BYTES", CONTINUATION_MAX_BYTES);
   }
 
-  /** The primary screen, from a copy that left the alternate one; the formatter draws only the active screen. */
+  /**
+   * The primary screen, from a copy that left the alternate one; the formatter draws only the active screen. A copy
+   * with pictures goes into an instance of its own, dropped after: memory the block's instance grew it would keep.
+   */
   private primaryBehind(copy: Copy): Buffer {
-    const behind = copy.instance.decodeSnapshot(copy.terminal.encodeSnapshot(), {
-      maxContinuationBytes: CONTINUATION_MAX_BYTES,
-      beforeHistory: (decoded) => this.bound(decoded),
-    }).terminal;
+    const instance = copy.pictures.hasHeldAny() ? new Ghostty(this.options.ghostty.module) : copy.instance;
+    const { terminal: behind } = this.decodeInto(instance, copy.terminal.encodeSnapshot());
     try {
       behind.write(LEAVE_ALTERNATE_SCREEN);
-      return behind.formatVt();
+      return new Pictures(behind, copy.pictures.knownIds()).formatVt();
     } finally {
       behind.free();
     }
@@ -354,7 +386,6 @@ export class BlockMirror {
     this.position = 0;
     this.recent = [];
     this.recentBytes = 0;
-    this.lastBytes = Buffer.alloc(0);
     // The redraw goes first: a hub joins its viewers when the block turns live, so they get one snapshot, not two.
     for (const listener of [...this.redrawListeners]) this.notify(() => listener(this.epoch));
     this.setState("live");
@@ -372,7 +403,7 @@ export class BlockMirror {
     const copy = this.copy;
     if (!copy) return;
     try {
-      copy.terminal.write(data);
+      this.hear(copy.pictures.write(data));
     } catch (err) {
       this.fail("failed while writing output", err);
       return;
@@ -385,17 +416,14 @@ export class BlockMirror {
     while (this.recentBytes > limit && this.recent.length > 1) {
       this.recentBytes -= this.recent.shift()?.data.length ?? 0;
     }
-    if (this.holdsPicture(data)) this.reseed = "picture";
-    if (this.reseed) this.armQuiet();
+    if (this.dropped || this.refused || this.viewersBehind) this.armQuiet();
     const output: MirrorOutput = { epoch: this.epoch, position: start, data };
     for (const listener of [...this.outputListeners]) this.notify(() => listener(output));
   }
 
-  /** Whether the bytes hold a Kitty graphics command, even one split from the bytes before. */
-  private holdsPicture(data: Buffer): boolean {
-    const seam = Buffer.concat([this.lastBytes, data.subarray(0, KITTY_GRAPHICS.length - 1)]);
-    this.lastBytes = Buffer.from(data.subarray(Math.max(0, data.length - (KITTY_GRAPHICS.length - 1))));
-    return data.includes(KITTY_GRAPHICS) || seam.includes(KITTY_GRAPHICS);
+  private hear(news: PictureNews): void {
+    this.refused ||= news.refused;
+    this.viewersBehind ||= news.movedCursor;
   }
 
   /** Rex's vt redraw, written into a fresh terminal; the bytes and resizes that came during the read follow it. */
@@ -418,20 +446,16 @@ export class BlockMirror {
     if (stale()) return;
     const { ops, dropped } = this.takePending();
     let copy: Copy;
-    let picture = false;
     try {
       const instance = new Ghostty(this.options.ghostty.module);
       const terminal = instance.newTerminal(size.cols, size.rows);
-      copy = { instance, terminal };
       this.bound(terminal);
-      terminal.write(Buffer.from(redraw, "utf8"));
+      terminal.resize(size.cols, size.rows, this.cell);
+      copy = { instance, terminal, pictures: new Pictures(terminal) };
+      copy.pictures.write(Buffer.from(redraw, "utf8"));
       for (const op of ops) {
-        if (op.kind === "resize") {
-          terminal.resize(op.cols, op.rows);
-        } else {
-          terminal.write(op.data);
-          picture ||= op.data.includes(KITTY_GRAPHICS);
-        }
+        if (op.kind === "resize") terminal.resize(op.cols, op.rows, this.cell);
+        else this.hear({ ...copy.pictures.write(op.data), movedCursor: false });
       }
     } catch (err) {
       this.seeding = false;
@@ -440,8 +464,8 @@ export class BlockMirror {
     }
     this.seeding = false;
     this.install(copy);
-    this.reseed = dropped ? "dropped" : picture ? "picture" : null;
-    if (this.reseed) this.armQuiet();
+    this.dropped = dropped;
+    if (this.dropped || this.refused) this.armQuiet();
   }
 
   /** A redraw that couldn't be read: an opening mirror waits for output or the control connection to try again. */
@@ -459,13 +483,13 @@ export class BlockMirror {
         continue;
       }
       try {
-        copy.terminal.resize(op.cols, op.rows);
+        copy.terminal.resize(op.cols, op.rows, this.cell);
       } catch (err) {
         this.fail(`refused a resize to ${op.cols}x${op.rows}`, err);
         return;
       }
     }
-    if (dropped) this.reseed = "dropped";
+    this.dropped ||= dropped;
     if (ops.length > 0 || dropped) this.armQuiet();
   }
 
@@ -502,7 +526,9 @@ export class BlockMirror {
     this.needSeed = false;
     this.pending = [];
     this.pendingBytes = 0;
-    this.reseed = null;
+    this.dropped = false;
+    this.refused = false;
+    this.viewersBehind = false;
     this.clearQuiet();
   }
 
@@ -512,12 +538,12 @@ export class BlockMirror {
     this.recentBytes = 0;
   }
 
-  private armQuiet(): void {
+  private armQuiet(delayMs = this.quietMs): void {
     this.clearQuiet();
     this.quietTimer = setTimeout(() => {
       this.quietTimer = null;
       this.onQuiet();
-    }, this.quietMs);
+    }, delayMs);
   }
 
   private clearQuiet(): void {
@@ -531,14 +557,35 @@ export class BlockMirror {
       if (this.needSeed) void this.seed();
       return;
     }
-    if (this.state !== "live" || !this.reseed) return;
-    this.log.info(
-      this.reseed === "picture"
-        ? "redrawing the mirror from Rex after a picture"
-        : "redrawing the mirror from Rex after it dropped output while it was redrawn",
-    );
-    this.reseed = null;
-    void this.seed();
+    if (this.state !== "live") return;
+    if (this.dropped) {
+      this.log.info("redrawing the mirror from Rex after it dropped output while it was redrawn");
+      this.dropped = false;
+      void this.seed();
+      return;
+    }
+    if (this.refused && this.startOverForPicture()) return;
+    if (!this.viewersBehind || this.copy?.pictures.isArriving()) return;
+    this.viewersBehind = false;
+    for (const listener of [...this.redrawListeners]) this.notify(() => listener(this.epoch));
+  }
+
+  /** False while the last such restarts are too recent: the terminal stays open, and this is tried again later. */
+  private startOverForPicture(): boolean {
+    const { count, windowMs, gapMs } = PICTURE_RESTARTS;
+    const now = performance.now();
+    this.pictureRestarts = this.pictureRestarts.filter((at) => now - at < windowMs);
+    const [oldest = now] = this.pictureRestarts;
+    const latest = this.pictureRestarts.at(-1) ?? now - gapMs;
+    const wait = Math.max(latest + gapMs, this.pictureRestarts.length < count ? now : oldest + windowMs) - now;
+    if (wait > 0) {
+      this.armQuiet(wait);
+      return false;
+    }
+    this.pictureRestarts.push(now);
+    this.log.info("the mirror refused a picture; its stream starts over for Rex's snapshot of it");
+    this.restart();
+    return true;
   }
 
   private setState(state: MirrorState): void {

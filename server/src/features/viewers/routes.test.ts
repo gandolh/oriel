@@ -136,18 +136,17 @@ describe("viewing a block through Rex", () => {
     b.socket.close();
   });
 
-  it("redraws a viewer from Rex once quiet after a picture, and a second viewer gets the same rows", async () => {
-    const rex = "prompt\r\nIMG\r\n\r\n\r\n\r\nAFTER\r\n";
-    format.script.vt = rex;
+  it("redraws a viewer once quiet after a picture, and a second viewer gets the same rows", async () => {
     const a = await liveViewer();
     block.send(`IMG\r\n${kittyPicture()}AFTER\r\n`);
-    await waitFor(() => a.messages.filter((m) => m.type === "snapshot").length === 2, "a redraw after the picture");
+    await waitFor(() => a.messages.filter((m) => m.type === "snapshot").length === 2, "a snapshot after the picture");
     const b = await liveViewer();
     const rows = (viewer: TestViewer): string[] => rowsDrawnBy(viewer.screen() ?? "", 80, 24);
-    expect(rows(a)).toEqual(["prompt", "IMG", "", "", "", "AFTER"]);
+    // The picture's 4 rows start under IMG, and the output goes on in the column after its 8.
+    expect(rows(a)).toEqual(["prompt", "IMG", "", "", "", "        AFTER"]);
     expect(rows(b)).toEqual(rows(a));
-    expect(rows(a)).toEqual(rowsDrawnBy(rex, 80, 24));
-    expect(format.formatArgs.filter((args) => args["format"] === "vt")).toHaveLength(1);
+    expect(a.messages.filter((m) => m.type === "snapshot")).toHaveLength(2);
+    expect(format.formatArgs.filter((args) => args["format"] === "vt")).toEqual([]);
     a.socket.close();
     b.socket.close();
   });

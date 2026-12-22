@@ -3,16 +3,14 @@
 Four ways to draw a block with its Kitty pictures, on brief 19's picture program, against the test container.
 Results and the verdict: [corpus/wiki/spike-kitty-pictures.md](../../wiki/spike-kitty-pictures.md).
 
-Nothing here is a dependency of the repo. Zig, Ghostty's source, the built wasm and each candidate's npm packages live
-in folders outside the repo, each new and empty before its download, and the scripts take them as arguments. Run
+Nothing here is a dependency of the repo. Each candidate's npm packages live in folders outside the repo, each new and
+empty before its download, and the scripts take them as arguments. Run
 everything from the repo root with the Node in `.nvmrc`, after `npm install`.
 
 ## The scripts
 
-- `build-wasm.sh <ghostty-source> <zig> <cache-folder> <output-folder>`: step 2. Checks that the Zig is the version
-  the source's `build.zig.zon` asks for, applies three one-line patches to the source (below), and builds
-  libghostty-vt for `wasm32-freestanding` with Kitty graphics on, `ReleaseFast`, stripped. Set `LIB_VERSION` to name
-  the build; the spike used `1.1.1-dev+5d1dc62.kitty`. Prints the wasm's size and sha256.
+- Step 2's build script, `build-wasm.sh`, moved to `server/vendor/ghostty-vt/` on 2026-12-22, when brief 30 made its
+  wasm the server's own. That folder's README has the downloads, the command and the three patches.
 - `decode.ts <ghostty-vt.wasm>`: step 2's check, no Rex. Writes brief 19's picture program into a terminal of that
   wasm and checks the rows after it, the placements the render state's image iterator lists, the stored image's size
   and pixels, and a snapshot round trip; then step 4's sizes on the server's side (1 and 5 MiB of base64 written,
@@ -42,47 +40,17 @@ everything from the repo root with the Node in `.nvmrc`, after `npm install`.
 - `big.mjs <1|5> <out.json>`: step 4's program, run inside the terminal: one picture of exactly 1 or 5 MiB of base64
   (raw RGBA, `f=32`) in 4,096-byte chunks, between the rows `IMG-BIG` and `AFTER-BIG`.
 
-## Fetch Zig and Ghostty's source
+## Check the wasm
 
-The spike used Ghostty commit `5d1dc626f6e6ca98cf6187042837c4c6ca1996f9`, the commit of the server's vendored wasm
-(`server/vendor/ghostty-vt/manifest.json`), and Zig 0.17.0, the `minimum_zig_version` of its `build.zig.zon`.
-
-```sh
-mkdir <zig-folder> && cd <zig-folder>
-curl -LO https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz
-curl -L https://ziglang.org/download/index.json -o index.json
-# the tarball's sha256 must equal index.json's ["0.17.0"]["x86_64-linux"].shasum:
-# 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026
-sha256sum zig-x86_64-linux-0.17.0.tar.xz
-tar -xf zig-x86_64-linux-0.17.0.tar.xz
-
-mkdir <ghostty-folder> && cd <ghostty-folder>
-curl -L -o ghostty-5d1dc62.tar.gz https://codeload.github.com/ghostty-org/ghostty/tar.gz/5d1dc626f6e6ca98cf6187042837c4c6ca1996f9
-sha256sum ghostty-5d1dc62.tar.gz   # 606646677d3e1d649aeb638c2d99b55f2cf78f4dce4b23ffc2759269c4e874ca
-mkdir src && tar -xzf ghostty-5d1dc62.tar.gz -C src --strip-components=1
-```
-
-## Build the wasm and check it
+The server's vendored file is the one the spike built, byte for byte, so the scripts take it as it is. To build it
+again, follow `server/vendor/ghostty-vt/README.md`.
 
 ```sh
-LIB_VERSION=1.1.1-dev+5d1dc62.kitty bash corpus/verify/29-kitty-pictures/build-wasm.sh \
-  <ghostty-folder>/src <zig-folder>/zig-x86_64-linux-0.17.0/zig <cache-folder> <wasm-folder>
-npx tsx corpus/verify/29-kitty-pictures/decode.ts <wasm-folder>/bin/ghostty-vt.wasm
+npx tsx corpus/verify/29-kitty-pictures/decode.ts server/vendor/ghostty-vt/ghostty-vt.wasm
 ```
 
-The build takes a few minutes the first time and fills the cache folder with about 400 MB. The spike's wasm:
-1,775,129 bytes, sha256 `556ba618c0ea34a95ea892e11dfafc6bc4d302fe24d395ce663e8d1355c7169b`, no imports. `decode.ts`
-passes 10 of 10. Brief 19's own probe also runs on it:
-`npx tsx corpus/verify/19-terminal-features/probe.ts image <wasm-folder>/bin/ghostty-vt.wasm` (needs Rex).
-
-The three patches, each refused with a message if the line it looks for changed shape:
-
-1. `build_options.zig` (Ghostty's terminal folder): `kittyGraphics()` no longer turns Kitty graphics off for every freestanding
-   target.
-2. `graphics_image.zig` (its Kitty folder): on a freestanding target every medium but direct bytes (`t=d`) is
-   refused before a path is read. Reading a file doesn't compile for wasm, and a browser has no files to read.
-3. `sys.zig` (the terminal folder): Wuffs, which Ghostty links when Kitty graphics are on, becomes the library's default PNG
-   decoder. A library build has none, and a browser has no synchronous decoder to give it.
+`decode.ts` passes 10 of 10. Brief 19's own probe also runs on it:
+`npx tsx corpus/verify/19-terminal-features/probe.ts image server/vendor/ghostty-vt/ghostty-vt.wasm` (needs Rex).
 
 ## Install the candidates and run the page check
 
@@ -101,7 +69,7 @@ installed in a scratch folder (as brief 19's README says):
 
 ```sh
 NODE_PATH=<scratch>/node_modules node corpus/verify/29-kitty-pictures/page-check.mjs --bundles <bundles> \
-  --wasm <wasm-folder>/bin/ghostty-vt.wasm --wterm-wasm <wterm>/node_modules/@wterm/ghostty/wasm/ghostty-vt.wasm \
+  --wasm server/vendor/ghostty-vt/ghostty-vt.wasm --wterm-wasm <wterm>/node_modules/@wterm/ghostty/wasm/ghostty-vt.wasm \
   --only baseline,wterm,ghostty-web-next,own,xterm-layer --shots <shots>
 NODE_PATH=<scratch>/node_modules node corpus/verify/29-kitty-pictures/page-check.mjs ... --only limits
 ```

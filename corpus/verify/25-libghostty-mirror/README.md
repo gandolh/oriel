@@ -4,8 +4,8 @@ The server's mirror on libghostty-vt: the vendored file's signature, and what th
 [corpus/wiki/streams-and-mirror.md](../../wiki/streams-and-mirror.md).
 
 - `minisign.ts`: checks a minisign signature with Node alone (Ed25519 over the file's BLAKE2b-512, then the trusted
-  comment's global signature). Run once when the wasm was vendored; the key's source is in
-  `server/vendor/ghostty-vt/README.md`.
+  comment's global signature). Run once on 2026-12-17, on the ready-made wasm the server ran until 2026-12-22. The file
+  built here since then has no signature, so the first command below no longer runs.
 - `cost.ts`: the server's own `BlockMirror` and binding, with no Rex: opening on a snapshot whose 5,000 lines of
   history are full (every cell written, one colour a row), a burst of output, and `snapshot()` with the primary screen
   up and with the alternate screen up (the primary then comes from an encoded and decoded copy). Five runs each; it

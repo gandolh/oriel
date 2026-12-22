@@ -1,13 +1,13 @@
 ---
-summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06 and moved to libghostty by brief 25 on 2026-12-18. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, and starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger, 3 a minute). It hands Rex's Ghostty snapshot to the mirror, then splits the stream into program bytes and rex1 messages. A BlockMirror is one libghostty-vt wasm instance per block, decoded from that snapshot (the vt redraw only when it doesn't decode), with epochs and positions so a joining viewer gets a synchronous snapshot() then since() with no gap. Its only quiet re-seed follows a Kitty picture. A trap or a refused call starts the stream over; a block over 2,000,000 cells keeps no copy (too_large). The limits are 5,000 lines of history, 4 MiB of recent output, 4 MiB held while opening, 32 MiB of snapshot and 64 KiB for a rex1 message's body. Costs measured on 2026-12-18.
-updated: 2026-12-20
+summary: How Oriel's server reads a block's terminal stream and keeps its screen, as built by brief 04 on 2026-12-06 and moved to libghostty by brief 25 on 2026-12-18, with pictures since brief 30. A DataStream per block opens a data connection (ticket, HELLO or RESUME), counts every raw byte for resumes, and starts over with a new ticket when Rex asks (at most one fresh HELLO per trigger, 3 a minute). It hands Rex's Ghostty snapshot to the mirror, then splits the stream into program bytes and rex1 messages. A BlockMirror is one libghostty-vt wasm instance per block, decoded from that snapshot (the vt redraw only when it doesn't decode), with epochs and positions so a joining viewer gets a synchronous snapshot() then since() with no gap. Since brief 30 (2026-12-22) the copy keeps the Kitty pictures programs show, 16 MiB a screen, and a snapshot carries them; a picture it refuses starts the stream over, at most twice a minute. A trap or a refused call starts the stream over too; a block over 2,000,000 cells keeps no copy (too_large). The limits are 5,000 lines of history, 4 MiB of recent output, 4 MiB held while opening, 32 MiB of snapshot and 64 KiB for a rex1 message's body. Costs measured on 2026-12-18.
+updated: 2026-12-22
 ---
 
 # Streams and the mirror
 
 Code: `server/src/domain/rex/data-stream.ts` (the data connection), `server/src/domain/mirror/` (`block-mirror.ts`,
-`streams.ts`, and `ghostty/`: `binding.ts`, the hand-written binding, and `vendored.ts`, the start-up check), the wasm
-itself in `server/vendor/ghostty-vt/` (its README says where it came from), pure helpers in `server/src/lib/`
+`pictures.ts`, `streams.ts`, and `ghostty/`: `binding.ts` and `picture-store.ts`, the hand-written binding, and
+`vendored.ts`, the start-up check), the wasm itself in `server/vendor/ghostty-vt/` (its README says how it is built), pure helpers in `server/src/lib/`
 (`handshake.ts`, `rex1.ts`), and the fake Rex's data side in `server/src/testing/fake-rex-data.ts`, which sends a
 real snapshot (`server/src/testing/ghostty.ts`) and encodes Rex's side of the handshake and the rex1 messages with
 `server/src/testing/rex-wire.ts`. Rex's side of each detail is in
@@ -74,14 +74,14 @@ mirror (below), never a throw out of it.
   redraws again when quiet once live), and tries again on the next control `reset` that resumed or at the next quiet
   moment after output.
 - **Bounds set through the C API** on every terminal: 5,000 lines of history (no byte limit), 64 KiB of APC string
-  of which Kitty pictures get none, no unknown-sequence reports, no clipboard writes, and 64 KiB of continuation (an
+  (so of one piece of a picture), 16 MiB of decoded pictures a screen, no unknown-sequence reports, no clipboard writes, and 64 KiB of continuation (an
   unfinished sequence or character it keeps). Ghostty bounds the hostile counts itself (brief 18 measured each).
 - **Epochs and positions.** Each seed and each `startOver()` (a new stream) moves the epoch. A position is the number
   of program bytes since the seed. `onOutput` delivers `{ epoch, position (where the data starts), data }`.
 - **`snapshot()` is synchronous**: one formatter call on the active screen, VT with every extra but the palette,
   soft-wrapped rows joined (`UNWRAP`) so xterm.js reflows them. With the alternate screen up the primary comes
-  first: the terminal is encoded, decoded into a second terminal of the same instance, `CSI ? 1049 l` written to it,
-  and that formatted. The result is `{ cols, rows, data, continuation, epoch, position }`; `continuation` is the
+  first: the terminal is encoded, decoded into a second terminal (of the same instance, or of a throwaway one if it
+  ever held a picture), `CSI ? 1049 l` written to it, and that formatted. The result is `{ cols, rows, data, continuation, epoch, position }`; `continuation` is the
   unfinished sequence the program's next bytes complete, sent to a viewer before them. Null unless live.
 - `since(epoch, position)` returns the bytes after it, or null for another epoch, a position ahead of the output, or
   one older than the 4 MiB recent-output buffer. A viewer restores `data` and `continuation`, then applies `since`.
@@ -97,14 +97,37 @@ mirror (below), never a throw out of it.
   arrive, in order with the output. A `resize` while live is announced (`onResize`) when the mirror takes it,
   between the output before and after it; one that arrives during a seed is applied after the redraw.
 
-## Pictures re-seed the copy
+## Pictures
 
-The vendored build has Kitty graphics off, so a picture's APC `G` is dropped and the rows after it land too high, as
-they do in the page's xterm.js ([terminal-features.md](terminal-features.md)). When a program's bytes hold `ESC _ G`
-(also split across two chunks), the mirror re-seeds from the vt redraw at the next quiet moment (300 ms without
-output), whose rows are Rex's, and viewers get the fresh snapshot. The picture itself stays undrawn
-([images-in-the-browser.md](../todos/images-in-the-browser.md)). This is the only quiet re-seed: ordinary output is
-never compared with Rex, since the copy follows the stream exactly from the snapshot on.
+The copy keeps the pictures a program shows (Kitty's APC `G`) and follows the stream with Rex's rows after them. The
+page draws none yet ([task 31](../briefs/todo/31-the-page-draws-pictures.md)). `pictures.ts` writes every program byte,
+stopping where an APC string starts and ends, and compares the store's generation around each command.
+
+- **In a snapshot.** After the modes and before the text: each stored picture as `a=t,q=2`, its decoded pixels
+  (`f=24` or `f=32`) as base64 in 4,096-character pieces. Then the text, and each place right after the line it is on:
+  the cursor up to its row, `a=p,q=2,C=1` with the program's own numbers, and back down. A place is written with its
+  line because one in the history can't be reached afterwards: no cursor goes there. A terminal that never held a
+  picture is written as before, in one call.
+- **Refused pictures.** The wasm takes no path, no piece over 64 KiB and no picture over 16 MiB, and doesn't move the
+  cursor for them. The stream then starts over at the next quiet moment (300 ms), since Rex's snapshot has the pixels.
+  At most twice in 60 s and 5 s apart, so a program that keeps sending them can't use up the stream's 3 fresh HELLOs
+  and close the terminal: between restarts it stays live, with rows that may be off.
+- **Viewers that followed the stream** get one snapshot at the next quiet moment after a picture that moved the
+  cursor, because today's page doesn't move its own. So does one that joined between two pieces of a picture: that one
+  must stay once the page draws pictures.
+- **Paths never arrive.** Rex 1.0.1 reads a PNG named by `t=f`, `t=t` or `t=s` itself and streams it on as `t=d`
+  pieces (checked live on 2026-12-22). Only one Rex can't show (a missing file, raw pixels in a file) stays a path; Rex
+  draws nothing for it either.
+- **Cell size.** A picture sent without a size in cells covers as many as its pixels fill. A cell is what
+  Rex's `resize` says: 8x16 pixels in a session no client has sized (checked live), and 8x16 when it gives none.
+- **Not carried:** a picture's number (`I=`), an animation's other frames, the link between places set relative to one
+  another (each is written where it is), and a place on a line longer than the whole screen.
+- **A snapshot of Rex's over 32 MiB** seeds from the vt redraw, so its pictures are lost: pixels are raw in it, so two
+  or three full-size ones are enough. The rows are right.
+- **Memory.** 1.8 MiB for an empty terminal's instance; 34 with one 2560x1440 picture, 50 once a second one pushed
+  it out, 114 after a snapshot under a full-screen program, 178 with one on both screens. It is given back when the stream
+  starts over or the block closes. That picture's snapshot is 19.7 MB and takes about 75 ms, and xterm.js skips it in
+  0.4 s. Ten terminals with no pictures: 156 MB for the server, 151 MB before brief 30 (medians of three runs).
 
 ## Limits
 
@@ -115,7 +138,9 @@ never compared with Rex, since the copy follows the stream exactly from the snap
 | Program bytes held while opening or seeding | 4 MiB |
 | Rex's snapshot | 32 MiB; past it, the vt redraw seeds |
 | A block the mirror keeps | 2,000,000 cells; past it, `too_large` |
-| A program's APC string; its Kitty share | 64 KiB; none |
+| A program's APC string, one piece of a picture included | 64 KiB |
+| Decoded pictures | 16 MiB a screen (primary and alternate each); the oldest go first |
+| Restarts for a refused picture | 2 in 60 s, 5 s apart |
 | An unfinished sequence kept (continuation) | 64 KiB |
 | A `rex1` message's body, after `ESC _ rex1;<nonce>;` | program bytes past 64 KiB, or at any ESC but `ESC \` |
 | Quiet period | 300 ms |
@@ -128,12 +153,14 @@ never compared with Rex, since the copy follows the stream exactly from the snap
 close in the table, the exact resume count (the fake refuses a wrong one with 0x03 or 0x05), one stream for two
 holders, restarts after a reset. The fake sends a real `GHOSTSNP` snapshot of a terminal built in the test, and the
 mirror's tests check that it decodes to the same rows, history, styles and VT as its source (5,000 lines of history,
-a character split at its end, a size that differs), that a damaged or missing snapshot falls back to the redraw, that
-a 4-row Kitty picture (brief 19's bytes) leaves Rex's rows once quiet, also split between chunks, a real wasm trap
-and a refused resize starting the stream over, `too_large` and back, and the alternate screen with the primary
-behind it. `npm run test:rex` decodes a live snapshot (colours, unicode, `seq 1 3000`) and compares it with
+a character split at its end, a size that differs), that a damaged or missing snapshot falls back to the
+redraw, a real wasm trap and a refused resize starting the stream over, `too_large` and back, and the alternate screen
+with the primary behind it. `pictures.test.ts` draws a snapshot in a fresh terminal of the same wasm and finds the
+picture's pixels, place, cursor and rows: on screen, behind a full-screen program, scrolled into the history and
+deleted; then each refused kind, and the limit on restarts. `npm run test:rex` decodes a live snapshot (colours, unicode, `seq 1 3000`) and compares it with
 `format` text row by row, so a Rex update that changes the format shows there first; `live.rex.test.ts` also checks
-a mirror equal to Rex's text, a resumed socket and `block closed`.
+a mirror equal to Rex's text, a resumed socket and `block closed`, and `pictures.rex.test.ts` the rows and pictures after
+one sent directly, one with no size in cells, one sent as a path and one the copy refuses.
 
 ## Measured costs
 

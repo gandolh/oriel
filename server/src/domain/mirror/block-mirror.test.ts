@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ResizeMessage } from "../../lib/rex1.js";
 import { escapedErrors } from "../../testing/escapedErrors.js";
 import { rowsDrawnBy, rowsOf, snapshotOf, terminalOf, testGhostty } from "../../testing/ghostty.js";
-import { kittyPicture } from "../../testing/kitty-picture.js";
 import { recordingLogger } from "../../testing/recordingLogger.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { BlockMirror, type BlockMirrorOptions, type MirrorSnapshot, type MirrorState } from "./block-mirror.js";
@@ -200,36 +199,6 @@ describe("Rex's redraw as the fallback seed", () => {
     mirror.bytes(buf("x".repeat(100)));
     await waitFor(() => script.vtCalls === 2 && mirror.getState() === "live", "a second redraw when quiet");
     expect(rowsOfMirror(mirror)).toEqual(["one", "two"]);
-  });
-});
-
-describe("pictures", () => {
-  // Rex moves the cursor past the picture's 4 rows; this build drops the picture and leaves the cursor.
-  const rexRows = "IMG\r\n\r\n\r\n\r\nAFTER\r\nnext\r\n";
-
-  it("draws the rows after a 4-row picture too high, then Rex's rows once quiet, with a redraw", async () => {
-    const { mirror, script } = setup({ vt: rexRows }, { quietMs: 40 });
-    live(mirror, "IMG\r\n", resize(20, 10));
-    const redraws: number[] = [];
-    mirror.onRedraw((epoch) => redraws.push(epoch));
-    const picture = kittyPicture();
-    mirror.bytes(buf(picture.slice(0, 5000)));
-    mirror.bytes(buf(`${picture.slice(5000)}AFTER\r\nnext\r\n`));
-    expect(rowsOfMirror(mirror)).toEqual(["IMG", "AFTER", "next"]);
-    await waitFor(() => redraws.length === 1, "a redraw from Rex");
-    expect(script.vtCalls).toBe(1);
-    expect(rowsOfMirror(mirror)).toEqual(rowsDrawnBy(rexRows, 20, 10));
-    expect(rowsOfMirror(mirror)).toEqual(["IMG", "", "", "", "AFTER", "next"]);
-  });
-
-  it("finds a picture's command split between two chunks", async () => {
-    const { mirror, script } = setup({ vt: rexRows });
-    live(mirror, "IMG\r\n", resize(20, 10));
-    const picture = kittyPicture();
-    mirror.bytes(buf(picture.slice(0, 2)));
-    mirror.bytes(buf(picture.slice(2)));
-    await waitFor(() => script.vtCalls === 1 && mirror.currentEpoch() === 2, "a redraw from Rex");
-    expect(rowsOfMirror(mirror)).toEqual(rowsDrawnBy(rexRows, 20, 10));
   });
 
   it("never reads the redraw after ordinary output", async () => {

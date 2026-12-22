@@ -5,6 +5,7 @@ import type { ResizeMessage } from "../../lib/rex1.js";
 import { rowsOf, testGhostty } from "../../testing/ghostty.js";
 import { waitFor } from "../../testing/waitFor.js";
 import { DataStream, readFormat, RexClient, RexError, SessionModel } from "../rex/index.js";
+import { PICTURE_BYTES } from "./block-mirror.js";
 import { Ghostty } from "./ghostty/binding.js";
 
 const runtimeDir = process.env["XDG_RUNTIME_DIR"] ?? join("/run/user", String(process.getuid?.() ?? 1000));
@@ -106,6 +107,7 @@ describe("Rex's snapshot, decoded by the vendored libghostty", () => {
 
     const { terminal, end } = new Ghostty(testGhostty().module).decodeSnapshot(bytes, {
       maxContinuationBytes: 1 << 20,
+      pictureBytes: PICTURE_BYTES,
       beforeHistory: () => undefined,
     });
     expect(end).toBe(bytes.length);

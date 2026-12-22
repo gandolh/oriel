@@ -1,6 +1,6 @@
 ---
-summary: Locked calls for Oriel, settled on 2026-12-06 and 2026-12-09 (one revisited on 2026-12-17), each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust, because Rex for Windows needs a pipe flag Node cannot set. The page follows Rex for Mac's layout with Rexia's theme picker and tab position. The stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690, and test builds run as Docker containers on 7691 (revisited after the spike). The server's mirror began as a headless xterm seeded from Rex's vt redraw and was revisited on 2026-12-17: it is libghostty-vt, Ghostty's prebuilt wasm, vendored and pinned, which decodes Rex's snapshot exactly. The name is Oriel, with a sprite-gen pixel-draw logo. Sign-in began as a token link and a cookie under oriel.localhost, and was revisited the same day as a one-time link code, a per-origin key beside the cookie and both loopback addresses, because the cookie reached other local servers. The browser draws terminals with xterm.js, and Rex's client.key encodes the keys. On 2026-12-09 the owner chose a browser tab as the main way to open Oriel, so its own keys sit behind a Ctrl+B prefix and copy and paste follow Windows Terminal. Read before proposing to change any of these.
-updated: 2026-12-17
+summary: Locked calls for Oriel, settled on 2026-12-06 and 2026-12-09 (revisited on 2026-12-17 and 2026-12-22), each with what was rejected and why. Rex runs inside WSL, so Oriel is pure TypeScript on Node with no Rust, because Rex for Windows needs a pipe flag Node cannot set. The page follows Rex for Mac's layout with Rexia's theme picker and tab position. The stable Oriel runs as a systemd user service in WSL on 127.0.0.1:7690, and test builds run as Docker containers on 7691 (revisited after the spike). The server's mirror began as a headless xterm seeded from Rex's vt redraw and was revisited on 2026-12-17: it is libghostty-vt as wasm, vendored and pinned, which decodes Rex's snapshot exactly. Since 2026-12-22 that wasm is built here from Ghostty's source with Kitty graphics on, so the mirror keeps the pictures programs show. The name is Oriel, with a sprite-gen pixel-draw logo. Sign-in began as a token link and a cookie under oriel.localhost, and was revisited the same day as a one-time link code, a per-origin key beside the cookie and both loopback addresses, because the cookie reached other local servers. The browser draws terminals with xterm.js, and Rex's client.key encodes the keys. On 2026-12-09 the owner chose a browser tab as the main way to open Oriel, so its own keys sit behind a Ctrl+B prefix and copy and paste follow Windows Terminal. Read before proposing to change any of these.
+updated: 2026-12-22
 ---
 
 # Decisions
@@ -61,6 +61,18 @@ xterm in every case it measured and safe against damaged snapshots and hostile c
 ([spike-libghostty-mirror.md](spike-libghostty-mirror.md)). Rejected: hardening the xterm mirror (briefs 13 and 14 as
 first written), which kept the redraw's race and the quiet re-sync; and one instance shared by every block, which
 keeps the largest block's memory for good and lets one trap cost every block. Brief 25 builds it.
+
+_Revisited on 2026-12-22 by the owner after brief 29's spike: the wasm is built here, not fetched. See the next entry._
+
+## The mirror's wasm is built here, with Kitty graphics on
+_2026-12-22, the owner's call after brief 29's spike, a revisit of the entry above_. The mirror's `ghostty-vt.wasm` is
+built from Ghostty's source with Zig 0.17.0 and three one-line patches, and vendored with the script that builds it.
+Why: pictures show and they stay, so a viewer that joins later or reloads has to get them, and only the server's copy
+can give them. Ghostty's ready-made wasm has pictures off. The price is its signature: nobody else signs a file we
+build, so the build has to give the same file every time, and the manifest pins its sha256, its source commit, the Zig
+version and the patches. A terminal keeps 16 MiB of pictures a screen, since one full 2560x1440 picture is 14.1 MiB and
+the wasm's memory never shrinks. A picture the copy refuses starts the stream over, because Rex's snapshot holds the
+pixels and its text redraw doesn't. Rejected: keeping the ready-made file and leaving later viewers with blank rows.
 
 ## The name Oriel, and a pixel-drawn logo
 _2026-12-06_. An oriel is a window built out from a wall: a window onto Rex. The name follows the

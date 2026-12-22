@@ -8,7 +8,9 @@ import { Ghostty, type GhosttyModule } from "./binding.js";
 
 const manifestSchema = z.object({
   file: z.string().regex(/^[\w.-]+\.wasm$/),
-  release: z.string(),
+  source: z.string().regex(/^[0-9a-f]{40}$/),
+  zig: z.string().min(1),
+  patches: z.array(z.string().min(1)),
   commit: z.string().min(1),
   version: z.string().min(1),
   bytes: z.number().int().positive(),

@@ -1,4 +1,5 @@
 import { Ghostty, NO_LIMIT, type GhosttyModule, type GhosttyTerminal } from "../domain/mirror/ghostty/binding.js";
+import { PictureStore, type Placement } from "../domain/mirror/ghostty/picture-store.js";
 import { loadVendoredGhostty } from "../domain/mirror/ghostty/vendored.js";
 
 let loaded: GhosttyModule | null = null;
@@ -15,11 +16,16 @@ function scratch(): Ghostty {
   return instance;
 }
 
-/** A terminal of its own in a scratch instance, with no history limit, holding `bytes`. Free it when done. */
+/**
+ * A terminal of its own in a scratch instance, with no history limit, cells of 8x16 pixels, and room for pictures,
+ * holding `bytes`. Free it when done.
+ */
 export function terminalOf(bytes: string | Uint8Array, cols = 80, rows = 24): GhosttyTerminal {
   const terminal = scratch().newTerminal(cols, rows);
   terminal.setSize("SCROLLBACK_MAX_BYTES", NO_LIMIT);
   terminal.setSize("CONTINUATION_MAX_BYTES", 1 << 20);
+  terminal.setPictureBytes(64 << 20);
+  terminal.resize(cols, rows, { width: 8, height: 16 });
   terminal.write(typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes);
   return terminal;
 }
@@ -52,4 +58,23 @@ export function rowsDrawnBy(vt: string | Uint8Array, cols: number, rows: number)
   } finally {
     terminal.free();
   }
+}
+
+export interface ShownPicture extends Placement {
+  width: number;
+  height: number;
+  pixels: Buffer;
+}
+
+/** Every place the active screen and its history show a picture in, top to bottom, each with the picture's pixels. */
+export function picturesOf(terminal: GhosttyTerminal): ShownPicture[] {
+  const store = new PictureStore(terminal);
+  return store
+    .placements()
+    .map((placement) => {
+      const picture = store.read(placement.imageId);
+      if (!picture) throw new Error(`picture ${placement.imageId} has no pixels`);
+      return { ...placement, width: picture.width, height: picture.height, pixels: Buffer.from(picture.pixels) };
+    })
+    .sort((a, b) => (a.at?.row ?? -1) - (b.at?.row ?? -1) || a.imageId - b.imageId || a.placementId - b.placementId);
 }

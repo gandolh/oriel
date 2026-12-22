@@ -28,8 +28,8 @@ function editManifest(dir: string, change: Record<string, unknown>): void {
 describe("the vendored ghostty-vt.wasm", () => {
   it("loads the build the manifest names", () => {
     const ghostty = loadVendoredGhostty();
-    expect(ghostty.version).toBe("1.1.1-dev+5d1dc62");
-    expect(ghostty.commit).toBe("5d1dc62");
+    expect(ghostty.version).toBe("1.1.1-dev+5d1dc62.kitty");
+    expect(ghostty.commit).toBe("5d1dc62.kitty");
     expect(ghostty.module).toBeInstanceOf(WebAssembly.Module);
   });
 
@@ -48,19 +48,21 @@ describe("the vendored ghostty-vt.wasm", () => {
     wasm[1000] = (wasm[1000] ?? 0) ^ 0xff;
     writeFileSync(join(dir, "ghostty-vt.wasm"), wasm);
     expect(() => loadVendoredGhostty(dir)).toThrow(GhosttyVendorError);
-    expect(() => loadVendoredGhostty(dir)).toThrow(/sha256 [0-9a-f]{64}; the manifest says baf1c9f6/);
+    expect(() => loadVendoredGhostty(dir)).toThrow(/sha256 [0-9a-f]{64}; the manifest says 556ba618/);
   });
 
   it("refuses a wasm whose version isn't the manifest's, though its hash is", () => {
     const dir = copyOfVendor();
     editManifest(dir, { version: "1.1.0" });
-    expect(() => loadVendoredGhostty(dir)).toThrow(/reports version 1\.1\.1-dev\+5d1dc62; the manifest says 1\.1\.0/);
+    expect(() => loadVendoredGhostty(dir)).toThrow(
+      /reports version 1\.1\.1-dev\+5d1dc62\.kitty; the manifest says 1\.1\.0/,
+    );
   });
 
   it("refuses a wasm whose commit isn't the manifest's", () => {
     const dir = copyOfVendor();
     editManifest(dir, { commit: "0000000" });
-    expect(() => loadVendoredGhostty(dir)).toThrow(/reports commit 5d1dc62; the manifest says 0000000/);
+    expect(() => loadVendoredGhostty(dir)).toThrow(/reports commit 5d1dc62\.kitty; the manifest says 0000000/);
   });
 
   it("refuses a folder with no manifest, or a wasm of another size", () => {
@@ -68,7 +70,7 @@ describe("the vendored ghostty-vt.wasm", () => {
     rmSync(join(missing, "manifest.json"));
     expect(() => loadVendoredGhostty(missing)).toThrow(GhosttyVendorError);
     const shorter = copyOfVendor();
-    editManifest(shorter, { bytes: 1_275_287 });
-    expect(() => loadVendoredGhostty(shorter)).toThrow(/is 1275288 bytes; the manifest says 1275287/);
+    editManifest(shorter, { bytes: 1_775_128 });
+    expect(() => loadVendoredGhostty(shorter)).toThrow(/is 1775129 bytes; the manifest says 1775128/);
   });
 });

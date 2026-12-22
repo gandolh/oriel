@@ -350,9 +350,13 @@ Brief 19's picture program ran on today's page and four candidates on the test c
 
 The owner answered the open questions and approved writing this down. Nothing was built.
 
-- [Task 30](briefs/todo/30-the-servers-copy-keeps-pictures.md), The server's copy of a terminal keeps its pictures:
+- [Task 30](briefs/done/30-the-servers-copy-keeps-pictures.md), The server's copy of a terminal keeps its pictures:
   the mirror moves to our own build of Ghostty with pictures on, so a viewer that joins later can get them.
 - [Task 31](briefs/todo/31-the-page-draws-pictures.md), The page draws the pictures a program shows: pictures sent by
   a program appear in the terminal, and are still there after a reload.
 - [Task 32](briefs/todo/32-ask-before-showing-a-picture-from-a-file.md), Ask before showing a picture from a file: a
   picture named by its path waits behind a Show button.
+
+## [2026-12-22] done | Task 30: the server's copy of a terminal keeps its pictures
+
+The mirror runs a libghostty-vt built here from Ghostty's source with Kitty graphics on, in place of the ready-made, signed one (a revisit in [decisions.md](wiki/decisions.md)); two clean builds gave the spike's sha256, `556ba618…`. A snapshot carries each picture and each place it is shown, those scrolled into the history included, up to 16 MiB a screen. The redraw from Rex's text after a picture is gone: a picture the copy refuses starts the stream over for Rex's snapshot, at most twice a minute and 5 s apart, and a viewer that followed the stream gets one snapshot after a picture until the page draws them. Found on the way: Rex 1.0.1 streams a picture named by a path as plain data, so Oriel can't tell it apart, and task 32 needs an answer before it is built ([open-questions.md](wiki/open-questions.md)). Ten terminals with no pictures take 155.7 MB, 150.7 before. `npm run check`: 74 files, 641 tests (617 before); `npm run test:rex`: 17 (13 before). Owner step: `npm run service:update`. [Task 30](briefs/done/30-the-servers-copy-keeps-pictures.md), [streams-and-mirror.md](wiki/streams-and-mirror.md).
