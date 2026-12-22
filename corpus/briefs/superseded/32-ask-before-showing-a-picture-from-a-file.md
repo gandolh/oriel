@@ -1,3 +1,7 @@
+> Dropped on 2026-12-22, never built: Rex reads the file itself and sends the picture on like any other, so Oriel can't
+> tell which ones came from a file. The owner agreed that they show without a question
+> ([decisions.md](../../wiki/decisions.md)).
+
 # Task 32: Ask before showing a picture from a file
 
 **Depends on:** 31.

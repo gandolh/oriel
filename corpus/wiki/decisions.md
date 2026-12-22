@@ -136,3 +136,9 @@ paste follow Windows Terminal: Ctrl+C copies when text is selected and interrupt
 Ctrl+Shift+C and Ctrl+Shift+V work too. Rejected: the installed app window as the main way (it moves the
 manifest earlier and still loses Ctrl+N), Rex for Mac's Cmd keys (a Windows browser has none), Ctrl+Shift or
 Alt+Shift chords (the browser keeps many of them in a tab, and Alt is the shell's Meta), and no default keys.
+
+## A picture from a file shows without a question
+_2026-12-22, the owner's call_. A program can name a file and leave the reading to the terminal. Rex reads it and
+streams the picture on like any other, so Oriel never learns that a file was involved. Those pictures show like the
+rest. Rejected: a question once per terminal before any picture. It would sit in front of every picture to catch a few,
+and only the signed-in owner sees the page.

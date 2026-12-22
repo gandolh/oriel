@@ -354,7 +354,7 @@ The owner answered the open questions and approved writing this down. Nothing wa
   the mirror moves to our own build of Ghostty with pictures on, so a viewer that joins later can get them.
 - [Task 31](briefs/done/31-the-page-draws-pictures.md), The page draws the pictures a program shows: pictures sent by
   a program appear in the terminal, and are still there after a reload.
-- [Task 32](briefs/todo/32-ask-before-showing-a-picture-from-a-file.md), Ask before showing a picture from a file: a
+- [Task 32](briefs/superseded/32-ask-before-showing-a-picture-from-a-file.md), Ask before showing a picture from a file: a
   picture named by its path waits behind a Show button.
 
 ## [2026-12-22] done | Task 30: the server's copy of a terminal keeps its pictures
@@ -364,3 +364,7 @@ The mirror runs a libghostty-vt built here from Ghostty's source with Kitty grap
 ## [2026-12-22] done | Task 31: the page draws the pictures a program shows
 
 A layer of our own over xterm.js draws Kitty pictures on a canvas, moves the cursor past them as Ghostty does, and keeps them after a reload and in a second tab; the server's wasm is the judge in its tests. The snapshot the server sent after every picture is gone, and messages carry Rex's cell size where it isn't 8x16. The terminal's chunk grew by 4,999 bytes gzipped (126,947 to 131,946). Rex sends a picture from a file on like any other, so those show with no question: task 32 can't be built as written and waits for an answer ([open-questions.md](wiki/open-questions.md)). [Task 31](briefs/done/31-the-page-draws-pictures.md), [terminal.md](wiki/terminal.md).
+
+## [2026-12-22] maintenance | Task 32 is dropped: a picture from a file shows without a question
+
+Rex reads the file itself and streams the picture on as plain data, so Oriel can't tell it from any other and can't ask only for those. The owner agreed that they show ([decisions.md](wiki/decisions.md)); [Task 32](briefs/superseded/32-ask-before-showing-a-picture-from-a-file.md) moved to `superseded/`. `npm run service:update` waits on nothing now.

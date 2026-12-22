@@ -87,10 +87,11 @@ session on a strip over the box, and the page shell, 26, comes next and is not w
   and the mirror on the Kitty-on wasm ([spike-kitty-pictures.md](spike-kitty-pictures.md)); the build is a todo.
 - 2026-12-22: the server's copy keeps pictures (brief 30): the mirror runs a wasm built here with Kitty graphics on, a
   snapshot carries each picture and its places, and a picture the copy refuses starts the stream over, at most twice a
-  minute. Rex sends a picture named by a path on as plain data, which leaves task 32 a question
-  ([streams-and-mirror.md](streams-and-mirror.md), [open-questions.md](open-questions.md)).
+  minute. Rex sends a picture named by a path on as plain data
+  ([streams-and-mirror.md](streams-and-mirror.md)).
 - 2026-12-22: the page draws pictures (brief 31), on a canvas over xterm.js, with Rex's rows, after a reload and in a
-  second tab too ([terminal.md](terminal.md)). One from a file shows with no question until task 32's is answered.
+  second tab too ([terminal.md](terminal.md)). One from a file shows
+  without a question too, the owner's call; task 32, which was to ask first, is dropped.
 
 ## Briefs in order
 
@@ -167,9 +168,7 @@ Other pages name the planned briefs by name, not number, since the numbers keep 
 
 ## Waiting on the owner
 
-`npm run service:update`, once task 32's question below is answered, so the stable service runs the libghostty mirror (brief 25) with pictures kept (30) and drawn (31), the events
+`npm run service:update`, so the stable service runs the libghostty mirror (brief 25) with pictures kept (30) and drawn (31), the events
 socket (brief 20), the ui-sdk page (24) and the avatars (23), and the test
 image built with `npm run test:up` checked by the controller. Brief 08's two checks need the owner's machine: which Ctrl keys reach the terminal in a Chrome or
-Edge tab, and whether Firefox opens `oriel.localhost` and runs it ([open-questions.md](open-questions.md)). Task 32
-waits on one call: how to ask before showing a picture from a file, now that Rex hides which ones are
-([open-questions.md](open-questions.md)).
+Edge tab, and whether Firefox opens `oriel.localhost` and runs it ([open-questions.md](open-questions.md)).

@@ -84,7 +84,7 @@ how it works and what it leaves out are in [terminal.md](../../wiki/terminal.md)
   what it was reading first, with a test.
 - **Pictures from a file show with no question.** The brief expected them to take rows and show nothing. Rex reads
   the file itself and sends the picture on like any other, so Oriel can't tell ([task
-  32](../todo/32-ask-before-showing-a-picture-from-a-file.md), [open-questions.md](../../wiki/open-questions.md)).
+  32](../superseded/32-ask-before-showing-a-picture-from-a-file.md), [open-questions.md](../../wiki/open-questions.md)).
 - **Size:** the terminal's chunk went from 126,947 to 131,946 bytes gzipped (488,713 to 501,385 plain), 4,999 more.
 - **Acceptance:** 100 tests in `pictures.test.ts`, most of them against the server's wasm. In Chromium with WebGL,
   `corpus/verify/31-pictures/browser-check.mjs` passed its 9 checks, against a server started from the checkout and
