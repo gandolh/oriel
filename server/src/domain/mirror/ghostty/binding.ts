@@ -1,3 +1,4 @@
+import type { CellSize } from "@oriel/shared";
 import { z } from "zod";
 
 /** A 64-bit argument, such as a row's packed value, crosses as a bigint. */
@@ -108,12 +109,6 @@ export type TerminalSizeOption =
 
 /** size_t's largest value, the C API's "no limit". */
 export const NO_LIMIT = 0xffffffff;
-
-/** A cell's size in pixels, which says how many cells a picture sent without a size in cells covers. */
-export interface CellSize {
-  width: number;
-  height: number;
-}
 
 export interface DecodeOptions {
   /** The longest unfinished sequence the decoder restores into the parser. */

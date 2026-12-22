@@ -215,6 +215,19 @@ describe("redraws, sizes, themes and exits", () => {
     expect(a.ofType("exited")[0]).toEqual({ type: "exited", code: 2 });
   });
 
+  it("tells viewers the size of a cell in a snapshot and a resize, where it isn't Rex's own", async () => {
+    const r = rig();
+    const a = r.connect();
+    await live(r);
+    await waitFor(() => a.ofType("snapshot").length === 1, "a snapshot");
+    expect(a.ofType("snapshot")[0]?.cell).toBeUndefined();
+    r.mirror.resize({ type: "resize", cols: 40, rows: 10, cell_width_px: 10, cell_height_px: 21 });
+    expect(a.ofType("resize")[0]?.cell).toEqual({ width: 10, height: 21 });
+    const b = r.connect();
+    await waitFor(() => b.ofType("snapshot").length === 1, "a snapshot for the second viewer");
+    expect(b.ofType("snapshot")[0]?.cell).toEqual({ width: 10, height: 21 });
+  });
+
   it("joins a viewer at once from one snapshot, and sends it later resizes as messages", async () => {
     const r = rig();
     await live(r);

@@ -8,6 +8,7 @@ import { cn } from "../../lib/cn";
 import { boundCounts } from "./bounded-counts";
 import { TerminalInput } from "./input";
 import { TerminalMouse } from "./mouse";
+import { Pictures } from "./pictures";
 import { SizeKeeper, type Size } from "./sizes";
 import { pageTheme, xtermTheme } from "./theme";
 import { ViewerConnection, type ConnectionStatus } from "./viewer-connection";
@@ -125,6 +126,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
     term.loadAddon(fit);
     term.open(pane);
     loadWebgl(term);
+    const pictures = new Pictures(term);
 
     const sizes = new SizeKeeper();
     let rexTheme: BlockTheme | null = null;
@@ -139,18 +141,16 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
       events: {
         status: setStatus,
         snapshot: (snapshot) => {
-          term.reset();
-          term.resize(snapshot.cols, snapshot.rows);
-          term.write(snapshot.data);
+          pictures.restart(snapshot.cols, snapshot.rows, snapshot.cell, snapshot.data);
           sizes.restart({ cols: snapshot.cols, rows: snapshot.rows });
           rexTheme = snapshot.theme;
           applyTheme();
           setExitCode(snapshot.exitCode);
           askForPane();
         },
-        bytes: (data) => term.write(data),
-        resize: (cols, rows) => {
-          term.resize(cols, rows);
+        bytes: (data) => pictures.write(data),
+        resize: (cols, rows, cell) => {
+          pictures.resize(cols, rows, cell);
           sizes.setBlock({ cols, rows });
           askForPane();
         },
@@ -279,6 +279,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
       document.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("mouseup", onMouseUp);
       mouse.stop();
+      pictures.dispose();
       term.dispose();
     };
   }, [sessionId, blockId]);

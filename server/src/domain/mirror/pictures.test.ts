@@ -263,17 +263,14 @@ describe("a picture the copy refuses", () => {
 });
 
 describe("a viewer that followed the output past a picture", () => {
-  it.each([1, 2, 9, 5000])("gets one snapshot once quiet, its command cut after %i bytes", (cut) => {
+  it.each([1, 2, 9, 5000])("gets no snapshot, its command cut after %i bytes", (cut) => {
     vi.useFakeTimers();
     const { mirror, redraws, restarts } = watch("IMG\r\n");
     const picture = kittyPicture();
     send(mirror, picture.slice(0, cut));
     send(mirror, `${picture.slice(cut)}\r\n`);
-    expect(redraws).toEqual([]);
-    vi.advanceTimersByTime(300);
-    expect(redraws).toEqual([1]);
     vi.advanceTimersByTime(60_000);
-    expect(redraws).toEqual([1]);
+    expect(redraws).toEqual([]);
     expect(restarts()).toBe(0);
     expect(mirror.getState()).toBe("live");
   });

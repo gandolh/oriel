@@ -1,6 +1,6 @@
 ---
-summary: Brief 19's spike (2026-12-17) - what Rex 1.0.1 tells the programs in its sessions, and what Oriel does with a Kitty graphics picture. Rex sets TERM=xterm-rex and TERM_PROGRAM=rex, answers the Kitty graphics query with OK (bytes, a PNG file and a temporary file alike), and passes a picture's APC G bytes to Oriel unchanged; its snapshot keeps the picture's pixels, its vt redraw doesn't. xterm.js 6 drops the picture, and because it doesn't move the cursor past it, the page and the server's mirror draw the lines that follow 3 rows high for a 4-row picture until the block is redrawn. Brief 18's prebuilt wasm, built without Kitty graphics, drifts the same way when it follows the stream. A login shell and vim 8.2 print nothing else the page needs. Verdict - yes, Oriel loses pictures today; the drift matters more than the picture. Brief 29 (2026-12-21) drew them in three of four candidate renderers with a Kitty-on wasm built from source (spike-kitty-pictures.md).
-updated: 2026-12-21
+summary: Brief 19's spike (2026-12-17) - what Rex 1.0.1 tells the programs in its sessions, and what Oriel does with a Kitty graphics picture. Rex sets TERM=xterm-rex and TERM_PROGRAM=rex, answers the Kitty graphics query with OK (bytes, a PNG file and a temporary file alike), and passes a picture's APC G bytes to Oriel unchanged; its snapshot keeps the picture's pixels, its vt redraw doesn't. xterm.js 6 drops the picture, and because it doesn't move the cursor past it, the page and the server's mirror draw the lines that follow 3 rows high for a 4-row picture until the block is redrawn. Brief 18's prebuilt wasm, built without Kitty graphics, drifts the same way when it follows the stream. A login shell and vim 8.2 print nothing else the page needs. Verdict - yes, Oriel loses pictures today; the drift matters more than the picture. Brief 29 (2026-12-21) drew them in three of four candidate renderers with a Kitty-on wasm built from source (spike-kitty-pictures.md). Brief 31 (2026-12-22) made the page draw them.
+updated: 2026-12-22
 ---
 
 # Terminal features: Kitty pictures, and what Rex tells programs
@@ -15,7 +15,7 @@ its `ghostty-vt.wasm` (`tip`, 1.1.1-dev+5d1dc62); Node 26.15.0.
 
 ## Verdict
 
-**Yes: a program in Rex that shows pictures sends them, and Oriel loses them today.** Rex says yes to every Kitty
+**Yes: a program in Rex that shows pictures sends them, and Oriel lost them until brief 31.** Rex says yes to every Kitty
 graphics query, the bytes reach Oriel's server unchanged, and xterm.js drops them. The page draws blank cells where
 the picture was, or a row of replacement boxes when the program uses Unicode placeholders.
 

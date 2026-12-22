@@ -15,8 +15,8 @@ const STEP_LENGTH = 16 * 1024;
 export interface PictureNews {
   /** The terminal took no picture where its program sent one or asked for one, so its rows may be Rex's no more. */
   refused: boolean;
-  /** A picture moved the cursor past itself, which a viewer that draws none doesn't do. */
-  movedCursor: boolean;
+  /** The copy took a picture whose first pieces came before it was made, so no viewer was sent them. */
+  unseen: boolean;
 }
 
 type Keys = Map<string, string>;
@@ -66,7 +66,7 @@ export class Pictures {
   }
 
   write(data: Buffer): PictureNews {
-    const news: PictureNews = { refused: false, movedCursor: false };
+    const news: PictureNews = { refused: false, unseen: false };
     const splitStart = this.lastByte === ESC && data[0] === APC[1];
     if (this.open === null && !splitStart && !data.includes(APC)) this.terminal.write(data);
     else for (let at = 0; at < data.length;) at += this.step(data.subarray(at, at + STEP_LENGTH), news);
@@ -159,10 +159,9 @@ export class Pictures {
   }
 
   private settle(keys: Keys, taken: boolean, news: PictureNews): void {
-    // The first piece may have come before Rex's snapshot: the ones after it name nothing, so they count as shown.
-    const action = keys.get("a") ?? (keys.has("i") ? "t" : "T");
     if (!taken) news.refused = true;
-    else if (action !== "t" && keys.get("C") !== "1") news.movedCursor = true;
+    // The first piece may have come before Rex's snapshot: the ones after it name nothing.
+    else if (!keys.has("a") && !keys.has("i")) news.unseen = true;
   }
 
   private remember(id: number, numbered: boolean): void {

@@ -3,6 +3,7 @@ import {
   VIEWER_TOO_LARGE,
   viewerServerMessageSchema,
   type BlockTheme,
+  type CellSize,
   type ViewerClientMessage,
   type ViewerServerMessage,
 } from "@oriel/shared";
@@ -33,7 +34,7 @@ export interface ViewerEvents {
   status(status: ConnectionStatus): void;
   snapshot(snapshot: Snapshot): void;
   bytes(data: Uint8Array): void;
-  resize(cols: number, rows: number): void;
+  resize(cols: number, rows: number, cell?: CellSize): void;
   theme(theme: BlockTheme): void;
   exited(code: number): void;
   error(code: string, message: string): void;
@@ -124,7 +125,7 @@ export class ViewerConnection {
         events.status({ kind: "live" });
         return;
       case "resize":
-        events.resize(message.cols, message.rows);
+        events.resize(message.cols, message.rows, message.cell);
         return;
       case "theme":
         events.theme(message.theme);

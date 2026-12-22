@@ -112,6 +112,12 @@ export const VIEWER_TOO_LARGE = "too_large";
 
 const terminalSizeSchema = z.number().int().min(1);
 
+const cellSizeSchema = z.object({ width: terminalSizeSchema, height: terminalSizeSchema });
+/** A cell in the pixels Rex counts pictures in: it says how many cells a picture sent without a size covers. */
+export type CellSize = z.infer<typeof cellSizeSchema>;
+/** Rex's own cell size when no client gives it one. Messages leave this one out. */
+export const REX_CELL: CellSize = { width: 8, height: 16 };
+
 export const viewerServerMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("state"),
@@ -126,10 +132,16 @@ export const viewerServerMessageSchema = z.discriminatedUnion("type", [
     rows: terminalSizeSchema,
     epoch: z.number().int(),
     data: z.string(),
+    cell: cellSizeSchema.optional(),
     theme: blockThemeSchema.nullable(),
     exitCode: z.number().int().nullable(),
   }),
-  z.object({ type: z.literal("resize"), cols: terminalSizeSchema, rows: terminalSizeSchema }),
+  z.object({
+    type: z.literal("resize"),
+    cols: terminalSizeSchema,
+    rows: terminalSizeSchema,
+    cell: cellSizeSchema.optional(),
+  }),
   z.object({ type: z.literal("theme"), theme: blockThemeSchema }),
   z.object({ type: z.literal("exited"), code: z.number().int() }),
   z.object({ type: z.literal("error"), code: z.string(), message: z.string() }),

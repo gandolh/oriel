@@ -1,6 +1,6 @@
 ---
-summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (pushed over the events socket since brief 20 on 2026-12-18, read every 5 s before, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. Kitty pictures are dropped and shift the rows after them (brief 19, terminal-features.md). The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks.
-updated: 2026-12-21
+summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (pushed over the events socket since brief 20 on 2026-12-18, read every 5 s before, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. Kitty pictures are dropped and shift the rows after them (brief 19, terminal-features.md). The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks. Brief 31 (2026-12-22) draws the Kitty pictures programs show, on a canvas over the text, with the cursor moved past them as Ghostty moves it.
+updated: 2026-12-22
 ---
 
 # The terminal
@@ -33,11 +33,11 @@ follows it). A block made by `session.create` has no owner, so its size follows 
 
 xterm.js 6 with the WebGL addon, falling back to the DOM renderer when WebGL is missing or its context is lost;
 5,000 lines of scrollback; the fit addon only measures the pane (`proposeDimensions`, bounded 1 to 1000). The
-terminal is a lazily loaded chunk (459 KB, 119 KB gzipped), so the sign-in page doesn't load xterm.js. The font is
+terminal is a lazily loaded chunk (501 KB, 132 KB gzipped), so the sign-in page doesn't load xterm.js. The font is
 the page's mono token at the small size.
 
 A `snapshot` resets the terminal, sizes it and writes `data`; binary frames are written in order; `resize`
-resizes it. A line above the terminal says `Connecting…`, `Rex is opening the block…`, that the program exited
+resizes it. Each waits until xterm.js has read what came before it. A line above the terminal says `Connecting…`, `Rex is opening the block…`, that the program exited
 (with its code), that the page is trying again in N seconds, or why it stopped. An `error` from Oriel shows
 beside it for 10 seconds.
 
@@ -50,6 +50,30 @@ hands the live ones, as the server does; the module throws if a later xterm.js l
 background, cursor, the 16 colours and any further ones as `extendedAnsi`. What Rex leaves out, or all of it
 until Rex sends one, comes from the page: the frame's surface and ink colours and the focus token for the
 selection (xterm.js makes an opaque selection colour 30% opaque). The page's colours follow the theme switch.
+
+## Pictures
+
+The page draws the Kitty pictures programs show (brief 31, 2026-12-22). Everything written to xterm.js goes through
+`pictures.ts`. xterm.js drops APC strings, so each `ESC _ G` becomes the DCS string `ESC P G`, which xterm.js hands to a
+handler in order with the text, and it waits while the handler decodes a picture.
+
+- **Rows.** The cursor goes past a picture by Ghostty's rule, so the rows are Rex's. The server's wasm is the judge: the
+  tests put the same bytes through it and through the page, and compare rows, cursor and places.
+- **Drawing.** One canvas over the text, which the mouse goes through, painted again when xterm.js draws. A picture stays
+  on its line in the history. xterm.js's decorations weren't enough: they don't show on the alternate screen, and they go
+  when their first row leaves the history or is erased.
+- **What it takes:** pictures in the stream itself, as PNG, RGB or RGBA, plain or zlib, whole or in pieces; shown at once
+  or later by id or number, relative to another, or through placeholder characters; every form of delete.
+- **Limits, the server copy's:** 16 MiB of pictures for each of the two screens, those shown nowhere going first and then
+  the oldest; a piece up to 64 KiB; a side up to 10,000 pixels. A picture's size is read before it is decoded, and
+  unpacking stops at the limit. What the copy refuses draws nothing here either.
+- **Cell size.** A picture sent without a size in cells covers as many as its pixels fill, in Rex's cell of 8x16. Where
+  Rex's cell has another size, the `snapshot` and `resize` messages say so in `cell`.
+- **Cost.** The terminal's chunk grew by 5.0 KB gzipped (126,947 to 131,946 bytes). A 14.8 MB picture shows about 4 s
+  after the program prints it, and 2.5 to 6 s after the terminal is opened again, on a busy laptop.
+- **Not as in Rex:** an animation shows its first frame; a picture meant to go under the text covers it; with two
+  placeholder places of one picture the first counts, since xterm.js doesn't give the underline colour that tells them
+  apart; and one that scrolls off the alternate screen is gone, where Ghostty keeps it at the top.
 
 ## Keys
 
@@ -132,9 +156,9 @@ browser's `beforeunload` prompt).
 ## Not built
 
 - Touch gestures: a phone isn't a target of this page. The horizontal wheel and buttons past the third aren't sent.
-- Kitty graphics pictures. Rex tells programs it shows them and passes their bytes on; the page draws nothing, and
-  the rows after a picture land too high until a resize or a fresh stream redraws the block. A login shell and vim
-  print nothing else the page needs ([terminal-features.md](terminal-features.md), brief 19, 2026-12-17).
+- Asking before a picture from a file shows. Rex reads the file itself and sends the picture on like any other
+  ([open-questions.md](open-questions.md)). A login shell and vim print nothing else the page needs
+  ([terminal-features.md](terminal-features.md), brief 19, 2026-12-17).
 
 The page counts cell widths by Unicode 11 (`@xterm/addon-unicode11`, brief 28, 2026-12-21), so an emoji is two cells as in Rex; skin-tone and ZWJ sequences still differ ([terminal-features.md](terminal-features.md)).
 
@@ -149,7 +173,8 @@ bounded counts (`ESC[2147483647S` finishes at once), the session list, the form'
 events socket (brief 20 replaced the polling tests), and the three routes against the fake Rex. Brief 15 added `mouse.test.ts`: the buttons, held buttons and
 modifiers, the cell at the screen's edges, the notches (a wheel, lines, a page, a trackpad adding up, the cap), the
 move limit with fake timers, and the routes (selection with Shift or no program, a click with its cell and claim,
-drags only under 1002, motion only under 1003, the three wheel cases, Ctrl to the browser). `npm run test:rex` runs
+drags only under 1002, motion only under 1003, the three wheel cases, Ctrl to the browser). Brief 31 added
+`pictures.test.ts`, the page against the server's wasm. `npm run test:rex` runs
 the routes against the real Rex in an `oriel-test-` session.
 
 `corpus/verify/08-terminal/browser-check.mjs` runs the page in Chromium against the real Rex: it builds and starts
@@ -164,3 +189,7 @@ All 14 checks passed on 2026-12-09 in a Linux container with Rex 1.0.1. See the 
 after turning on drag reporting in SGR form, then a click, a drag and a notch reach it at the right cells, again after
 a reload; Shift and drag copies `printf` and the program hears nothing; one notch moves `less` from line 1 to line 4
 and back; the wheel scrolls the history at a prompt. All 10 checks passed on 2026-12-16 in WSL with Rex 1.0.1.
+
+`corpus/verify/31-pictures/browser-check.mjs` checks pictures with WebGL on: the test picture is in its cells at 80 by 24
+and 250 by 60, after a reload and in a second tab, a selection goes across it, a clear takes it away and placeholders
+show one. All 9 checks passed on 2026-12-22 in WSL with Rex 1.0.1.

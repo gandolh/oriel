@@ -62,3 +62,31 @@ All settled. None is open.
 - The terminal's chunk grows by less than 5 KB gzipped. Give both sizes.
 - No screenshot of a real prompt in the repo.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-22)
+
+Built, in the commit whose subject ends in `(brief 31)`. The page draws the pictures programs show, with Rex's rows;
+how it works and what it leaves out are in [terminal.md](../../wiki/terminal.md).
+
+- **The layer** is four files: `pictures.ts` (the places, the store, the canvas), `picture-commands.ts`,
+  `picture-pixels.ts` and `placeholders.ts`.
+- **Different from the sketch:** a canvas of our own instead of xterm.js's decorations, which don't show on the alternate
+  screen and go when their first row does. And the commands aren't cut out of the text but turned into DCS strings
+  in place, so xterm.js runs each one exactly where it stands.
+- **Outside the brief's files:** `shared/src/viewer.ts`, `features/viewers/hub.ts`, `mirror/ghostty/binding.ts`. A picture
+  sent without a size covers as many cells as its pixels fill, so the page needs Rex's cell size: `snapshot` and `resize`
+  carry it where it isn't 8x16.
+- **The extra snapshot is gone**, except after a picture whose first pieces came before the server's copy was made:
+  no viewer was sent those. Two tests expected it after every picture (`mirror/pictures.test.ts`,
+  `features/viewers/routes.test.ts`), and now expect none.
+- **Found on the way:** a page that fell behind got its snapshot in the middle of a command, and the half it had read ran
+  on the fresh screen and spoiled the first picture. A 14.8 MB picture did it nearly every time. The page now cancels
+  what it was reading first, with a test.
+- **Pictures from a file show with no question.** The brief expected them to take rows and show nothing. Rex reads
+  the file itself and sends the picture on like any other, so Oriel can't tell ([task
+  32](../todo/32-ask-before-showing-a-picture-from-a-file.md), [open-questions.md](../../wiki/open-questions.md)).
+- **Size:** the terminal's chunk went from 126,947 to 131,946 bytes gzipped (488,713 to 501,385 plain), 4,999 more.
+- **Acceptance:** 100 tests in `pictures.test.ts`, most of them against the server's wasm. In Chromium with WebGL,
+  `corpus/verify/31-pictures/browser-check.mjs` passed its 9 checks, against a server started from the checkout and
+  not the test container, whose image is the controller's step. `npm run check` exit 0; `npm run test:rex` exit 0, 17
+  tests. Owner step: none before task 32's question is answered, then `npm run service:update`.

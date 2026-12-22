@@ -1,6 +1,6 @@
 ---
 summary: How a page views one Rex block, as built by brief 07 on 2026-12-09. One WebSocket per block at GET /api/sessions/:sessionId/blocks/:blockId/view, protocol oriel.view.v1, behind the access gate. A hub per viewed block acquires it once from the StreamsManager and gives each viewer a shared snapshot, then every output byte past it, with no gap and no overlap. A viewer more than 4 MiB behind gets no output until its socket drains, then a fresh snapshot. Typing (input, key, paste), focus and size requests go to Rex through one queue per block, one call at a time; Oriel takes a block's ownership only on a resize with claim. The mouse and the wheel go to Rex as block events through the same queue, a waiting move replaced by the newer (brief 15, 2026-12-16). Since brief 25 (2026-12-18) the snapshot is taken synchronously from the libghostty mirror, the first binary frame carries any unfinished sequence first, and a block too large to keep is reported as opening with the reason too_large and its size. The messages both ways, the close codes (1000, 1001, 1008, 1009, 4000, 4001, 4002), the limits and the tests.
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 
 # Viewers
@@ -80,7 +80,8 @@ shared snapshot.
 
 **Sizes, themes and exits in order.** The mirror announces a live resize when `resize()` takes it, between the
 output before and after it; during a seed the redraw that follows covers it instead. Live viewers get `resize`,
-`theme` and `exited` in that order with the bytes.
+`theme` and `exited` in that order with the bytes. A `resize` and a `snapshot` carry `cell`, the size of Rex's cell in
+pixels, where it isn't 8x16: it says how many cells a picture sent without a size covers.
 
 **Slow viewers.** Each viewer counts the bytes queued on its socket (sent, minus those whose send callback has
 fired). Past 4 MiB, plus the size of the snapshot it was last sent, the viewer is `behind`: it gets no output and

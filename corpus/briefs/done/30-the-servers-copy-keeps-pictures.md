@@ -77,7 +77,7 @@ All settled. None is open.
 ## Outcome (2026-12-22)
 
 Built as decided, in one commit. Terminals keep the pictures programs show, on the server; the page draws none until
-[task 31](../todo/31-the-page-draws-pictures.md).
+[task 31](31-the-page-draws-pictures.md).
 
 - **The wasm:** two builds, each from a freshly unpacked source with an empty cache, both
   `556ba618c0ea34a95ea892e11dfafc6bc4d302fe24d395ce663e8d1355c7169b`, the sha256 the spike recorded. The build script,

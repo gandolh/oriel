@@ -1,4 +1,11 @@
-import { VIEWER_CLOSE, VIEWER_TOO_LARGE, type BlockTheme, type ViewerServerMessage } from "@oriel/shared";
+import {
+  REX_CELL,
+  VIEWER_CLOSE,
+  VIEWER_TOO_LARGE,
+  type BlockTheme,
+  type CellSize,
+  type ViewerServerMessage,
+} from "@oriel/shared";
 import type { BlockHandle, BlockStreamState } from "../../domain/mirror/index.js";
 import { BLOCK_CLOSED_REASON } from "../../domain/rex/index.js";
 import type { ThemeMessage } from "../../lib/rex1.js";
@@ -112,7 +119,8 @@ export class BlockHub {
   }
 
   private onResize(cols: number, rows: number): void {
-    this.toLive((viewer) => viewer.sendMessage({ type: "resize", cols, rows }));
+    const cell = cellToSend(this.options.handle.mirror.cellSize());
+    this.toLive((viewer) => viewer.sendMessage({ type: "resize", cols, rows, ...cell }));
   }
 
   private redrawAll(): void {
@@ -151,6 +159,7 @@ export class BlockHub {
         rows: snapshot.rows,
         epoch: snapshot.epoch,
         data: snapshot.data,
+        ...cellToSend(mirror.cellSize()),
         theme: theme ? toBlockTheme(theme) : null,
         exitCode: mirror.exitCode(),
       });
@@ -161,6 +170,10 @@ export class BlockHub {
       this.checkBehind(viewer);
     }
   }
+}
+
+function cellToSend(cell: CellSize): { cell?: CellSize } {
+  return cell.width === REX_CELL.width && cell.height === REX_CELL.height ? {} : { cell };
 }
 
 function stateMessage(state: BlockStreamState): ViewerServerMessage {

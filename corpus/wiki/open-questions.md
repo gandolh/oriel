@@ -11,13 +11,15 @@ The sign-in and the browser terminal were settled on 2026-12-06 ([decisions.md](
 
 Answered on 2026-12-22. Pictures show and stay for viewers that join later, on a wasm built here with Kitty graphics on.
 Pictures sent as a path show only after the user says yes. The builds are [task 30](../briefs/done/30-the-servers-copy-keeps-pictures.md)
-(done), [task 31](../briefs/todo/31-the-page-draws-pictures.md) and [task 32](../briefs/todo/32-ask-before-showing-a-picture-from-a-file.md).
+(done), [task 31](../briefs/done/31-the-page-draws-pictures.md) (done) and [task 32](../briefs/todo/32-ask-before-showing-a-picture-from-a-file.md).
 
 **Open since brief 30 (2026-12-22): how to ask before showing a picture from a file.** Rex 1.0.1 reads the file itself
 and streams the picture on as direct data, so Oriel can't tell it from any other picture and the path never arrives
-([streams-and-mirror.md](streams-and-mirror.md) has what was measured). Once the page draws pictures, a picture from a
-file shows with no question. Either that is fine, or Oriel asks before every picture; task 32 can't be built as it is
-written.
+([streams-and-mirror.md](streams-and-mirror.md) has what was measured). Checked again on 2026-12-22 for task 32: a
+64x64 PNG sent by path (id 21) and one by temporary file (id 22) both came as `t=d` pieces, and Rex's snapshot held each
+one's 16,384 bytes of pixels under the same id, with nothing that says a file was read. Since task 31 the page draws
+pictures, so one from a file shows with no question. Either that is fine, or Oriel asks before every picture; task 32
+can't be built as it is written, and the stable service isn't updated before this is answered.
 
 ## The owner's checks from brief 08
 

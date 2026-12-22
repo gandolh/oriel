@@ -100,7 +100,7 @@ mirror (below), never a throw out of it.
 ## Pictures
 
 The copy keeps the pictures a program shows (Kitty's APC `G`) and follows the stream with Rex's rows after them. The
-page draws none yet ([task 31](../briefs/todo/31-the-page-draws-pictures.md)). `pictures.ts` writes every program byte,
+page draws them too ([terminal.md](terminal.md)). `pictures.ts` writes every program byte,
 stopping where an APC string starts and ends, and compares the store's generation around each command.
 
 - **In a snapshot.** After the modes and before the text: each stored picture as `a=t,q=2`, its decoded pixels
@@ -112,9 +112,8 @@ stopping where an APC string starts and ends, and compares the store's generatio
   cursor for them. The stream then starts over at the next quiet moment (300 ms), since Rex's snapshot has the pixels.
   At most twice in 60 s and 5 s apart, so a program that keeps sending them can't use up the stream's 3 fresh HELLOs
   and close the terminal: between restarts it stays live, with rows that may be off.
-- **Viewers that followed the stream** get one snapshot at the next quiet moment after a picture that moved the
-  cursor, because today's page doesn't move its own. So does one that joined between two pieces of a picture: that one
-  must stay once the page draws pictures.
+- **Viewers that followed the stream** draw a picture from its own bytes. Only after one whose first pieces came before
+  the copy was made do they get a snapshot, at the next quiet moment: nobody was sent those pieces.
 - **Paths never arrive.** Rex 1.0.1 reads a PNG named by `t=f`, `t=t` or `t=s` itself and streams it on as `t=d`
   pieces (checked live on 2026-12-22). Only one Rex can't show (a missing file, raw pixels in a file) stays a path; Rex
   draws nothing for it either.
@@ -126,8 +125,8 @@ stopping where an APC string starts and ends, and compares the store's generatio
   or three full-size ones are enough. The rows are right.
 - **Memory.** 1.8 MiB for an empty terminal's instance; 34 with one 2560x1440 picture, 50 once a second one pushed
   it out, 114 after a snapshot under a full-screen program, 178 with one on both screens. It is given back when the stream
-  starts over or the block closes. That picture's snapshot is 19.7 MB and takes about 75 ms, and xterm.js skips it in
-  0.4 s. Ten terminals with no pictures: 156 MB for the server, 151 MB before brief 30 (medians of three runs).
+  starts over or the block closes. That picture's snapshot is 19.7 MB and takes about 75 ms, and the page shows it in
+  2.5 to 6 s. Ten terminals with no pictures: 156 MB for the server, 151 MB before brief 30 (medians of three runs).
 
 ## Limits
 

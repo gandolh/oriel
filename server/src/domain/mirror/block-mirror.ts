@@ -1,7 +1,8 @@
+import { REX_CELL, type CellSize } from "@oriel/shared";
 import { errorMessage } from "../../lib/errors.js";
 import type { ResizeMessage, ThemeMessage } from "../../lib/rex1.js";
 import { silentLogger, type RexLogger } from "../rex/types.js";
-import { Ghostty, NO_LIMIT, type CellSize, type GhosttyModule, type GhosttyTerminal } from "./ghostty/binding.js";
+import { Ghostty, NO_LIMIT, type GhosttyModule, type GhosttyTerminal } from "./ghostty/binding.js";
 import { Pictures, type PictureNews } from "./pictures.js";
 
 export const HISTORY_LINES = 5000;
@@ -21,8 +22,6 @@ export const PICTURE_BYTES = 16 * 1024 * 1024;
  * minute and then waits, with its terminal closed to viewers, so pictures leave one for a stream that breaks.
  */
 const PICTURE_RESTARTS = { count: 2, windowMs: 60_000, gapMs: 5_000 };
-/** Rex's own cell size when no client gives it one. */
-const REX_CELL: CellSize = { width: 8, height: 16 };
 const LEAVE_ALTERNATE_SCREEN = Buffer.from("\x1b[?1049l");
 
 export type MirrorState = "opening" | "live" | "too_large";
@@ -103,7 +102,7 @@ export class BlockMirror {
   private dropped = false;
   /** The copy refused a picture Rex may have taken. */
   private refused = false;
-  /** Viewers that follow the output are missing something the copy has: a snapshot at the next quiet moment. */
+  /** Viewers that follow the output are missing a picture the copy has: a snapshot at the next quiet moment. */
   private viewersBehind = false;
   private pictureRestarts: number[] = [];
   private quietTimer: NodeJS.Timeout | null = null;
@@ -151,6 +150,11 @@ export class BlockMirror {
   onRedraw(listener: Listener<number>): () => void {
     this.redrawListeners.add(listener);
     return () => this.redrawListeners.delete(listener);
+  }
+
+  /** The size of a cell that says how many cells a picture covers. */
+  cellSize(): CellSize {
+    return this.cell;
   }
 
   /** Called on every change of state, and while too large, on every change of the block's size. */
@@ -423,7 +427,7 @@ export class BlockMirror {
 
   private hear(news: PictureNews): void {
     this.refused ||= news.refused;
-    this.viewersBehind ||= news.movedCursor;
+    this.viewersBehind ||= news.unseen;
   }
 
   /** Rex's vt redraw, written into a fresh terminal; the bytes and resizes that came during the read follow it. */
@@ -455,7 +459,7 @@ export class BlockMirror {
       copy.pictures.write(Buffer.from(redraw, "utf8"));
       for (const op of ops) {
         if (op.kind === "resize") terminal.resize(op.cols, op.rows, this.cell);
-        else this.hear({ ...copy.pictures.write(op.data), movedCursor: false });
+        else this.hear({ ...copy.pictures.write(op.data), unseen: false });
       }
     } catch (err) {
       this.seeding = false;
