@@ -1,6 +1,6 @@
 ---
 summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401); a WebSocket upgrade carries the key as a protocol entry, and the viewer route (brief 07, 2026-12-09) echoes only its own protocol. POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1 (the stable service on sockets `oriel.socket` holds across restarts, since 2026-12-11), and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
-updated: 2026-12-11
+updated: 2026-12-24
 ---
 
 # Access
@@ -78,6 +78,9 @@ the page shows its shell, whose health line says Oriel isn't answering, and asks
 while the tab is hidden, and at once when it is shown again) until it answers, then shows the sign-in screen if signed out (a code whose exchange failed that way is not sent again).
 `DELETE /api/session`
 clears the cookie, and the page removes the key (`signOut` in `web/src/lib/api.ts`; no screen calls it yet).
+An open page learns that its sign-in ended from the events socket: a refused upgrade looks like any drop, so
+each drop asks `GET /api/session`, and a "no" shows the sign-in screen (no answer changes nothing). That screen
+asks again when the page is shown or focused, so an old tab follows a sign-in made in a new one (brief 35).
 Codes, cookies and keys are compared in constant time (`timingSafeEqual` over SHA-256 digests of both sides).
 Nothing logs a request body, and tests check that the master secret is in no log line and no response body.
 

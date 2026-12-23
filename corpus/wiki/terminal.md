@@ -152,7 +152,8 @@ pair of sizes. Looking never claims. A fresh snapshot makes both to be asked aga
 
 **Reconnecting** (`closes.ts`). 1000 is the page's own close. 1001, 4001 and a drop reconnect after 1, 2, 4, then
 10 s at most, counted from the last snapshot, with the key read again. 4000 says "This block closed." and stops;
-1008, 1009 and 4002 say why and stop.
+1008, 1009 and 4002 say why and stop. A session or block that Rex no longer has is closed with 4000 too, when
+the stream starts over and gets a 404 (brief 35).
 
 **Leaving.** While the terminal is connected or trying to be, closing or reloading the tab asks first (the
 browser's `beforeunload` prompt).

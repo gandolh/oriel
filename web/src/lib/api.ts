@@ -89,6 +89,15 @@ export async function getSession(): Promise<SessionResponse> {
   return sessionResponseSchema.parse(await res.json());
 }
 
+/** Asks whether the sign-in still holds: a "no" reaches the same listeners as a 401, and no answer says nothing. */
+export async function checkSignIn(): Promise<void> {
+  try {
+    if (!(await getSession()).signedIn) for (const listener of unauthorizedListeners) listener();
+  } catch {
+    return;
+  }
+}
+
 export async function signOut(): Promise<void> {
   await apiFetch("/api/session", { method: "DELETE" });
   forgetKey();

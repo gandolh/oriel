@@ -72,3 +72,11 @@ All settled. None is open.
   request fails, the page stays as it is.
 - On the sign-in screen, coming back to the front with `signedIn: true` opens the page.
 - `npm run check` exits 0. Deploy step: `npm run service:update`, the owner's.
+
+## Outcome (2026-12-24)
+
+- A 404 from `session.attach` or `data.connect` ends the stream as `block-closed`, so viewers get 4000. A drop of the events socket asks `GET /api/session` (`checkSignIn` in `web/src/lib/api.ts`), and the sign-in screen asks again when shown or focused. The two health lines lost their reload advice.
+- Acceptance: each line is a test (both route tests close the open and a new viewer with 4000, a 500 closes with 4001). Each rule was broken once and a test failed. `npm run check` exit 0.
+- One test changed with the behaviour: `useAccess`'s "asks nothing when a tab that owes no retry becomes visible" was on the sign-in screen, which now asks. It runs on a signed-in page instead.
+- Not done: no restart of the real Rex and no changed secret on a running page.
+- Owner step: `npm run service:update`.

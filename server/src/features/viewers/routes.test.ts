@@ -7,7 +7,7 @@ import { RexClient } from "../../domain/rex/index.js";
 import { listenOnHosts } from "../../listen.js";
 import { OWNER_COOKIE, OWNER_KEY } from "../../testing/access.js";
 import { noStatus, TEST_HOST, TEST_ORIGIN, TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
-import { FakeRex } from "../../testing/fake-rex.js";
+import { FakeError, FakeRex } from "../../testing/fake-rex.js";
 import type { FakeStream } from "../../testing/fake-rex-data.js";
 import { scriptFormat, type FormatHandle } from "../../testing/fake-rex-format.js";
 import { testBinders } from "../../testing/listenTestApp.js";
@@ -31,6 +31,7 @@ let format: FormatHandle;
 beforeEach(async () => {
   fake = new FakeRex();
   await fake.listen();
+  fake.on("session.attach", () => ({}));
   format = scriptFormat(fake, { vt: "prompt\r\n", text: "prompt" }, 1000);
   for (const method of ["client.key", "block.event", "session.own_block", "com.superlogical.terminal.resize"]) {
     fake.on(method, () => ({}));
@@ -44,7 +45,7 @@ beforeEach(async () => {
   const streams = new StreamsManager({
     client: rex,
     ghostty: testGhostty(),
-    sessions: { attach: async () => ({}) as never },
+    sessions: { attach: (id) => rex.call("session.attach", { session_id: id }) as never },
     socketPath: fake.socketPath,
     backoff: () => 10,
     mirror: { quietMs: 40 },
@@ -158,6 +159,28 @@ describe("viewing a block through Rex", () => {
     const a = await liveViewer();
     block.closeWith(4000, "block closed");
     expect(await a.closed).toEqual({ code: VIEWER_CLOSE.blockClosed, reason: "block closed" });
+  });
+
+  it.each(["session.attach", "data.connect"])(
+    "closes viewers, old and new, with 4000 when %s answers 404 after Rex forgot the page's block",
+    async (method) => {
+      const a = await liveViewer();
+      fake.on(method, () => new FakeError("session_not_found", "no such session", 404));
+      fake.forgetClients();
+      fake.drop();
+      const closed = { code: VIEWER_CLOSE.blockClosed, reason: "block closed" };
+      expect(await a.closed).toEqual(closed);
+      const b = await openViewer(port, PATH);
+      expect(await b.closed).toEqual(closed);
+    },
+  );
+
+  it("closes viewers with 4001, to try again, when Rex refuses the block with another status", async () => {
+    const a = await liveViewer();
+    fake.on("data.connect", () => new FakeError("internal", "no", 500));
+    fake.forgetClients();
+    fake.drop();
+    expect((await a.closed).code).toBe(VIEWER_CLOSE.streamFailed);
   });
 
   it("closes a third viewer of a block with 4002", async () => {

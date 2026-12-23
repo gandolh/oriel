@@ -380,7 +380,7 @@ Nothing was built.
 - [Task 34](briefs/done/34-the-message-box-stays-open-for-claude-and-keeps-your-text.md), The message box stays open
   for Claude and keeps your text: the message box stays usable while a program that reports its status fills the
   screen, and a click on the open session no longer empties it.
-- [Task 35](briefs/todo/35-the-page-says-why-a-terminal-wont-come-back.md), The page says why a terminal won't come
+- [Task 35](briefs/done/35-the-page-says-why-a-terminal-wont-come-back.md), The page says why a terminal won't come
   back: a terminal whose session is gone says so and stops, and a page whose sign-in ended shows the sign-in screen.
 
 ## 2026-12-24
@@ -388,3 +388,6 @@ Nothing was built.
 - Brief 33 done: a paste from Windows keeps a command in one piece, emoji and dictated text reach the program, and a program knows it has the focus from the start ([done](briefs/done/33-what-you-put-into-the-terminal-arrives-as-you-meant-it.md)).
 
 - Brief 34 done: the message box stays open while a program that reports its status fills the screen, and a click on the open session keeps its text ([done](briefs/done/34-the-message-box-stays-open-for-claude-and-keeps-your-text.md)).
+
+- Brief 35 done: a terminal whose session is gone says so and stops, and a page whose sign-in ended shows the sign-in screen ([done](briefs/done/35-the-page-says-why-a-terminal-wont-come-back.md)).
+- Briefs 33 and 34 were walked afterwards in headless Chromium against the real Rex, from a scratch copy on its own port and a session made for it: inserted text arrived once, a paste had plain line ends, a reopened session said its focus, and a click on the open session kept the terminal and the box's text.

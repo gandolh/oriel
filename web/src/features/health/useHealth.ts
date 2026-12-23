@@ -7,7 +7,7 @@ export type RexState = HealthResponse["rex"]["state"];
 export type HealthState =
   { status: "loading" } | { status: "ok"; version: string; rex: RexState } | { status: "down"; message: string };
 
-const UNREACHABLE = "Oriel isn't answering. Check that it is running, then reload the page.";
+const UNREACHABLE = "Oriel isn't answering. Check that it is running.";
 const POLL_MS = 10_000;
 const GIVE_UP_MS = 30_000;
 

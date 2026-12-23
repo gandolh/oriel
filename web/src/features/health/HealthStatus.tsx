@@ -8,7 +8,7 @@ function rexLine(version: string, rex: RexState): string {
     case "connecting":
       return `Oriel is up (version ${version}) and is connecting to Rex…`;
     case "rex-down":
-      return `Oriel is up (version ${version}), but Rex isn't answering. Start Rex, then reload the page.`;
+      return `Oriel is up (version ${version}), but Rex isn't answering. Start Rex.`;
     case "incompatible":
       return `Oriel is up (version ${version}), but this Rex is too old or too new for it. Update Rex or Oriel.`;
   }

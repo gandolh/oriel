@@ -1,6 +1,6 @@
 import type { RexState, SessionStatus } from "@oriel/shared";
 import { useEffect, useState } from "react";
-import { eventsProtocols, eventsUrl } from "../../lib/api";
+import { checkSignIn, eventsProtocols, eventsUrl } from "../../lib/api";
 import { EventsConnection, type EventsSocketFactory } from "./events-connection";
 
 export type SessionsState =
@@ -45,7 +45,11 @@ export function useSessions(createSocket?: EventsSocketFactory): SessionsState {
             ...h,
             sessions: h.sessions?.map((s) => (s.id === session.id ? session : s)) ?? null,
           })),
-        dropped: (next) => setHeard((h) => ({ ...h, dropped: true, stopped: "message" in next ? next.message : null })),
+        dropped: (next) => {
+          setHeard((h) => ({ ...h, dropped: true, stopped: "message" in next ? next.message : null }));
+          // A socket refused for an ended sign-in looks like any other drop.
+          void checkSignIn();
+        },
       },
     });
     connection.start();

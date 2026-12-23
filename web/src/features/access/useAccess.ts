@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { exchangeCode, getSession, onUnauthorized } from "../../lib/api";
 import { linkFromHash, type LinkInAddress } from "./link";
 
@@ -28,6 +28,10 @@ function open(): Promise<AccessState> {
 
 export function useAccess(): AccessState {
   const [state, setState] = useState<AccessState>("checking");
+  const shown = useRef(state);
+  useEffect(() => {
+    shown.current = state;
+  });
   useEffect(() => {
     let live = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -50,6 +54,13 @@ export function useAccess(): AccessState {
     };
     if (opening) follow(opening);
     else start(open());
+    // Another tab may have signed in since: only a "yes" moves the sign-in screen, whatever else comes back.
+    const lookAgain = () => {
+      if (shown.current !== "signed-out" && shown.current !== "link-refused") return;
+      void sessionState().then((result) => {
+        if (live && result === "signed-in") setState(result);
+      });
+    };
     const onHashChange = () => {
       if (linkFromHash(window.location.hash) === null) return;
       start(open());
@@ -57,14 +68,17 @@ export function useAccess(): AccessState {
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") clearTimeout(retry);
       else if (retryOwed) retryNow();
+      else lookAgain();
     };
     window.addEventListener("hashchange", onHashChange);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", lookAgain);
     const stop = onUnauthorized(() => setState("signed-out"));
     return () => {
       live = false;
       clearTimeout(retry);
       stop();
+      window.removeEventListener("focus", lookAgain);
       window.removeEventListener("hashchange", onHashChange);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };

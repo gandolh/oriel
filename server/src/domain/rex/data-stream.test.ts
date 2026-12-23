@@ -454,22 +454,33 @@ describe("errors at the boundaries", () => {
     });
   }
 
-  it("names session.attach, not data.connect, when attaching the session fails", async () => {
+  it("ends as a closed block when the session to attach is gone", async () => {
     await ready();
     streamWith(fake.socketPath, null, async () => {
       throw new RexError("session_not_found", "no such session", 404);
     }).start();
     await waitFor(() => stream?.status().phase === "ended", "the stream to end");
-    expect(stream?.status().end).toEqual({ kind: "error", reason: "session.attach failed (session_not_found)" });
+    expect(stream?.status().end).toEqual({ kind: "block-closed", reason: "block closed" });
     expect(fake.data.ticketsIssued).toBe(0);
   });
 
-  it("names data.connect when the ticket request fails", async () => {
+  it("ends as a closed block when data.connect answers 404", async () => {
     await ready();
     fake.on("data.connect", () => new FakeError("block_not_found", "no such block", 404));
     streamWith(fake.socketPath, null).start();
     await waitFor(() => stream?.status().phase === "ended", "the stream to end");
-    expect(stream?.status().end).toEqual({ kind: "error", reason: "data.connect failed (block_not_found)" });
+    expect(stream?.status().end).toEqual({ kind: "block-closed", reason: "block closed" });
+  });
+
+  it.each([
+    ["session.attach", () => Promise.reject(new RexError("busy", "later", 503))],
+    ["data.connect", undefined],
+  ])("ends with an error naming %s when it is refused with another status", async (method, attach) => {
+    await ready();
+    fake.on("data.connect", () => new FakeError("busy", "later", 503));
+    streamWith(fake.socketPath, null, attach).start();
+    await waitFor(() => stream?.status().phase === "ended", "the stream to end");
+    expect(stream?.status().end).toEqual({ kind: "error", reason: `${method} failed (busy)` });
   });
 
   it("ends the stream with an error when its data socket cannot be opened, with nothing escaping", async () => {

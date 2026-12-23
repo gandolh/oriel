@@ -134,12 +134,16 @@ export class DataStream {
   }
 
   private endWithError(reason: string): void {
-    this.log.warn(`stream of ${this.options.blockId} ended: ${reason}`);
+    this.endStream("error", reason, reason);
+  }
+
+  private endStream(kind: EndKind, reason: string, logged: string): void {
+    this.log.warn(`stream of ${this.options.blockId} ended: ${logged}`);
     this.attempt += 1;
     this.detach(1000);
     this.clearRetry();
     this.pendingFresh = false;
-    this.finish({ kind: "error", reason });
+    this.finish({ kind, reason });
   }
 
   private clearRetry(): void {
@@ -243,7 +247,10 @@ export class DataStream {
       this.pendingFresh = true;
       return;
     }
-    this.endWithError(err instanceof RexError ? `${method} failed (${err.code})` : otherwise);
+    const reason = err instanceof RexError ? `${method} failed (${err.code})` : otherwise;
+    // Rex has several codes for a session or a block that is gone, all with this status: nothing to try again.
+    if (err instanceof RexError && err.status === 404) this.endStream("block-closed", BLOCK_CLOSED_REASON, reason);
+    else this.endWithError(reason);
   }
 
   private resume(): void {

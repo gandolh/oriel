@@ -2,6 +2,7 @@
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { KEY_HEADER } from "@oriel/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeEventsSocket } from "../../testing/events-socket";
 import { advance, resetAfterTest, setVisibility } from "../../testing/helpers";
 
 const GOOD = "good.code";
@@ -83,13 +84,16 @@ describe("useAccess", () => {
     expect(result.current).toBe("signed-out");
   });
 
-  it("asks nothing when a tab that owes no retry becomes visible", async () => {
+  it("asks nothing when a signed-in tab that owes no retry becomes visible or is focused", async () => {
     vi.useFakeTimers();
+    signedIn = true;
+    window.localStorage.setItem("oriel.key", "the-key");
     const { result } = await load();
     await advance(0);
-    expect(result.current).toBe("signed-out");
+    expect(result.current).toBe("signed-in");
     setVisibility("hidden");
     setVisibility("visible");
+    window.dispatchEvent(new Event("focus"));
     await advance(0);
     expect(sessionChecks).toBe(1);
   });
@@ -152,6 +156,60 @@ describe("useAccess", () => {
     signedIn = true;
     window.localStorage.setItem("oriel.key", "the-key");
     const { result } = await load("#code=stale");
+    await waitFor(() => expect(result.current).toBe("signed-in"));
+  });
+
+  async function loadWithEvents() {
+    window.history.replaceState(null, "", "/");
+    vi.resetModules();
+    const { useAccess } = await import("./useAccess");
+    const { useSessions } = await import("../sessions");
+    return renderHook(() => ({ access: useAccess(), sessions: useSessions(FakeEventsSocket.create) }));
+  }
+
+  it("shows sign-in when the events socket drops and the sign-in has ended, and not while unanswered", async () => {
+    vi.useFakeTimers();
+    signedIn = true;
+    window.localStorage.setItem("oriel.key", "the-key");
+    FakeEventsSocket.opened = [];
+    const { result } = await loadWithEvents();
+    await advance(0);
+    expect(result.current.access).toBe("signed-in");
+    signedIn = false;
+    down = true;
+    FakeEventsSocket.latest().drop();
+    await advance(0);
+    expect(sessionChecks).toBe(2);
+    expect(result.current.access).toBe("signed-in");
+    down = false;
+    await advance(1_000);
+    FakeEventsSocket.latest().drop();
+    await advance(0);
+    expect(result.current.access).toBe("signed-out");
+  });
+
+  it("asks again from the sign-in screen when the page comes back to the front", async () => {
+    const { result } = await load();
+    await waitFor(() => expect(result.current).toBe("signed-out"));
+    signedIn = true;
+    window.localStorage.setItem("oriel.key", "the-key");
+    setVisibility("hidden");
+    expect(sessionChecks).toBe(1);
+    setVisibility("visible");
+    await waitFor(() => expect(result.current).toBe("signed-in"));
+  });
+
+  it("asks again when the window is focused, and keeps a refused link's words while unanswered", async () => {
+    const { result } = await load("#code=stale");
+    await waitFor(() => expect(result.current).toBe("link-refused"));
+    down = true;
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(sessionChecks).toBe(2));
+    expect(result.current).toBe("link-refused");
+    down = false;
+    signedIn = true;
+    window.localStorage.setItem("oriel.key", "the-key");
+    window.dispatchEvent(new Event("focus"));
     await waitFor(() => expect(result.current).toBe("signed-in"));
   });
 });

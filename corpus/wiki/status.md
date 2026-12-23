@@ -96,6 +96,8 @@ session on a strip over the box, and the page shell, 26, comes next and is not w
   (emoji, dictation) sent, and the focus said on each new socket ([terminal.md](terminal.md)).
 - 2026-12-24: the message box stays open for a program that reports its status, and a click on the open session keeps
   its text (brief 34; [message-box.md](message-box.md), [session-status.md](session-status.md)).
+- 2026-12-24: the page says why a terminal won't come back (brief 35): a 404 from Rex closes the block, an ended
+  sign-in shows the sign-in screen ([viewers.md](viewers.md), [access.md](access.md)).
 
 ## Briefs in order
 
