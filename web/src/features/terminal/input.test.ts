@@ -238,4 +238,15 @@ describe("TerminalInput", () => {
       { type: "focus", action: "in" },
     ]);
   });
+
+  it.each(["a\r\nb", "a\rb"])("sends a paste of %j with plain line ends", (text) => {
+    input.paste(pasteEvent(text));
+    expect(sent).toEqual([{ type: "paste", text: "a\nb" }]);
+  });
+
+  it("measures a paste after its line ends change", () => {
+    input.paste(pasteEvent(`${"a".repeat(32 * 1024 - 1)}\r\n`));
+    expect(sent.map((message) => message.type)).toEqual(["paste"]);
+    expect(target.refusals).toEqual([]);
+  });
 });

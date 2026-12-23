@@ -374,7 +374,7 @@ Rex reads the file itself and streams the picture on as plain data, so Oriel can
 This repo was read and run on made-up data, and each finding was checked again in the code before it became a brief.
 Nothing was built.
 
-- [Task 33](briefs/todo/33-what-you-put-into-the-terminal-arrives-as-you-meant-it.md), What you put into the terminal
+- [Task 33](briefs/done/33-what-you-put-into-the-terminal-arrives-as-you-meant-it.md), What you put into the terminal
   arrives as you meant it: a paste from a Windows program keeps a command in one piece, emoji and dictated text reach
   the program, and a program knows it has the focus from the start.
 - [Task 34](briefs/todo/34-the-message-box-stays-open-for-claude-and-keeps-your-text.md), The message box stays open
@@ -382,3 +382,7 @@ Nothing was built.
   screen, and a click on the open session no longer empties it.
 - [Task 35](briefs/todo/35-the-page-says-why-a-terminal-wont-come-back.md), The page says why a terminal won't come
   back: a terminal whose session is gone says so and stops, and a page whose sign-in ended shows the sign-in screen.
+
+## 2026-12-24
+
+- Brief 33 done: a paste from Windows keeps a command in one piece, emoji and dictated text reach the program, and a program knows it has the focus from the start ([done](briefs/done/33-what-you-put-into-the-terminal-arrives-as-you-meant-it.md)).

@@ -81,3 +81,11 @@ calls was sent once.
 - The tests fail when any one listener is removed.
 - `npm run check` exits 0. Deploy step: `npm run service:update`, the owner's. After it, the owner pastes two lines
   from a Windows program and picks an emoji with the Windows panel.
+
+## Outcome (2026-12-24)
+
+- A paste's `\r\n` and lone `\r` become `\n` before the size check. Text inserted without a key is sent as `input` outside a composition, and the hidden textarea is emptied. Each socket's first snapshot says the focus when the page has it.
+- The typing listeners are in `web/src/features/terminal/typing.ts`, with `sayFocusAtFirstSnapshot` beside them, driven in jsdom with a plain textarea and, for the focus, a real `ViewerConnection` over a fake socket.
+- Acceptance: each line is a test. Removing any one of the listeners fails one. `npm run check` exit 0.
+- Not done: no real Windows clipboard or emoji panel, and no browser walk. The two calls in `Terminal.tsx` that wire the focus have no test.
+- Owner step: `npm run service:update`, then paste two lines from a Windows program and pick an emoji with the Windows panel.

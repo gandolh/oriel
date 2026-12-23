@@ -1,6 +1,6 @@
 ---
 summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (pushed over the events socket since brief 20 on 2026-12-18, read every 5 s before, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. Kitty pictures are dropped and shift the rows after them (brief 19, terminal-features.md). The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks. Brief 31 (2026-12-22) draws the Kitty pictures programs show, on a canvas over the text, with the cursor moved past them as Ghostty moves it.
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # The terminal
@@ -84,8 +84,9 @@ and sends Rex `key` messages; xterm.js's `onData` (its own key bytes and its rep
 | --- | --- |
 | Ctrl+C with a selection, Ctrl+Shift+C | Copies the selection (`navigator.clipboard.writeText`) and clears it; nothing is sent |
 | Ctrl+C with nothing selected | The key, so the program gets an interrupt |
-| Ctrl+V, Ctrl+Shift+V | Kept from xterm.js but not prevented: the browser fires its `paste` event, which the page sends as `paste` (right-click Paste takes the same path). No clipboard-read prompt. A paste over 32 KiB of UTF-8, or whose JSON message passes 64 KiB once escaped, is not sent (the socket would close for good): the block isn't claimed, the terminal doesn't scroll, and the notice line says "Not sent: the text is 40.0 KiB, and Oriel sends at most 32 KiB at once." for 10 s; it is not split, since a program with bracketed paste would get several pastes (brief 27, 2026-12-21) |
+| Ctrl+V, Ctrl+Shift+V | Kept from xterm.js but not prevented: the browser fires its `paste` event, which the page sends as `paste` (right-click Paste takes the same path). No clipboard-read prompt. `\r\n` and a lone `\r` become `\n` first, or Windows line ends would split a command in two (brief 33). A paste over 32 KiB of UTF-8, or whose JSON message passes 64 KiB once escaped, is not sent (the socket would close for good): the block isn't claimed, the terminal doesn't scroll, and the notice line says "Not sent: the text is 40.0 KiB, and Oriel sends at most 32 KiB at once." for 10 s; it is not split, since a program with bracketed paste would get several pastes (brief 27, 2026-12-21) |
 | A composition (`isComposing`, `Process`, `Dead`) | Left to xterm.js, which draws it; the finished text (`compositionend`) is sent as `input` |
+| Text with no key press (the emoji panel, dictation): an `input` event of type `insertText` outside a composition | Sent as `input`, and the hidden textarea is emptied (brief 33). Inside a composition it is left alone, since Chrome on Windows can fire it just before `compositionend` |
 | Anything else | `key` with `action` `press` or `repeat`, and `release` on keyup for a key whose press was sent |
 
 The key object: `key` is `KeyboardEvent.code` in Rex's snake case (`KeyA` → `key_a`, `Digit1` → `digit_1`,
@@ -139,6 +140,9 @@ xterm.js's `buffer.active.type`, followed through `buffer.onBufferChange`. The b
 
 **Focus.** The textarea's focus and blur send `focus { action: "in" | "out" }`, which Oriel forwards to
 `block.event` ([viewers.md](viewers.md)); a blur also forgets the pressed keys, whose releases won't come.
+The focus taken as a session opens comes before the socket is open, so each socket's first snapshot says `in`
+again when the page has the focus and the terminal's textarea is the active element (brief 33). `typing.ts`
+holds these listeners.
 
 **Sizes and claiming** (`sizes.ts`). The terminal always has the block's size. When the pane's fitted size
 changes, or a snapshot or `resize` arrives, the page asks for the pane's size with `resize` and no claim, once

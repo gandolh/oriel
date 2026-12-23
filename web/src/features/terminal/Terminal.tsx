@@ -11,15 +11,12 @@ import { TerminalMouse } from "./mouse";
 import { Pictures } from "./pictures";
 import { SizeKeeper, type Size } from "./sizes";
 import { pageTheme, xtermTheme } from "./theme";
+import { listenToTyping, sayFocusAtFirstSnapshot } from "./typing";
 import { ViewerConnection, type ConnectionStatus } from "./viewer-connection";
 import { countWidthsAsUnicode11 } from "./widths";
 
 const SCROLLBACK = 5_000;
 const NOTICE_MS = 10_000;
-
-interface KeyboardWithLayout {
-  getLayoutMap(): Promise<ReadonlyMap<string, string>>;
-}
 
 /** What the rest of the page may do with the live terminal: type into it, focus it, and see its screen. */
 export interface TerminalLink {
@@ -77,15 +74,6 @@ function loadWebgl(term: Terminal): void {
   }
 }
 
-function readLayout(input: TerminalInput): void {
-  const keyboard = (navigator as Navigator & { keyboard?: Partial<KeyboardWithLayout> }).keyboard;
-  if (typeof keyboard?.getLayoutMap !== "function") return;
-  keyboard.getLayoutMap().then(
-    (layout) => input.setLayout(layout),
-    () => input.setLayout(null),
-  );
-}
-
 /** One Rex block, live: the viewer socket's screen in xterm.js, the page's typing sent back to Rex. */
 export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink }: TerminalViewProps) {
   const frameRef = useRef<HTMLDivElement>(null);
@@ -139,7 +127,10 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
       url: viewerUrl(sessionId, blockId),
       protocols: viewerProtocols,
       events: {
-        status: setStatus,
+        status: (next) => {
+          focusSaid.status(next);
+          setStatus(next);
+        },
         snapshot: (snapshot) => {
           pictures.restart(snapshot.cols, snapshot.rows, snapshot.cell, snapshot.data);
           sizes.restart({ cols: snapshot.cols, rows: snapshot.rows });
@@ -147,6 +138,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
           applyTheme();
           setExitCode(snapshot.exitCode);
           askForPane();
+          focusSaid.snapshot();
         },
         bytes: (data) => pictures.write(data),
         resize: (cols, rows, cell) => {
@@ -179,6 +171,8 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
       sizes,
     );
 
+    const focusSaid = sayFocusAtFirstSnapshot(pane, input);
+
     const mouse = new TerminalMouse(
       {
         send: (message) => connection.send(message),
@@ -196,19 +190,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
       if (resize) connection.send(resize);
     }
 
-    const fromTerminal = (event: Event) => event.target === term.textarea;
-    const onKeyDown = (event: KeyboardEvent) => input.keyDown(event);
-    const onKeyUp = (event: KeyboardEvent) => input.keyUp(event);
-    const onPaste = (event: ClipboardEvent) => input.paste(event);
-    const onCompositionEnd = (event: CompositionEvent) => input.composed(event.data);
-    const onFocusIn = (event: FocusEvent) => {
-      if (!fromTerminal(event)) return;
-      readLayout(input);
-      input.focus(true);
-    };
-    const onFocusOut = (event: FocusEvent) => {
-      if (fromTerminal(event)) input.focus(false);
-    };
+    const stopTyping = listenToTyping(pane, input);
     // xterm.js still sees a button go down: it focuses the terminal, and selects when the page has the mouse.
     const onMouseDown = (event: MouseEvent) => mouse.down(event);
     const onMouseMove = (event: MouseEvent) => mouse.move(event);
@@ -224,12 +206,6 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
       event.stopPropagation();
       event.preventDefault();
     };
-    pane.addEventListener("keydown", onKeyDown, { capture: true });
-    pane.addEventListener("keyup", onKeyUp, { capture: true });
-    pane.addEventListener("paste", onPaste, { capture: true });
-    pane.addEventListener("compositionend", onCompositionEnd);
-    pane.addEventListener("focusin", onFocusIn);
-    pane.addEventListener("focusout", onFocusOut);
     pane.addEventListener("mousedown", onMouseDown, { capture: true });
     pane.addEventListener("wheel", onWheel, { capture: true, passive: false });
     pane.addEventListener("contextmenu", onContextMenu, { capture: true });
@@ -262,17 +238,12 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
 
     return () => {
       announceLink(null);
+      stopTyping();
       connection.stop();
       observer.disconnect();
       cancelAnimationFrame(measuring);
       themeWatch.disconnect();
       systemTheme.removeEventListener("change", applyTheme);
-      pane.removeEventListener("keydown", onKeyDown, { capture: true });
-      pane.removeEventListener("keyup", onKeyUp, { capture: true });
-      pane.removeEventListener("paste", onPaste, { capture: true });
-      pane.removeEventListener("compositionend", onCompositionEnd);
-      pane.removeEventListener("focusin", onFocusIn);
-      pane.removeEventListener("focusout", onFocusOut);
       pane.removeEventListener("mousedown", onMouseDown, { capture: true });
       pane.removeEventListener("wheel", onWheel, { capture: true });
       pane.removeEventListener("contextmenu", onContextMenu, { capture: true });

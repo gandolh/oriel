@@ -1,6 +1,6 @@
 ---
 summary: Where Oriel stands, as of 2026-12-22. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; the owner took brief 18's verdict on 2026-12-17, and the mirror moved to libghostty (25, done 2026-12-18), and session status reached the page over an events socket (20, done 2026-12-18), and the page moved from Base UI to ui-sdk with an agent bridge, a trial (24, done 2026-12-18), and an avatar per session walks on a strip over the message box (23, done 2026-12-18); two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; brief 29's spike (2026-12-21) drew them in three of four renderers and recommended xterm.js with a picture layer and a mirror built with Kitty graphics on. The owner said yes on 2026-12-22, and brief 30 built the server's half the same day: its copy of a terminal keeps the pictures. The page draws them in task 31.
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Status
@@ -92,6 +92,8 @@ session on a strip over the box, and the page shell, 26, comes next and is not w
 - 2026-12-22: the page draws pictures (brief 31), on a canvas over xterm.js, with Rex's rows, after a reload and in a
   second tab too ([terminal.md](terminal.md)). One from a file shows
   without a question too, the owner's call; task 32, which was to ask first, is dropped.
+- 2026-12-24: typed and pasted text arrives as meant (brief 33): plain line ends in a paste, text with no key press
+  (emoji, dictation) sent, and the focus said on each new socket ([terminal.md](terminal.md)).
 
 ## Briefs in order
 

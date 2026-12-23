@@ -44,8 +44,8 @@ function enter(action: "press" | "release"): RexKey {
 }
 
 /**
- * The page's typing, as the terminal's wrapper catches it before xterm.js does. Keys go to Rex as keys, a paste
- * and a finished composition as text, and the block is claimed first when its size doesn't fit the pane.
+ * The page's typing, as the terminal's wrapper catches it before xterm.js does. Keys go to Rex as keys, a paste,
+ * a finished composition and text inserted without a key as text, and the block is claimed first when its size doesn't fit the pane.
  * xterm.js still sees a composition, which it draws until the text is done.
  */
 export class TerminalInput {
@@ -91,7 +91,8 @@ export class TerminalInput {
   paste(event: DomPasteEvent): void {
     event.stopPropagation();
     event.preventDefault();
-    const text = event.clipboardData?.getData("text/plain") ?? "";
+    // Windows hands over "\r\n", which a shell takes as two line ends.
+    const text = (event.clipboardData?.getData("text/plain") ?? "").replace(/\r\n?/g, "\n");
     if (text === "") return;
     const reason = refusal(text);
     if (reason !== null) {
