@@ -377,7 +377,7 @@ Nothing was built.
 - [Task 33](briefs/done/33-what-you-put-into-the-terminal-arrives-as-you-meant-it.md), What you put into the terminal
   arrives as you meant it: a paste from a Windows program keeps a command in one piece, emoji and dictated text reach
   the program, and a program knows it has the focus from the start.
-- [Task 34](briefs/todo/34-the-message-box-stays-open-for-claude-and-keeps-your-text.md), The message box stays open
+- [Task 34](briefs/done/34-the-message-box-stays-open-for-claude-and-keeps-your-text.md), The message box stays open
   for Claude and keeps your text: the message box stays usable while a program that reports its status fills the
   screen, and a click on the open session no longer empties it.
 - [Task 35](briefs/todo/35-the-page-says-why-a-terminal-wont-come-back.md), The page says why a terminal won't come
@@ -386,3 +386,5 @@ Nothing was built.
 ## 2026-12-24
 
 - Brief 33 done: a paste from Windows keeps a command in one piece, emoji and dictated text reach the program, and a program knows it has the focus from the start ([done](briefs/done/33-what-you-put-into-the-terminal-arrives-as-you-meant-it.md)).
+
+- Brief 34 done: the message box stays open while a program that reports its status fills the screen, and a click on the open session keeps its text ([done](briefs/done/34-the-message-box-stays-open-for-claude-and-keeps-your-text.md)).

@@ -1,6 +1,6 @@
 ---
 summary: The message box under the terminal, built by brief 22 on 2026-12-17. Text is written in a box the width of the terminal's pane and sent to the open session's focused block in one go, as one paste and then an Enter key, through the terminal's viewer socket and its claim. Enter sends, Shift+Enter adds a line, an Enter ending a composition never sends; text over 32 KiB of UTF-8, or whose message would pass 64 KiB once escaped, is refused with a message. Disabled while the block shows the alternate screen and no program reports a status. Up and Down walk the texts sent per session (100, in memory only); Escape gives focus back to the terminal; an off switch beside the theme switch is the one thing stored. How it reaches the terminal, the resizes it causes, the seams for the avatars and ui-sdk, and the tests.
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # The message box
@@ -53,9 +53,14 @@ breaks is 64 KiB and 26 bytes once escaped. `refusal()` in `web/src/lib/limits.t
 While the block shows the alternate screen (xterm.js's `buffer.active.type`, followed through `onBufferChange`) and no
 program in it has reported a status, the box is disabled and its note says "The program on the full screen takes keys
 directly: type in the terminal." vim, less and htop are such programs. A shell is on the main screen, so the box stays.
-A program that reports its status keeps the box whichever screen it draws on: `MessageBox` takes `statusReported`, which
-is false until the session status feed reaches the page (brief 20). A Claude Code drawing on the alternate screen
-therefore finds the box disabled until then.
+A program that reports its status keeps the box whichever screen it draws on, so Claude Code on the alternate screen
+is still written to from the box. `App` passes `statusReported` when the events feed's `reporting` holds the open
+block's id (brief 34). A record can outlive its program (a shell without prompt marks), and the box then stays open in
+vim; that is accepted.
+
+A click on the open session in the list, while its terminal is connected or connecting, attaches again without taking
+the terminal or the box down, so a half-written message stays. It moves to another block only when the session's focus
+did. Switching to another session still drops the text.
 
 If the box has the focus when the alternate screen comes up (`less file` sent from the box, the usual way), the focus
 moves to the terminal, so the program's keys go somewhere. A reload with the program still open shows the box disabled

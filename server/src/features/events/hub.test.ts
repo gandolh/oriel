@@ -45,6 +45,7 @@ const status = (id: string, extra: Partial<SessionStatus> = {}): SessionStatus =
   progress: null,
   app: null,
   unseen: false,
+  reporting: [],
   updatedAt: null,
   ...extra,
 });

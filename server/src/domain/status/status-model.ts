@@ -219,6 +219,7 @@ export class StatusModel {
       id: sessionId,
       label: summary.label,
       focusedTitle: focused ? (this.blocks.get(focused)?.title ?? "") : "",
+      reporting: this.reporting(sessionId),
     };
     if (finish) {
       return {
@@ -242,6 +243,14 @@ export class StatusModel {
       unseen: false,
       updatedAt: record?.updatedAt ?? null,
     };
+  }
+
+  private reporting(sessionId: string): string[] {
+    const ids: string[] = [];
+    for (const [blockId, block] of this.blocks) {
+      if (block.sessionId === sessionId && block.records.size > 0) ids.push(blockId);
+    }
+    return ids;
   }
 
   private mostUrgent(sessionId: string): StatusRecord | null {

@@ -18,7 +18,7 @@ export function App() {
 function Shell() {
   const health = useHealth();
   const sessions = useSessions();
-  const { state: opened, open } = useOpenSession(sessions);
+  const { state: opened, open, reattach } = useOpenSession(sessions);
   const [active, setActive] = useState(false);
   const [link, setLink] = useState<MessageTarget | null>(null);
   const [boxShown, setBoxShown] = useMessageBoxShown();
@@ -37,6 +37,17 @@ function Shell() {
     [opened, open],
   );
 
+  // A click on the open session follows a focus that moved, without dropping a terminal that is still good.
+  const openFromList = (sessionId: string) => {
+    if (active && opened.status === "open" && opened.block.sessionId === sessionId) {
+      reattach(sessionId, () => link?.focus());
+    } else open(sessionId);
+  };
+  const statusReported =
+    box !== null &&
+    sessions.status === "ok" &&
+    sessions.sessions.some((s) => s.id === box.sessionId && s.reporting.includes(box.blockId));
+
   return (
     <div className="flex h-dvh flex-col">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-4 py-2">
@@ -54,7 +65,7 @@ function Shell() {
       </header>
       <div className="flex min-h-0 flex-1 flex-col wide:flex-row">
         <aside className="flex shrink-0 flex-col gap-6 overflow-y-auto border-b border-line p-4 wide:w-64 wide:border-r wide:border-b-0">
-          <SessionList state={sessions} openId={openId} onOpen={open} />
+          <SessionList state={sessions} openId={openId} onOpen={openFromList} />
           <NewSession onCreated={onCreated} />
           <div className="mt-auto text-small text-ink-muted">
             <HealthStatus state={health} />
@@ -82,7 +93,14 @@ function Shell() {
           ) : (
             box && <div className="h-2 shrink-0" />
           )}
-          {box && <MessageBox key={`${box.sessionId}/${box.blockId}`} sessionId={box.sessionId} target={link} />}
+          {box && (
+            <MessageBox
+              key={`${box.sessionId}/${box.blockId}`}
+              sessionId={box.sessionId}
+              target={link}
+              statusReported={statusReported}
+            />
+          )}
         </main>
       </div>
       {avatarsShown && (

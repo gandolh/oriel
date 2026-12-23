@@ -28,7 +28,7 @@ export interface MessageBoxProps {
   sessionId: string;
   /** Null until the terminal is set up. */
   target: MessageTarget | null;
-  /** Whether a program in the block reports its status, as Claude Code does. Until the status feed reaches the page, none has. */
+  /** Whether a program in the block reports its status, as Claude Code does. */
   statusReported?: boolean;
 }
 

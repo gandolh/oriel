@@ -51,6 +51,7 @@ export function sessionStatus(id: string, extra: Partial<SessionStatus> = {}): S
     progress: null,
     app: null,
     unseen: false,
+    reporting: [],
     updatedAt: null,
     ...extra,
   };

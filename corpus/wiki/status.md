@@ -94,6 +94,8 @@ session on a strip over the box, and the page shell, 26, comes next and is not w
   without a question too, the owner's call; task 32, which was to ask first, is dropped.
 - 2026-12-24: typed and pasted text arrives as meant (brief 33): plain line ends in a paste, text with no key press
   (emoji, dictation) sent, and the focus said on each new socket ([terminal.md](terminal.md)).
+- 2026-12-24: the message box stays open for a program that reports its status, and a click on the open session keeps
+  its text (brief 34; [message-box.md](message-box.md), [session-status.md](session-status.md)).
 
 ## Briefs in order
 

@@ -1,6 +1,6 @@
 ---
 summary: How each Rex session's status reaches the page, as built by brief 20 on 2026-12-18. The server attaches every session (read only), keeps each terminal block's OSC 7501 records and title from one read and then Rex's block events, and shows a session's most urgent record (blocked, error, working, done, idle). A session that leaves working or blocked shows done (or error) as unseen until a program works again or the page says seen (POST /api/sessions/:sessionId/seen). One WebSocket, GET /api/events (protocol oriel.events.v1, the key as a protocol entry), sends Rex's state and the whole list on open, then each changed session at most 4 times a second, the latest winning. The page's session list comes from it (the 5 s poll is gone) and reconnects after 1, 2, 4, then 10 s, keeping the last list. The fields, limits, close codes, seen rules and tests.
-updated: 2026-12-18
+updated: 2026-12-24
 ---
 
 # Session status
@@ -38,7 +38,9 @@ them for every session and pushes each session's status to the page. The avatars
 ## What a session carries (`shared/src/events.ts`)
 
 `id`, `label`, `focusedTitle`, `state` (`blocked`, `error`, `working`, `done`, `idle`), `kind` (or null), `msg`
-(or null), `progress` (or null), `app` (or null), `unseen` and `updatedAt` (or null).
+(or null), `progress` (or null), `app` (or null), `unseen`, `updatedAt` (or null) and `reporting`: the ids of the
+session's terminals that hold a status record now. The message box asks it about the block it writes to, since `app`
+can come from another pane.
 
 ## The events socket (`server/src/features/events/`)
 

@@ -72,3 +72,12 @@ All settled. None is open.
   With another block the page shows that one. With a refused attach nothing changes. With a stopped terminal the
   session opens afresh.
 - `npm run check` exits 0. Deploy step: `npm run service:update`, the owner's.
+
+## Outcome (2026-12-24)
+
+- Each session in the events feed carries `reporting`, and `App` passes `statusReported` to the box from it. A click on the open session in the list, while its terminal is connected or connecting, attaches again in the background (`useOpenSession`'s `reattach`).
+- Acceptance: each line is a test (the status model, `App.test.tsx` with a stand-in terminal and events socket, the hook). Each rule was broken once and a test failed. `npm run check` exit 0.
+- A choice the brief left open: an attach that answers with no block changes nothing on the page, like a refused one.
+- The avatar of the open session still does nothing, as before.
+- Not done: no browser walk against a real Rex.
+- Owner step: `npm run service:update`.

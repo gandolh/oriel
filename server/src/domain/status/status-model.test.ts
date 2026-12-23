@@ -228,6 +228,27 @@ describe("finished, not seen", () => {
   });
 });
 
+describe("which terminals report a status", () => {
+  const listed = () => changes.filter((c) => c.id === "s1").map((c) => c.reporting);
+
+  it("lists a block from its first record until its last is removed, though the state stays", async () => {
+    await start();
+    expect(status("s1")?.reporting).toEqual([]);
+    fake.status.report("s1", "b2", "", { state: "idle" });
+    await waitFor(() => listed().length === 1, "the first record");
+    expect(listed()).toEqual([["b2"]]);
+    fake.status.report("s1", "b2", "task", { state: "idle" });
+    fake.status.remove("s1", "b2", [""], "clear");
+    fake.status.report("s1", "b1", "", { state: "idle" });
+    await waitFor(() => status("s1")?.reporting.length === 2, "both blocks");
+    fake.status.remove("s1", "b2", ["task"], "clear");
+    await waitFor(() => status("s1")?.reporting.length === 1, "one block");
+    expect(status("s1")).toMatchObject({ state: "idle", reporting: ["b1"] });
+    expect(listed().at(-1)).toEqual(["b1"]);
+    expect(status("s2")?.reporting).toEqual([]);
+  });
+});
+
 describe("removals", () => {
   for (const reason of [
     "clear",

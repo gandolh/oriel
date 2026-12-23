@@ -44,6 +44,8 @@ export const sessionStatusSchema = z.object({
   unseen: z.boolean(),
   /** When the status came, by Rex's clock or, for a finish with no record left, Oriel's; RFC 3339. */
   updatedAt: z.string().nullable(),
+  /** The ids of the session's terminals that hold a status record now. */
+  reporting: z.array(z.string()),
 });
 export type SessionStatus = z.infer<typeof sessionStatusSchema>;
 

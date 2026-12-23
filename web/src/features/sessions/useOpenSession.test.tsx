@@ -115,4 +115,19 @@ describe("useOpenSession", () => {
     await Promise.resolve();
     expect(seenCalls()).toBe(1);
   });
+
+  it("drops a quiet attach's answer once another session is opened", async () => {
+    const { result } = render(listed());
+    await openS1(result);
+    let answer: (response: Response) => void = () => {};
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+    const sameBlock = vi.fn();
+    act(() => result.current.reattach("s1", sameBlock));
+    attach = { body: { id: "s2", label: "play", blockId: "b3" }, status: 200 };
+    act(() => result.current.open("s2"));
+    await vi.waitFor(() => expect(result.current.state).toMatchObject({ status: "open" }));
+    await act(async () => answer(Response.json({ id: "s1", label: "work", blockId: "b1" })));
+    expect(result.current.state).toMatchObject({ block: { sessionId: "s2", blockId: "b3" } });
+    expect(sameBlock).not.toHaveBeenCalled();
+  });
 });

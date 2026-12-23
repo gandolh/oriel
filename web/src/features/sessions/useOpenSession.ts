@@ -32,13 +32,20 @@ function unseenFinish(sessions: SessionsState, sessionId: string | null): string
  * owner has seen it, and so does a finish while it is open, at once when the page is in front, otherwise when the
  * page comes back to the front.
  */
-export function useOpenSession(sessions: SessionsState): { state: OpenState; open: (sessionId: string) => void } {
+export function useOpenSession(sessions: SessionsState): {
+  state: OpenState;
+  open: (sessionId: string) => void;
+  /** Attaches the open session again and leaves the page as it is unless its focus is on another block. */
+  reattach: (sessionId: string, onSameBlock: () => void) => void;
+} {
   const [state, setState] = useState<OpenState>({ status: "none" });
   const latest = useRef(0);
   const listed = useRef(sessions);
   const said = useRef<string | null>(null);
+  const shown = useRef<string | null>(null);
   useEffect(() => {
     listed.current = sessions;
+    shown.current = state.status === "open" ? state.block.blockId : null;
   });
 
   const saySeen = useCallback((sessionId: string, finish: string | null) => {
@@ -74,6 +81,24 @@ export function useOpenSession(sessions: SessionsState): { state: OpenState; ope
     [saySeen],
   );
 
+  const reattach = useCallback(
+    (sessionId: string, onSameBlock: () => void) => {
+      latest.current += 1;
+      const attempt = latest.current;
+      attachSession(sessionId).then(
+        ({ label, blockId }) => {
+          if (attempt !== latest.current || blockId === null) return;
+          setState({ status: "open", block: { sessionId, label, blockId } });
+          saySeen(sessionId, unseenFinish(listed.current, sessionId));
+          if (shown.current === blockId) onSameBlock();
+        },
+        // The terminal on the page is still the session's, so a refused attach has nothing to say.
+        () => undefined,
+      );
+    },
+    [saySeen],
+  );
+
   const openId = state.status === "open" ? state.block.sessionId : null;
   const finish = unseenFinish(sessions, openId);
   useEffect(() => {
@@ -90,5 +115,5 @@ export function useOpenSession(sessions: SessionsState): { state: OpenState; ope
     };
   }, [openId, finish, saySeen]);
 
-  return { state, open };
+  return { state, open, reattach };
 }
