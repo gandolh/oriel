@@ -368,3 +368,17 @@ A layer of our own over xterm.js draws Kitty pictures on a canvas, moves the cur
 ## [2026-12-22] maintenance | Task 32 is dropped: a picture from a file shows without a question
 
 Rex reads the file itself and streams the picture on as plain data, so Oriel can't tell it from any other and can't ask only for those. The owner agreed that they show ([decisions.md](wiki/decisions.md)); [Task 32](briefs/superseded/32-ask-before-showing-a-picture-from-a-file.md) moved to `superseded/`. `npm run service:update` waits on nothing now.
+
+## [2026-12-23] todo | Tasks 33 to 35 filed: the third improvements sweep
+
+This repo was read and run on made-up data, and each finding was checked again in the code before it became a brief.
+Nothing was built.
+
+- [Task 33](briefs/todo/33-what-you-put-into-the-terminal-arrives-as-you-meant-it.md), What you put into the terminal
+  arrives as you meant it: a paste from a Windows program keeps a command in one piece, emoji and dictated text reach
+  the program, and a program knows it has the focus from the start.
+- [Task 34](briefs/todo/34-the-message-box-stays-open-for-claude-and-keeps-your-text.md), The message box stays open
+  for Claude and keeps your text: the message box stays usable while a program that reports its status fills the
+  screen, and a click on the open session no longer empties it.
+- [Task 35](briefs/todo/35-the-page-says-why-a-terminal-wont-come-back.md), The page says why a terminal won't come
+  back: a terminal whose session is gone says so and stops, and a page whose sign-in ended shows the sign-in screen.
