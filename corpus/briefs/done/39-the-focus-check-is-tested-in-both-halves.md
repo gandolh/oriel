@@ -51,3 +51,12 @@ All settled. None is open.
 - The outcome note names the test that fails for each half.
 - `git diff` shows no change outside the test file.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+- One test more in `typing.test.ts`: a button inside the pane has the focus, and the first snapshot says nothing.
+- Each half was taken out once, in a copy of the checkout:
+  - Without "is a textarea", "says nothing when another element inside the pane has the focus" fails, and no other.
+  - Without "is inside the pane", "says nothing when something else on the page has the focus" fails, and no other.
+- No code changed. `npm run check` exit 0.
+- Owner step: none.

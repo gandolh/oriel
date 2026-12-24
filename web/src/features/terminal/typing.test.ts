@@ -241,4 +241,15 @@ describe("sayFocusAtFirstSnapshot", () => {
     connection.stop();
     messageBox.remove();
   });
+
+  it("says nothing when another element inside the pane has the focus", () => {
+    const button = document.createElement("button");
+    pane.append(button);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    const { sockets, connection } = connected();
+    sockets[0]?.snapshot();
+    expect(sockets[0]?.said).toEqual([]);
+    connection.stop();
+  });
 });
