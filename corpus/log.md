@@ -391,3 +391,5 @@ Nothing was built.
 
 - Brief 35 done: a terminal whose session is gone says so and stops, and a page whose sign-in ended shows the sign-in screen ([done](briefs/done/35-the-page-says-why-a-terminal-wont-come-back.md)).
 - Briefs 33 and 34 were walked afterwards in headless Chromium against the real Rex, from a scratch copy on its own port and a session made for it: inserted text arrived once, a paste had plain line ends, a reopened session said its focus, and a click on the open session kept the terminal and the box's text.
+
+- Todo filed: what the builder of briefs 33 to 35 saw and left, and what those briefs did not try ([todo](todos/what-the-typing-briefs-left.md)).
