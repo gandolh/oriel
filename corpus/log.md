@@ -393,3 +393,19 @@ Nothing was built.
 - Briefs 33 and 34 were walked afterwards in headless Chromium against the real Rex, from a scratch copy on its own port and a session made for it: inserted text arrived once, a paste had plain line ends, a reopened session said its focus, and a click on the open session kept the terminal and the box's text.
 
 - Todo filed: what the builder of briefs 33 to 35 saw and left, and what those briefs did not try ([todo](todos/what-the-typing-briefs-left.md)).
+
+## [2026-12-24] todo | Tasks 36 to 39 filed: the open todos become briefs
+
+The owner had the Backlog's open todos read on 2026-12-24 and asked for every item to be built, with two rules: stored
+data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
+code before it became a brief. Nothing was built.
+
+- [Task 36](briefs/todo/36-a-long-dictation-is-refused-like-a-paste.md), A long dictation is refused like a paste:
+  dictated or composed text over the limit is refused with the paste's sentence, and the terminal stays connected.
+- [Task 37](briefs/todo/37-a-closed-page-gives-the-focus-back.md), A closed page gives the focus back: when the page
+  that had the focus goes away, Rex is told that the terminal has lost it.
+- [Task 38](briefs/blocked/38-a-session-without-a-block-says-so-on-a-click.md), waits for its drawing, A session
+  without a block says so on a click: a click on the open session says when the session has no block to show, and the
+  terminal stays.
+- [Task 39](briefs/todo/39-the-focus-check-is-tested-in-both-halves.md), The focus check is tested in both halves: a
+  test holds that only the terminal's own textarea counts as its focus.
