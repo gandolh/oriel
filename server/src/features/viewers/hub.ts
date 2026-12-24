@@ -16,7 +16,8 @@ export interface BlockHubOptions {
   handle: BlockHandle;
   input: InputQueue;
   maxQueuedBytes: number;
-  onEmpty: () => void;
+  /** `quiet` settles once the hub's queue sends Rex nothing more. */
+  onEmpty: (quiet: Promise<void>) => void;
 }
 
 function toBlockTheme(message: ThemeMessage): BlockTheme {
@@ -64,26 +65,31 @@ export class BlockHub {
   }
 
   remove(viewer: Viewer): void {
-    if (!this.viewers.delete(viewer) || this.viewers.size > 0) return;
-    this.end();
+    if (!this.viewers.delete(viewer) || this.disposed) return;
+    if (this.viewers.size === 0) this.end(this.input.leave(viewer.focused));
+    else if (viewer.focused && !this.hasFocus()) this.input.sayFocusOut();
   }
 
   rejoinDrained(viewer: Viewer): void {
     if (this.viewers.has(viewer)) this.join(viewer);
   }
 
+  /** Rex hears nothing of the focus here, except when only the stream failed: the block lives on without its pages. */
   closeAll(code: number, reason: string): void {
     for (const viewer of [...this.viewers]) viewer.close(code, reason);
-    this.end();
+    if (this.disposed) return;
+    this.end(code === VIEWER_CLOSE.streamFailed ? this.input.leave(this.hasFocus()) : this.input.stop());
   }
 
-  private end(): void {
-    if (this.disposed) return;
+  private hasFocus(): boolean {
+    return [...this.viewers].some((viewer) => viewer.focused);
+  }
+
+  private end(quiet: Promise<void>): void {
     this.disposed = true;
     for (const stop of this.unsubscribe) stop();
-    this.options.input.stop();
     this.options.handle.release();
-    this.options.onEmpty();
+    this.options.onEmpty(quiet);
   }
 
   private join(viewer: Viewer): void {

@@ -12,6 +12,8 @@ export interface InputQueueOptions {
   logger: RexLogger;
   maxEntries: number;
   maxTextBytes: number;
+  /** An earlier queue of the same block that still has something to send: this one's calls come after it. */
+  after?: Promise<void>;
 }
 
 interface Entry {
@@ -30,6 +32,7 @@ function textBytes(message: ViewerClientMessage): number {
 }
 
 const isMotion = (message: ViewerClientMessage): boolean => message.type === "mouse" && message.action === "motion";
+const isFocusOut = (message: ViewerClientMessage): boolean => message.type === "focus" && message.action === "out";
 
 /** Modifiers as Rex writes a key's: `shift+ctrl`, in Rex's order. */
 function rexMods(mods: readonly MouseMod[]): string {
@@ -65,9 +68,12 @@ export class InputQueue {
   private queuedBytes = 0;
   private running = false;
   private stopped = false;
+  /** Settles once nothing more goes to Rex, from here or from the queue before. */
+  private idle: Promise<void>;
 
   constructor(options: InputQueueOptions) {
     this.options = options;
+    this.idle = options.after ?? Promise.resolve();
   }
 
   push(message: ViewerClientMessage, report: ReportError): boolean {
@@ -79,9 +85,7 @@ export class InputQueue {
       report("busy", "Typing is arriving faster than Rex takes it; that input was dropped");
       return false;
     }
-    this.entries.push({ message, bytes, report });
-    this.queuedBytes += bytes;
-    if (!this.running) void this.run();
+    this.add({ message, bytes, report });
     return true;
   }
 
@@ -97,20 +101,51 @@ export class InputQueue {
       return true;
     }
     if (this.entries.length >= this.options.maxEntries) return false;
-    this.entries.push({ message, bytes: 0, report });
-    if (!this.running) void this.run();
+    this.add({ message, bytes: 0, report });
     return true;
   }
 
-  stop(): void {
+  /** Says the focus is gone for a page that can't any more. The bound doesn't count: Rex would keep the focus for good. */
+  sayFocusOut(): void {
+    this.add({
+      message: { type: "focus", action: "out" },
+      bytes: 0,
+      report: (code, message) =>
+        this.options.logger.warn(
+          `Rex didn't take the focus "out" of a closed page (${this.options.blockId}): ${code}: ${message}`,
+        ),
+    });
+  }
+
+  /** Takes no more and drops what waits. Resolves once the call under way is answered. */
+  stop(): Promise<void> {
     this.stopped = true;
     this.entries.length = 0;
     this.queuedBytes = 0;
+    return this.idle;
+  }
+
+  /**
+   * Stops as the last page leaves. If that page had the focus, or an `out` still waited, one `out` goes after the
+   * call under way. Resolves once that is answered too.
+   */
+  leave(focused: boolean): Promise<void> {
+    const owesOut = focused || this.entries.some((entry) => isFocusOut(entry.message));
+    void this.stop();
+    if (owesOut) this.sayFocusOut();
+    return this.idle;
+  }
+
+  private add(entry: Entry): void {
+    this.entries.push(entry);
+    this.queuedBytes += entry.bytes;
+    if (!this.running) this.idle = this.run();
   }
 
   private async run(): Promise<void> {
     this.running = true;
-    for (let entry = this.entries.shift(); entry && !this.stopped; entry = this.entries.shift()) {
+    if (this.options.after) await this.options.after;
+    for (let entry = this.entries.shift(); entry; entry = this.entries.shift()) {
       this.queuedBytes -= entry.bytes;
       try {
         await this.send(entry.message);

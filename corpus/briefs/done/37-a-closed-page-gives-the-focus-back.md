@@ -76,3 +76,26 @@ under way and text
 - Text that waited when the last page closed isn't sent, as today.
 - The tests already in `server/src/features/viewers/hubs.test.ts` pass unchanged. No screenshot is committed.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+- Each viewer keeps the last focus it said that the queue took. When one that said `in` closes and no other has the focus, Rex gets one `out`. The last viewer's goes after the call under way, and the text that waits is dropped, as before.
+- The brief left three cases open, and they were settled its way:
+  - An `out` the page said itself and that still waits when the last page closes goes too. Dropped, Rex would have kept the focus.
+  - A new page on the same block waits for the old queue's last calls (each has 30 s at most), so its `in` can't overtake the `out`.
+  - When only the stream failed (4001) the `out` goes, since the block lives on. The page says `in` again when it reconnects.
+- A Rex that refuses the `out` leaves one warning in the log.
+- Tests: 12 in `hubs.test.ts`, with the calls to Rex held back by hand. Nine failed before the change. The other three hold what must stay quiet, and each fails when its rule is broken. Fourteen breaks, one a rule, each failed a test. The tests that were there pass unchanged.
+- Walked in headless Chromium against the real Rex, on a server built from a copy of the checkout, with a temporary secret, in an `oriel-test-` session, closed afterwards. A small program asked for focus reports and printed them:
+
+  | Step | The program printed | With the code from before |
+  | --- | --- | --- |
+  | The page reloaded, the terminal not open yet | `out` | nothing |
+  | The terminal open again | `in` | nothing |
+  | A second tab on the same terminal | nothing | nothing |
+  | The first tab closed | nothing | nothing |
+  | The second tab closed | `out` | nothing |
+
+- `npm run check` exit 0.
+- Not done: a killed browser, and `npm run test:rex`.
+- Owner step: `npm run service:update`.

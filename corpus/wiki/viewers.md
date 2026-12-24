@@ -1,6 +1,6 @@
 ---
 summary: How a page views one Rex block, as built by brief 07 on 2026-12-09. One WebSocket per block at GET /api/sessions/:sessionId/blocks/:blockId/view, protocol oriel.view.v1, behind the access gate. A hub per viewed block acquires it once from the StreamsManager and gives each viewer a shared snapshot, then every output byte past it, with no gap and no overlap. A viewer more than 4 MiB behind gets no output until its socket drains, then a fresh snapshot. Typing (input, key, paste), focus and size requests go to Rex through one queue per block, one call at a time; Oriel takes a block's ownership only on a resize with claim. The mouse and the wheel go to Rex as block events through the same queue, a waiting move replaced by the newer (brief 15, 2026-12-16). Since brief 25 (2026-12-18) the snapshot is taken synchronously from the libghostty mirror, the first binary frame carries any unfinished sequence first, and a block too large to keep is reported as opening with the reason too_large and its size. The messages both ways, the close codes (1000, 1001, 1008, 1009, 4000, 4001, 4002), the limits and the tests.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Viewers
@@ -66,7 +66,8 @@ in order, continuing the last snapshot.
 ## A hub per viewed block
 
 The first viewer of a block creates its hub, which `acquire`s the block once; the last viewer to leave releases
-it, and the registry drops the hub at once, so the next viewer starts a new one. A hub closing all its viewers
+it, and the registry drops the hub at once, so the next viewer starts a new one (its queue waits for the old one's
+last calls). A hub closing all its viewers
 (4000, 4001) ends the same way. Past 32 viewers on a block or 256 in all, the upgrade completes and closes with
 4002.
 
@@ -98,6 +99,13 @@ where the pointer is now: one still waiting at the end of the queue is replaced 
 move without an error, so moves never crowd out a key or a click (the page also sends at most 60 a second). A call that fails
 is never retried, since Rex may have run it: a `RexError` sends Rex's code and message, a call the control connection
 lost (never sent, or sent with no answer) sends `rex_unavailable`, anything else is logged and sends `internal`.
+
+**A page that goes away** can't say that its focus is gone, so Oriel does (brief 37, 2026-12-25). Each viewer remembers
+the last focus it said that the queue took. When one that said `in` closes and no other viewer of the block has the
+focus, Rex gets one `focus` `out`, past the queue's bound if need be. When the last viewer leaves, the queue drops what
+waits, and the `out`, the page's own if it still waited, is the one thing that goes, after the call under way. A new hub
+for the block waits for that before its first call, so a reload is always `out`, then `in`. A failed stream (4001) gives
+the focus back too. Nothing is said when the block closed or Oriel shuts down. If Rex refuses the `out`, the log gets a line.
 
 **Ownership.** Oriel never takes a block on its own. A `resize` asks Rex for a size, which Rex applies only while
 Oriel owns the block or no client does; otherwise Rex keeps it as Oriel's wish and the other client (Rex.app on
@@ -136,7 +144,7 @@ acquire for two viewers and the release after the last, one snapshot for two joi
 as messages, an unfinished sequence sent before the bytes that finish it, the primary screen then the alternate one,
 `too_large` with its size and the snapshot once the block shrinks (added by brief 25), every byte end to end while output flows, a redraw, an
 in-band resize, a slow viewer cut off and redrawn while a fast one keeps up,
-typing in order, the mouse and the wheel in Rex's shapes, a waiting move replaced and moves past the bound dropped
+typing in order, the focus of a page that goes away, with each call to Rex held back by hand (brief 37), the mouse and the wheel in Rex's shapes, a waiting move replaced and moves past the bound dropped
 without an error (added by brief 15), `busy`, a refused call, `rex_unavailable`, 1008, 4000, 4001, 4002 and 1001), and
 `routes.test.ts` over a real loopback socket with the fake Rex (each refusal at the door, the bad ids, the echoed
 protocol, the 404, two viewers seeing the screen and the output and typing reaching Rex, a viewer redrawn from Rex once quiet after a

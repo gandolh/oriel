@@ -6,7 +6,7 @@ import {
   type BlockStreamState,
   type MirrorSnapshot,
 } from "../../domain/mirror/index.js";
-import { BLOCK_CLOSED_REASON, RexCallNotSent, RexError } from "../../domain/rex/index.js";
+import { BLOCK_CLOSED_REASON, RexCallNotSent, RexError, silentLogger } from "../../domain/rex/index.js";
 import { FakeViewerSocket } from "../../testing/fake-viewer-socket.js";
 import { rowsDrawnBy, snapshotOf, testGhostty } from "../../testing/ghostty.js";
 import { waitFor } from "../../testing/waitFor.js";
@@ -15,6 +15,8 @@ import { ViewerHubs, type ViewerLimits } from "./hubs.js";
 const SESSION = "session:1";
 const BLOCK = "block:1";
 const tick = (ms = 0): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/** Lets every promise that can go on do so. */
+const settled = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 interface Rig {
   hubs: ViewerHubs;
@@ -24,6 +26,11 @@ interface Rig {
   restarts: number;
   snapshots: MirrorSnapshot[];
   calls: Array<{ method: string; payload: unknown }>;
+  warnings: string[];
+  /** Set, Rex answers a call only when `answer` says so. */
+  holding: boolean;
+  /** Answers the oldest call held back, then lets what waited for it go on. */
+  answer(): Promise<void>;
   setState(state: BlockStreamState): void;
   connect(): FakeViewerSocket;
 }
@@ -70,9 +77,11 @@ function rig(limits: Partial<ViewerLimits> = {}, fail?: { method: string; error:
     return taken;
   };
   const calls: Rig["calls"] = [];
+  const held: Array<() => void> = [];
   const record = async (method: string, payload: unknown): Promise<unknown> => {
     calls.push({ method, payload });
-    await tick(1);
+    if (result.holding) await new Promise<void>((resolve) => held.push(resolve));
+    else await tick(1);
     if (method === fail?.method) throw fail.error;
     return {};
   };
@@ -83,9 +92,18 @@ function rig(limits: Partial<ViewerLimits> = {}, fail?: { method: string; error:
     acquires: 0,
     releases: 0,
     restarts: 0,
+    warnings: [],
+    holding: false,
+    answer: async () => {
+      const oldest = held.shift();
+      if (!oldest) throw new Error("no call is held back");
+      oldest();
+      await settled();
+    },
     setState,
     hubs: new ViewerHubs({
       limits,
+      logger: { ...silentLogger, warn: (message) => result.warnings.push(message) },
       streams: {
         acquire: () => {
           result.acquires += 1;
@@ -451,6 +469,198 @@ describe("typing", () => {
     const viewer = r.connect();
     viewer.receive("{}", true);
     expect(viewer.closedWith?.code).toBe(VIEWER_CLOSE.unreadable);
+  });
+});
+
+describe("the focus of a page that goes away", () => {
+  const FOCUS_IN = { type: "focus", action: "in" };
+  const FOCUS_OUT = { type: "focus", action: "out" };
+
+  function holdingRig(limits: Partial<ViewerLimits> = {}): Rig {
+    const r = rig(limits);
+    r.holding = true;
+    return r;
+  }
+
+  /** What Rex was asked, in order: the text typed, and the focus said. */
+  function asked(r: Rig): string[] {
+    return r.calls.map(({ payload }) => {
+      const { args, event } = payload as { args?: { data: string }; event?: { payload: { action: string } } };
+      return args ? `text ${args.data}` : `focus ${event?.payload.action}`;
+    });
+  }
+
+  async function leave(socket: FakeViewerSocket): Promise<void> {
+    socket.close(1000, "");
+    await settled();
+  }
+
+  it("is given back once when the only page closes", async () => {
+    const r = holdingRig();
+    const viewer = r.connect();
+    viewer.receive(FOCUS_IN);
+    await r.answer();
+    await leave(viewer);
+    expect(r.calls.slice(1)).toEqual([
+      {
+        method: "block.event",
+        payload: { session_id: SESSION, block_id: BLOCK, event: { type: "focus", payload: { action: "out" } } },
+      },
+    ]);
+    await r.answer();
+    expect(asked(r)).toEqual(["focus in", "focus out"]);
+    expect(r.releases).toBe(1);
+  });
+
+  it("is given back when a page without it stays", async () => {
+    const r = holdingRig();
+    const focused = r.connect();
+    const other = r.connect();
+    focused.receive(FOCUS_IN);
+    await r.answer();
+    await leave(focused);
+    expect(asked(r)).toEqual(["focus in", "focus out"]);
+    await r.answer();
+    await leave(other);
+    expect(asked(r)).toEqual(["focus in", "focus out"]);
+  });
+
+  it("stays while another page has it, and is given back when that one closes too", async () => {
+    const r = holdingRig();
+    const first = r.connect();
+    const second = r.connect();
+    first.receive(FOCUS_IN);
+    second.receive(FOCUS_IN);
+    await r.answer();
+    await r.answer();
+    await leave(first);
+    expect(asked(r)).toEqual(["focus in", "focus in"]);
+    await leave(second);
+    expect(asked(r)).toEqual(["focus in", "focus in", "focus out"]);
+  });
+
+  it("isn't given back by a page that never had it, or that said it was gone", async () => {
+    const r = holdingRig();
+    const never = r.connect();
+    const before = r.connect();
+    before.receive(FOCUS_IN);
+    before.receive(FOCUS_OUT);
+    await r.answer();
+    await r.answer();
+    await leave(before);
+    await leave(never);
+    expect(asked(r)).toEqual(["focus in", "focus out"]);
+  });
+
+  it("is given back after the call under way, and the text that waits is dropped", async () => {
+    const r = holdingRig();
+    const viewer = r.connect();
+    viewer.receive(FOCUS_IN);
+    await r.answer();
+    viewer.receive({ type: "input", data: "under way" });
+    viewer.receive({ type: "input", data: "waiting" });
+    await leave(viewer);
+    expect(asked(r)).toEqual(["focus in", "text under way"]);
+    await r.answer();
+    expect(asked(r)).toEqual(["focus in", "text under way", "focus out"]);
+    await r.answer();
+    expect(asked(r)).toHaveLength(3);
+  });
+
+  it("is given back when the page said so itself and that still waited", async () => {
+    const r = holdingRig();
+    const viewer = r.connect();
+    viewer.receive(FOCUS_IN);
+    await r.answer();
+    viewer.receive({ type: "input", data: "under way" });
+    viewer.receive(FOCUS_OUT);
+    await leave(viewer);
+    await r.answer();
+    await r.answer();
+    expect(asked(r)).toEqual(["focus in", "text under way", "focus out"]);
+  });
+
+  it("is given back before the reloaded page takes it, however long the old page's call takes", async () => {
+    const r = holdingRig();
+    const old = r.connect();
+    old.receive(FOCUS_IN);
+    await r.answer();
+    old.receive({ type: "input", data: "slow" });
+    await leave(old);
+    await leave(r.connect());
+    const reloaded = r.connect();
+    reloaded.receive(FOCUS_IN);
+    reloaded.receive({ type: "input", data: "new" });
+    await settled();
+    expect(asked(r)).toEqual(["focus in", "text slow"]);
+    for (let n = 0; n < 4; n += 1) await r.answer();
+    expect(asked(r)).toEqual(["focus in", "text slow", "focus out", "focus in", "text new"]);
+  });
+
+  it("is given back past the queue's bound, without an error for the page that stays", async () => {
+    const r = holdingRig({ inputEntries: 1 });
+    const focused = r.connect();
+    const typing = r.connect();
+    focused.receive(FOCUS_IN);
+    await r.answer();
+    typing.receive({ type: "input", data: "one" });
+    typing.receive({ type: "input", data: "two" });
+    await leave(focused);
+    await r.answer();
+    await r.answer();
+    expect(asked(r)).toEqual(["focus in", "text one", "text two", "focus out"]);
+    expect(typing.ofType("error")).toEqual([]);
+  });
+
+  it("isn't given back when Rex never got it because the queue was full", async () => {
+    const r = holdingRig({ inputEntries: 1 });
+    const viewer = r.connect();
+    viewer.receive({ type: "input", data: "one" });
+    viewer.receive({ type: "input", data: "two" });
+    viewer.receive(FOCUS_IN);
+    expect(viewer.ofType("error").map((e) => e.code)).toEqual(["busy"]);
+    await leave(viewer);
+    await r.answer();
+    expect(asked(r)).toEqual(["text one"]);
+  });
+
+  it("isn't given back when the block closes or Oriel shuts down", async () => {
+    const ends = [(r: Rig) => r.setState({ state: "closed", reason: BLOCK_CLOSED_REASON }), (r: Rig) => r.hubs.close()];
+    for (const end of ends) {
+      const r = holdingRig();
+      const focused = r.connect();
+      r.connect();
+      focused.receive(FOCUS_IN);
+      await r.answer();
+      focused.receive({ type: "input", data: "under way" });
+      focused.receive(FOCUS_OUT);
+      focused.receive(FOCUS_IN);
+      end(r);
+      await settled();
+      await r.answer();
+      expect(asked(r)).toEqual(["focus in", "text under way"]);
+    }
+  });
+
+  it("is given back when the stream fails, since the block lives on", async () => {
+    const r = holdingRig();
+    r.connect().receive(FOCUS_IN);
+    await r.answer();
+    r.setState({ state: "closed", reason: "the data provider failed (1011)" });
+    await settled();
+    expect(asked(r)).toEqual(["focus in", "focus out"]);
+  });
+
+  it("leaves one line in the log when Rex refuses", async () => {
+    const r = rig({}, { method: "block.event", error: new RexError("nope", "refused", 400) });
+    const viewer = r.connect();
+    viewer.receive(FOCUS_IN);
+    await waitFor(() => viewer.ofType("error").length === 1, "the refused focus");
+    expect(r.warnings).toEqual([]);
+    viewer.close(1000, "");
+    await waitFor(() => r.warnings.length > 0, "a line in the log");
+    expect(r.warnings).toEqual([`Rex didn't take the focus "out" of a closed page (${BLOCK}): nope: refused`]);
+    expect(viewer.ofType("error")).toHaveLength(1);
   });
 });
 

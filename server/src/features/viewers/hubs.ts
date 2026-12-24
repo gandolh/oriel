@@ -51,6 +51,8 @@ export class ViewerHubs {
   private readonly limits: ViewerLimits;
   private readonly log: RexLogger;
   private readonly hubs = new Map<string, BlockHub>();
+  /** Blocks whose last hub ended with a call still under way. */
+  private readonly ending = new Map<string, Promise<void>>();
   private viewers = 0;
   private closed = false;
 
@@ -90,7 +92,9 @@ export class ViewerHubs {
         viewer.close(VIEWER_CLOSE.unreadable, "a message Oriel can't read");
         return;
       }
-      hub.input.push(parsed.data, (code, message) => viewer.sendMessage({ type: "error", code, message }));
+      const { data: message } = parsed;
+      const taken = hub.input.push(message, (code, text) => viewer.sendMessage({ type: "error", code, message: text }));
+      if (taken && message.type === "focus") viewer.focused = message.action === "in";
     });
     hub.add(viewer);
   }
@@ -102,6 +106,7 @@ export class ViewerHubs {
 
   private open(key: string, sessionId: string, blockId: string): BlockHub {
     const handle = this.options.streams.acquire(sessionId, blockId);
+    const after = this.ending.get(key);
     const hub: BlockHub = new BlockHub({
       handle,
       maxQueuedBytes: this.limits.queuedBytes,
@@ -112,9 +117,14 @@ export class ViewerHubs {
         logger: this.log,
         maxEntries: this.limits.inputEntries,
         maxTextBytes: this.limits.inputBytes,
+        ...(after ? { after } : {}),
       }),
-      onEmpty: () => {
+      onEmpty: (quiet) => {
         if (this.hubs.get(key) === hub) this.hubs.delete(key);
+        this.ending.set(key, quiet);
+        void quiet.then(() => {
+          if (this.ending.get(key) === quiet) this.ending.delete(key);
+        });
       },
     });
     this.hubs.set(key, hub);

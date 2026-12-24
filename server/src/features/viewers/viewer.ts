@@ -12,6 +12,8 @@ export class Viewer {
   epoch = -1;
   position = 0;
   allowance = 0;
+  /** The last focus this page said and the queue took. */
+  focused = false;
   private queued = 0;
   private closed = false;
   private readonly socket: ViewerSocket;

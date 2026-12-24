@@ -402,7 +402,7 @@ code before it became a brief. Nothing was built.
 
 - [Task 36](briefs/done/36-a-long-dictation-is-refused-like-a-paste.md), A long dictation is refused like a paste:
   dictated or composed text over the limit is refused with the paste's sentence, and the terminal stays connected.
-- [Task 37](briefs/todo/37-a-closed-page-gives-the-focus-back.md), A closed page gives the focus back: when the page
+- [Task 37](briefs/done/37-a-closed-page-gives-the-focus-back.md), A closed page gives the focus back: when the page
   that had the focus goes away, Rex is told that the terminal has lost it.
 - [Task 38](briefs/blocked/38-a-session-without-a-block-says-so-on-a-click.md), waits for its drawing, A session
   without a block says so on a click: a click on the open session says when the session has no block to show, and the
@@ -411,3 +411,7 @@ code before it became a brief. Nothing was built.
   test holds that only the terminal's own textarea counts as its focus.
 
 - Brief 36 done: composed and dictated text over the limit is refused with the paste's sentence, and the terminal stays connected ([done](briefs/done/36-a-long-dictation-is-refused-like-a-paste.md)).
+
+## 2026-12-25
+
+- Brief 37 done: when the page that had the focus goes away, Rex is told that the terminal has lost it, so after a reload the program hears `out`, then `in` ([done](briefs/done/37-a-closed-page-gives-the-focus-back.md)).

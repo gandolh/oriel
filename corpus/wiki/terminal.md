@@ -1,6 +1,6 @@
 ---
 summary: The page's terminal as built by brief 08 on 2026-12-09. A plain list of Rex's sessions (pushed over the events socket since brief 20 on 2026-12-18, read every 5 s before, a session made with an optional label and an idempotency key, opened by attaching it) and the chosen session's focused block live in xterm.js 6 over the viewer socket. Keys are caught before xterm.js and sent as Rex client.key objects; copy and paste follow Windows Terminal; the block is claimed only before typing when its size doesn't fit the pane; the socket reconnects after 1, 2, 4, then 10 s and stops when the block closes. The mouse and the wheel follow Windows Terminal (brief 15, 2026-12-16): the program gets them while it asks for the mouse, Shift selects, the wheel turns into three arrow keys a notch in a full-screen program that doesn't ask. The message box under it (brief 22, 2026-12-17) sends through the terminal's link. Kitty pictures are dropped and shift the rows after them (brief 19, terminal-features.md). The sessions routes, the key mapping, what the browser keeps, the tests and the browser checks. Brief 31 (2026-12-22) draws the Kitty pictures programs show, on a canvas over the text, with the cursor moved past them as Ghostty moves it.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # The terminal
@@ -142,7 +142,8 @@ xterm.js's `buffer.active.type`, followed through `buffer.onBufferChange`. The b
 `block.event` ([viewers.md](viewers.md)); a blur also forgets the pressed keys, whose releases won't come.
 The focus taken as a session opens comes before the socket is open, so each socket's first snapshot says `in`
 again when the page has the focus and the terminal's textarea is the active element (brief 33). `typing.ts`
-holds these listeners.
+holds these listeners. A page that is reloaded, closed or killed says nothing: the server sees its socket close and
+says `out` for it (brief 37), so after a reload the program hears that the focus went and came back.
 
 **Sizes and claiming** (`sizes.ts`). The terminal always has the block's size. When the pane's fitted size
 changes, or a snapshot or `resize` arrives, the page asks for the pane's size with `resize` and no claim, once
