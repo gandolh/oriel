@@ -66,3 +66,12 @@ All settled. None is open.
   unchanged. No
   screenshot is committed.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-24)
+
+- `composed()` asks `refusal()` before it claims anything and reports through `refused`, as `paste()` does. Text over 32 KiB, or whose message passes 64 KiB once escaped, is not sent, and the notice line gives the paste's sentence.
+- Tests: exactly 32 KiB goes; one byte more is refused with nothing sent or claimed. The second failed without the check. A claim put before the check fails it too, and a limit one byte lower fails the first.
+- Walked in headless Chromium against the real Rex, on a server built from a copy of the checkout, with a temporary secret, in an `oriel-test-` session, closed afterwards. 40 KiB through `Input.insertText`, and 40 KiB as the end of a composition, each showed the sentence and sent nothing. The socket stayed open, the typing after it arrived, and an emoji and a two-character composition arrived once each. With the code from before, the same walk sent the 40 KiB and the socket closed.
+- `npm run check` exit 0. The tests that were there pass unchanged.
+- Not done: no real Windows dictation. A composition that holds 40 KiB before it ends hung headless Chromium, so the walk composed one letter and ended it with 40 KiB.
+- Owner step: `npm run service:update`.

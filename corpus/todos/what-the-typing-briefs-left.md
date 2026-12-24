@@ -4,7 +4,7 @@ created: 2026-12-24
 status: promoted
 ---
 
-Promoted on 2026-12-24 to [task 36](../briefs/todo/36-a-long-dictation-is-refused-like-a-paste.md), [task
+Promoted on 2026-12-24 to [task 36](../briefs/done/36-a-long-dictation-is-refused-like-a-paste.md), [task
 37](../briefs/todo/37-a-closed-page-gives-the-focus-back.md), [task
 38](../briefs/blocked/38-a-session-without-a-block-says-so-on-a-click.md) (waits for its drawing) and [task
 39](../briefs/todo/39-the-focus-check-is-tested-in-both-halves.md).

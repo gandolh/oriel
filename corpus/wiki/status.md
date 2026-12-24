@@ -98,6 +98,8 @@ session on a strip over the box, and the page shell, 26, comes next and is not w
   its text (brief 34; [message-box.md](message-box.md), [session-status.md](session-status.md)).
 - 2026-12-24: the page says why a terminal won't come back (brief 35): a 404 from Rex closes the block, an ended
   sign-in shows the sign-in screen ([viewers.md](viewers.md), [access.md](access.md)).
+- 2026-12-24: composed and dictated text over 32 KiB is refused with a notice, as a paste is, and the terminal stays
+  connected (brief 36; [terminal.md](terminal.md)).
 
 ## Briefs in order
 

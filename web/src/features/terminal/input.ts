@@ -10,7 +10,7 @@ export interface InputTarget {
   selection(): string;
   clearSelection(): void;
   copy(text: string): void;
-  /** A paste that was not sent, and why. */
+  /** A paste or composed text that was not sent, and why. */
   refused(reason: string): void;
   scrollToBottom(): void;
 }
@@ -106,6 +106,11 @@ export class TerminalInput {
 
   composed(text: string): void {
     if (text === "") return;
+    const reason = refusal(text);
+    if (reason !== null) {
+      this.target.refused(reason);
+      return;
+    }
     this.claim();
     this.target.send({ type: "input", data: text });
   }

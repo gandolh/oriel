@@ -219,6 +219,25 @@ describe("TerminalInput", () => {
     expect(sent).toEqual([{ type: "input", data: "日本" }]);
   });
 
+  it("sends composed text of exactly 32 KiB", () => {
+    input.composed("a".repeat(32 * 1024));
+    expect(sent.map((message) => message.type)).toEqual(["input"]);
+    expect(target.refusals).toEqual([]);
+  });
+
+  it("refuses composed text of one byte more: nothing is sent or claimed, and the reason is reported", () => {
+    sizes.setBlock({ cols: 80, rows: 24 });
+    sizes.setFitted({ cols: 100, rows: 24 });
+    input.composed("a".repeat(32 * 1024 + 1));
+    expect(sent).toEqual([]);
+    expect(target.refusals).toEqual(["Not sent: the text is 32.1 KiB, and Oriel sends at most 32 KiB at once."]);
+    input.composed("日本");
+    expect(sent).toEqual([
+      { type: "resize", cols: 100, rows: 24, claim: true },
+      { type: "input", data: "日本" },
+    ]);
+  });
+
   it("releases a key it pressed, and forgets the pressed keys when focus leaves", () => {
     input.keyDown(keyEvent({ code: "KeyA", key: "a" }));
     input.keyUp(keyEvent({ code: "KeyA", key: "a" }));

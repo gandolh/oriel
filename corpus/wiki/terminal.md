@@ -85,8 +85,8 @@ and sends Rex `key` messages; xterm.js's `onData` (its own key bytes and its rep
 | Ctrl+C with a selection, Ctrl+Shift+C | Copies the selection (`navigator.clipboard.writeText`) and clears it; nothing is sent |
 | Ctrl+C with nothing selected | The key, so the program gets an interrupt |
 | Ctrl+V, Ctrl+Shift+V | Kept from xterm.js but not prevented: the browser fires its `paste` event, which the page sends as `paste` (right-click Paste takes the same path). No clipboard-read prompt. `\r\n` and a lone `\r` become `\n` first, or Windows line ends would split a command in two (brief 33). A paste over 32 KiB of UTF-8, or whose JSON message passes 64 KiB once escaped, is not sent (the socket would close for good): the block isn't claimed, the terminal doesn't scroll, and the notice line says "Not sent: the text is 40.0 KiB, and Oriel sends at most 32 KiB at once." for 10 s; it is not split, since a program with bracketed paste would get several pastes (brief 27, 2026-12-21) |
-| A composition (`isComposing`, `Process`, `Dead`) | Left to xterm.js, which draws it; the finished text (`compositionend`) is sent as `input` |
-| Text with no key press (the emoji panel, dictation): an `input` event of type `insertText` outside a composition | Sent as `input`, and the hidden textarea is emptied (brief 33). Inside a composition it is left alone, since Chrome on Windows can fire it just before `compositionend` |
+| A composition (`isComposing`, `Process`, `Dead`) | Left to xterm.js, which draws it; the finished text (`compositionend`) is sent as `input`, under the same limits as a paste: over them nothing is sent or claimed, and the notice line gives the same sentence (brief 36) |
+| Text with no key press (the emoji panel, dictation): an `input` event of type `insertText` outside a composition | Sent as `input` under the same limits, and the hidden textarea is emptied (brief 33). Inside a composition it is left alone, since Chrome on Windows can fire it just before `compositionend` |
 | Anything else | `key` with `action` `press` or `repeat`, and `release` on keyup for a key whose press was sent |
 
 The key object: `key` is `KeyboardEvent.code` in Rex's snake case (`KeyA` → `key_a`, `Digit1` → `digit_1`,
@@ -172,7 +172,7 @@ The page counts cell widths by Unicode 11 (`@xterm/addon-unicode11`, brief 28, 2
 `npm run check` covers the key mapping (letters, shifted digits, arrows, F keys, the numpad, a Ctrl chord with
 empty text, AltGr, the sides, a release, an unknown code), the bridge (copy with and without a selection, paste,
 a composition and a dead key, a release only after a sent press), the input glue (claiming once before the
-first key when the sizes differ and not when they match, paste from the paste event, a paste of exactly 32 KiB going and one byte more or an escaped message over 64 KiB refused with nothing sent or claimed, focus), the size rules,
+first key when the sizes differ and not when they match, paste from the paste event, a paste of exactly 32 KiB going and one byte more or an escaped message over 64 KiB refused with nothing sent or claimed, the same two sizes for composed text, focus), the size rules,
 the close policy, the connection against a fake socket (messages, backoff, stop), the theme mapping, the
 bounded counts (`ESC[2147483647S` finishes at once), the session list, the form's idempotency key, opening, the
 events socket (brief 20 replaced the polling tests), and the three routes against the fake Rex. Brief 15 added `mouse.test.ts`: the buttons, held buttons and

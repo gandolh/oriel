@@ -400,7 +400,7 @@ The owner had the Backlog's open todos read on 2026-12-24 and asked for every it
 data stays as it is, and a person sees no difference without an approved drawing. Each item was checked again in the
 code before it became a brief. Nothing was built.
 
-- [Task 36](briefs/todo/36-a-long-dictation-is-refused-like-a-paste.md), A long dictation is refused like a paste:
+- [Task 36](briefs/done/36-a-long-dictation-is-refused-like-a-paste.md), A long dictation is refused like a paste:
   dictated or composed text over the limit is refused with the paste's sentence, and the terminal stays connected.
 - [Task 37](briefs/todo/37-a-closed-page-gives-the-focus-back.md), A closed page gives the focus back: when the page
   that had the focus goes away, Rex is told that the terminal has lost it.
@@ -409,3 +409,5 @@ code before it became a brief. Nothing was built.
   terminal stays.
 - [Task 39](briefs/todo/39-the-focus-check-is-tested-in-both-halves.md), The focus check is tested in both halves: a
   test holds that only the terminal's own textarea counts as its focus.
+
+- Brief 36 done: composed and dictated text over the limit is refused with the paste's sentence, and the terminal stays connected ([done](briefs/done/36-a-long-dictation-is-refused-like-a-paste.md)).
