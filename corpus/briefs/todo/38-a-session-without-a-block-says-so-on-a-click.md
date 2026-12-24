@@ -1,6 +1,7 @@
 # Task 38: A session without a block says so on a click
 
-**Blocked by:** the owner's yes to its drawing on the design board
+**Drawing:** design/38-a-session-without-a-block-says-so-on-a-click/, approved 2026-12-25. Where a number here and the
+drawing differ, the drawing wins.
 
 **Depends on:** none.
 
@@ -63,6 +64,8 @@ All settled. None is open.
 
 ## Acceptance
 
+- The built page or window is captured beside the pictures in
+  `design/38-a-session-without-a-block-says-so-on-a-click/`, and the outcome names every difference.
 - After such a click the terminal is the same element, the box keeps its text, and the sentence shows and goes again.
 - The builder's own capture, with an invented prompt, looks like the drawing. It isn't committed.
 - The tests already in the two test files pass unchanged.
