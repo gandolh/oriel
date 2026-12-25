@@ -70,3 +70,17 @@ All settled. None is open.
 - The builder's own capture, with an invented prompt, looks like the drawing. It isn't committed.
 - The tests already in the two test files pass unchanged.
 - `npm run check` exits 0.
+
+## Outcome (2026-12-25)
+
+- `reattach` takes a third, optional function and gives it the sentence when the answer has no block. The page passes it to the terminal's link, which has one new call, `say(line)`: it shows a line on the notice line for ten seconds. A refused attach still says nothing, and so does an answer that comes after another session was opened.
+- A line said again gets its ten seconds again, so a second click isn't answered by the line going away. This holds for every line there: a refused paste, a refused copy and an error from Oriel too. Before, the ten seconds ran from the first one.
+- `web/src/features/terminal/index.ts` gained the type `TerminalLink`, which the page needs to call `say`. `corpus/wiki/message-box.md` names the new call.
+- Tests: three in the hook's file and two in the page's, which run xterm.js itself in jsdom. Three of the five failed before the change; the other two hold what must stay quiet. Eleven breaks, one a rule or more, each failed a test. The tests that were there pass unchanged.
+- The built page was looked at in headless Chromium, light and dark, with stand-in answers and an invented prompt: one viewer socket throughout, the same terminal, the same text in the box, the line there after 8 s and gone after 10. The three older lines still show.
+- Set beside `proposed.webp` and `dark-proposed.webp`, two differences:
+  - The cursor is an outline, since the click leaves the focus on the session in the list, as it did before. The drawing has a solid one. With the focus in the terminal the two are the same.
+  - The avatars stand elsewhere, since they walk.
+- `npm run check` exit 0.
+- Not done: a walk against the real Rex (the answer without a block was a stand-in); `npm run test:rex`.
+- Owner step: `npm run service:update`.

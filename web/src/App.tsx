@@ -2,10 +2,10 @@ import type { SessionStatus } from "@oriel/shared";
 import { Suspense, useCallback, useState } from "react";
 import { SignIn, useAccess } from "./features/access";
 import { AvatarGround, AvatarLayer, AvatarsSwitch, useAvatarsShown } from "./features/avatars";
-import { MessageBox, MessageBoxSwitch, useMessageBoxShown, type MessageTarget } from "./features/compose";
+import { MessageBox, MessageBoxSwitch, useMessageBoxShown } from "./features/compose";
 import { HealthStatus, useHealth } from "./features/health";
 import { NewSession, SessionList, useOpenSession, useSessions } from "./features/sessions";
-import { TerminalView, useLeaveGuard } from "./features/terminal";
+import { TerminalView, useLeaveGuard, type TerminalLink } from "./features/terminal";
 import { ThemeSwitch } from "./features/theme";
 
 export function App() {
@@ -20,7 +20,7 @@ function Shell() {
   const sessions = useSessions();
   const { state: opened, open, reattach } = useOpenSession(sessions);
   const [active, setActive] = useState(false);
-  const [link, setLink] = useState<MessageTarget | null>(null);
+  const [link, setLink] = useState<TerminalLink | null>(null);
   const [boxShown, setBoxShown] = useMessageBoxShown();
   const [avatarsShown, setAvatarsShown] = useAvatarsShown();
   const [ground, setGround] = useState<HTMLDivElement | null>(null);
@@ -40,7 +40,11 @@ function Shell() {
   // A click on the open session follows a focus that moved, without dropping a terminal that is still good.
   const openFromList = (sessionId: string) => {
     if (active && opened.status === "open" && opened.block.sessionId === sessionId) {
-      reattach(sessionId, () => link?.focus());
+      reattach(
+        sessionId,
+        () => link?.focus(),
+        (message) => link?.say(message),
+      );
     } else open(sessionId);
   };
   const statusReported =

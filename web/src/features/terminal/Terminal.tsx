@@ -18,7 +18,7 @@ import { countWidthsAsUnicode11 } from "./widths";
 const SCROLLBACK = 5_000;
 const NOTICE_MS = 10_000;
 
-/** What the rest of the page may do with the live terminal: type into it, focus it, and see its screen. */
+/** What the rest of the page may do with the live terminal: type into it, focus it, see its screen, say a line. */
 export interface TerminalLink {
   /** One paste of the text, then Enter, after a claim when the sizes differ. False when the socket isn't open. */
   submit(text: string): boolean;
@@ -27,6 +27,8 @@ export interface TerminalLink {
   alternate(): boolean;
   /** Calls the listener when the block moves between its screens; returns the unsubscribe. */
   onAlternateChange(listener: (alternate: boolean) => void): () => void;
+  /** Shows the line beside the terminal's label for ten seconds, where a refused paste is said. */
+  say(line: string): void;
 }
 
 export interface TerminalViewProps {
@@ -80,7 +82,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
   const paneRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<ConnectionStatus>({ kind: "connecting" });
   const [exitCode, setExitCode] = useState<number | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ line: string } | null>(null);
   const [background, setBackground] = useState<string | null>(null);
 
   const active = status.kind !== "stopped";
@@ -115,6 +117,9 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
     term.open(pane);
     loadWebgl(term);
     const pictures = new Pictures(term);
+
+    // A new object each time, so a line said again gets its ten seconds again.
+    const say = (line: string) => setNotice({ line });
 
     const sizes = new SizeKeeper();
     let rexTheme: BlockTheme | null = null;
@@ -151,7 +156,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
           applyTheme();
         },
         exited: setExitCode,
-        error: (_code, message) => setNotice(message),
+        error: (_code, message) => say(message),
       },
     });
 
@@ -161,11 +166,9 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
         selection: () => term.getSelection(),
         clearSelection: () => term.clearSelection(),
         copy: (text) => {
-          navigator.clipboard
-            .writeText(text)
-            .catch(() => setNotice("The browser didn't let Oriel copy the selection."));
+          navigator.clipboard.writeText(text).catch(() => say("The browser didn't let Oriel copy the selection."));
         },
-        refused: setNotice,
+        refused: say,
         scrollToBottom: () => term.scrollToBottom(),
       },
       sizes,
@@ -234,6 +237,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
         const subscription = term.buffer.onBufferChange((buffer) => listener(buffer.type === "alternate"));
         return () => subscription.dispose();
       },
+      say,
     });
 
     return () => {
@@ -265,7 +269,7 @@ export function TerminalView({ sessionId, blockId, label, onActiveChange, onLink
         </p>
         {notice && (
           <p role="alert" className="m-0 text-danger">
-            {notice}
+            {notice.line}
           </p>
         )}
       </div>

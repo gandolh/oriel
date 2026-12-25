@@ -27,7 +27,9 @@ read `GET /api/sessions` every 5 seconds, a route kept for scripts. Making a ses
 `session_created` reaches the socket. The form keeps one idempotency key until a session is
 made (or the label changes), so trying again after a lost answer makes one session, not two. Opening a session
 attaches it, says `seen` and shows that block; a focus change made later by another client doesn't move the page (brief 09
-follows it). A block made by `session.create` has no owner, so its size follows the pane at once.
+follows it). A click on the open session attaches again and keeps the terminal; when the answer has no block, the
+notice line says "This session has no block to show." (brief 38). A refused attach says nothing. A block made by
+`session.create` has no owner, so its size follows the pane at once.
 
 ## The view
 
@@ -39,7 +41,7 @@ the page's mono token at the small size.
 A `snapshot` resets the terminal, sizes it and writes `data`; binary frames are written in order; `resize`
 resizes it. Each waits until xterm.js has read what came before it. A line above the terminal says `Connecting…`, `Rex is opening the block…`, that the program exited
 (with its code), that the page is trying again in N seconds, or why it stopped. An `error` from Oriel shows
-beside it for 10 seconds.
+beside it, on the notice line, for 10 seconds; a line said again gets its 10 seconds again.
 
 **Counts in the browser.** The page's terminal gets the server mirror's bounds (`bounded-counts.ts`): scroll and
 line counts lowered to the rows, tab counts to the columns, an oversized repeat dropped. xterm.js's public
@@ -130,11 +132,11 @@ selecting never claim. The buttons are left, middle and right; the modifiers Shi
 ## The link for the message box
 
 `TerminalView` hands the rest of the page a link through `onLink` once its effect has set the terminal up, and null
-when it goes: `submit(text)`, `focus()`, `alternate()` and `onAlternateChange(listener)`. `submit` is
-`TerminalInput.submit`: a claim when the sizes differ, as before a key, then one `paste` and the `enter` key pressed
-and released, and a scroll to the bottom; false, with nothing sent, when the socket isn't open. The alternate screen is
-xterm.js's `buffer.active.type`, followed through `buffer.onBufferChange`. The box that uses it is in
-[message-box.md](message-box.md).
+when it goes: `submit(text)`, `focus()`, `alternate()`, `onAlternateChange(listener)` and `say(line)`, which shows a
+line on the notice line; the box doesn't use it. `submit` is `TerminalInput.submit`: a claim when the sizes differ, as
+before a key, then one `paste` and the `enter` key pressed and released, and a scroll to the bottom; false, with nothing
+sent, when the socket isn't open. The alternate screen is xterm.js's `buffer.active.type`, followed through
+`buffer.onBufferChange`. The box that uses it is in [message-box.md](message-box.md).
 
 ## Focus, sizes and leaving
 
@@ -180,8 +182,8 @@ events socket (brief 20 replaced the polling tests), and the three routes agains
 modifiers, the cell at the screen's edges, the notches (a wheel, lines, a page, a trackpad adding up, the cap), the
 move limit with fake timers, and the routes (selection with Shift or no program, a click with its cell and claim,
 drags only under 1002, motion only under 1003, the three wheel cases, Ctrl to the browser). Brief 31 added
-`pictures.test.ts`, the page against the server's wasm. `npm run test:rex` runs
-the routes against the real Rex in an `oriel-test-` session.
+`pictures.test.ts`, the page against the server's wasm. Brief 38's two in `App.test.tsx` run xterm.js itself in jsdom.
+`npm run test:rex` runs the routes against the real Rex in an `oriel-test-` session.
 
 `corpus/verify/08-terminal/browser-check.mjs` runs the page in Chromium against the real Rex: it builds and starts
 Oriel on `127.0.0.1` with a temporary secret, signs in with a link code, makes an `oriel-test-` session from the

@@ -130,4 +130,49 @@ describe("useOpenSession", () => {
     expect(result.current.state).toMatchObject({ block: { sessionId: "s2", blockId: "b3" } });
     expect(sameBlock).not.toHaveBeenCalled();
   });
+
+  it("tells the caller when a quiet attach finds no block, and keeps the open one", async () => {
+    const { result } = render(listed());
+    await openS1(result);
+    const before = result.current.state;
+    attach = { body: { id: "s1", label: "renamed", blockId: null }, status: 200 };
+    const told: string[] = [];
+    const tell = (message: string) => told.push(message);
+    const sameBlock = vi.fn();
+    await act(async () => result.current.reattach("s1", sameBlock, tell));
+    expect(told).toEqual(["This session has no block to show."]);
+    expect(result.current.state).toBe(before);
+    expect(sameBlock).not.toHaveBeenCalled();
+  });
+
+  it("tells the caller nothing when a quiet attach finds a block or is refused", async () => {
+    const { result } = render(listed());
+    await openS1(result);
+    const told: string[] = [];
+    const tell = (message: string) => told.push(message);
+    await act(async () => result.current.reattach("s1", () => {}, tell));
+    attach = { body: { code: "internal", message: "no" }, status: 500 };
+    await act(async () => result.current.reattach("s1", () => {}, tell));
+    expect(told).toEqual([]);
+  });
+
+  it("tells the caller nothing about a missing block once another session is opened", async () => {
+    const { result } = render(listed());
+    await openS1(result);
+    let answer: (response: Response) => void = () => {};
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+    const told: string[] = [];
+    act(() =>
+      result.current.reattach(
+        "s1",
+        () => {},
+        (message) => told.push(message),
+      ),
+    );
+    attach = { body: { id: "s2", label: "play", blockId: "b3" }, status: 200 };
+    await act(async () => result.current.open("s2"));
+    await act(async () => answer(Response.json({ id: "s1", label: "work", blockId: null })));
+    expect(told).toEqual([]);
+    expect(result.current.state).toMatchObject({ block: { sessionId: "s2", blockId: "b3" } });
+  });
 });

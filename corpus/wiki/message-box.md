@@ -92,7 +92,7 @@ a browser that refuses storage still switches for the visit.
   `Switch` in `web/src/components/ui/`, Base UI's until the trial swapped them, and is `data-agent-hidden` in
   `MessageBox.tsx`.
 - **Status:** `statusReported` on `MessageBox`, fed from the session's feed once it reaches the page.
-- **The link:** `TerminalView`'s `onLink` hands out `{ submit, focus, alternate, onAlternateChange }` and null when the
+- **The link:** `TerminalView`'s `onLink` hands out `{ submit, focus, alternate, onAlternateChange, say }` and null when the
   terminal goes; `App.tsx` passes it to the box as its `target`. Compose never imports the terminal.
 
 ## Tests

@@ -35,8 +35,11 @@ function unseenFinish(sessions: SessionsState, sessionId: string | null): string
 export function useOpenSession(sessions: SessionsState): {
   state: OpenState;
   open: (sessionId: string) => void;
-  /** Attaches the open session again and leaves the page as it is unless its focus is on another block. */
-  reattach: (sessionId: string, onSameBlock: () => void) => void;
+  /**
+   * Attaches the open session again and leaves the page as it is unless its focus is on another block. `onNoBlock`
+   * gets the sentence to show when the session has none.
+   */
+  reattach: (sessionId: string, onSameBlock: () => void, onNoBlock?: (message: string) => void) => void;
 } {
   const [state, setState] = useState<OpenState>({ status: "none" });
   const latest = useRef(0);
@@ -82,12 +85,16 @@ export function useOpenSession(sessions: SessionsState): {
   );
 
   const reattach = useCallback(
-    (sessionId: string, onSameBlock: () => void) => {
+    (sessionId: string, onSameBlock: () => void, onNoBlock?: (message: string) => void) => {
       latest.current += 1;
       const attempt = latest.current;
       attachSession(sessionId).then(
         ({ label, blockId }) => {
-          if (attempt !== latest.current || blockId === null) return;
+          if (attempt !== latest.current) return;
+          if (blockId === null) {
+            onNoBlock?.(NO_BLOCK);
+            return;
+          }
           setState({ status: "open", block: { sessionId, label, blockId } });
           saySeen(sessionId, unseenFinish(listed.current, sessionId));
           if (shown.current === blockId) onSameBlock();

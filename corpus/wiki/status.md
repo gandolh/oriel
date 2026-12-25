@@ -102,6 +102,8 @@ session on a strip over the box, and the page shell, 26, comes next and is not w
   connected (brief 36; [terminal.md](terminal.md)).
 - 2026-12-25: a page that is reloaded or closed gives the focus back (brief 37), so the program in the terminal hears
   that it went and came back ([viewers.md](viewers.md)).
+- 2026-12-25: a click on the open session says when the session has no block to show (brief 38); the terminal and the
+  message box's text stay ([terminal.md](terminal.md)).
 
 ## Briefs in order
 

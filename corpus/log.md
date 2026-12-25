@@ -404,7 +404,7 @@ code before it became a brief. Nothing was built.
   dictated or composed text over the limit is refused with the paste's sentence, and the terminal stays connected.
 - [Task 37](briefs/done/37-a-closed-page-gives-the-focus-back.md), A closed page gives the focus back: when the page
   that had the focus goes away, Rex is told that the terminal has lost it.
-- [Task 38](briefs/todo/38-a-session-without-a-block-says-so-on-a-click.md), waits for its drawing, A session
+- [Task 38](briefs/done/38-a-session-without-a-block-says-so-on-a-click.md), waits for its drawing, A session
   without a block says so on a click: a click on the open session says when the session has no block to show, and the
   terminal stays.
 - [Task 39](briefs/done/39-the-focus-check-is-tested-in-both-halves.md), The focus check is tested in both halves: a
@@ -420,5 +420,7 @@ code before it became a brief. Nothing was built.
 
 ## [2026-12-25] unblocked | Task 38: the owner's yes to the drawing
 
-[Task 38](briefs/todo/38-a-session-without-a-block-says-so-on-a-click.md) is free to build. The pictures and their
+[Task 38](briefs/done/38-a-session-without-a-block-says-so-on-a-click.md) is free to build. The pictures and their
 README are in `design/38-a-session-without-a-block-says-so-on-a-click/`. Moved from `blocked/` to `todo/`.
+
+- Brief 38 done: a click on the open session says "This session has no block to show." for ten seconds when Rex has none, and the terminal and the message box's text stay ([done](briefs/done/38-a-session-without-a-block-says-so-on-a-click.md)).

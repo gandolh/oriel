@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// Loaded with the file, so the first test in xterm.js doesn't spend its time limit on loading it.
+import "./features/terminal/Terminal";
 import { FakeEventsSocket, sessionStatus } from "./testing/events-socket";
 import { advance, resetAfterTest } from "./testing/helpers";
 
@@ -81,12 +83,37 @@ function FakeTerminal({
 }
 
 const block = (blockId: string, label = "work") => ({ status: 200, body: { id: "s1", label, blockId } });
+const noBlock = { status: 200, body: { id: "s1", label: "work", blockId: null } };
+const NO_BLOCK = "This session has no block to show.";
 const terminal = () => screen.getByTestId("terminal");
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message to the terminal" });
 const entry = () => screen.getByRole("button", { name: "Open work" });
 
 async function openWork(reporting: string[] = []) {
   vi.doMock("./features/terminal", () => ({ TerminalView: FakeTerminal, useLeaveGuard: () => {} }));
+  await showWork(reporting);
+}
+
+/** Opens the session in xterm.js itself, which jsdom runs but doesn't draw, and stops the clock. */
+async function openWorkInXterm() {
+  const listeners = { addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
+  vi.stubGlobal("matchMedia", () => ({ matches: false, ...listeners }));
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  await showWork();
+  await act(async () => {
+    await import("./features/terminal/Terminal");
+  });
+  vi.useFakeTimers();
+  return screen.getByRole("region", { name: "Terminal: work" });
+}
+
+class FakeResizeObserver {
+  observe() {}
+  disconnect() {}
+}
+
+async function showWork(reporting: string[] = []) {
   window.history.replaceState(null, "", "/");
   vi.resetModules();
   const { App } = await import("./App");
@@ -126,6 +153,7 @@ describe("App, with a session open", () => {
 
   afterEach(() => {
     vi.doUnmock("./features/terminal");
+    vi.restoreAllMocks();
     window.localStorage.clear();
     resetAfterTest();
   });
@@ -178,5 +206,34 @@ describe("App, with a session open", () => {
     act(() => terminalActive(false));
     await clickAgain();
     expect(terminal()).not.toBe(before);
+  });
+
+  it("says for ten seconds that the session has no block, and keeps the terminal and the box's text", async () => {
+    const section = await openWorkInXterm();
+    const xterm = section.querySelector(".xterm");
+    expect(xterm).not.toBeNull();
+    fireEvent.input(box(), { target: { value: "half a message" } });
+    attach = noBlock;
+    await clickAgain();
+    expect(within(section).getByRole("alert").textContent).toBe(NO_BLOCK);
+    await advance(9_999);
+    expect(within(section).getByRole("alert").textContent).toBe(NO_BLOCK);
+    await advance(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("region", { name: "Terminal: work" })).toBe(section);
+    expect(section.querySelector(".xterm")).toBe(xterm);
+    expect(box().value).toBe("half a message");
+  });
+
+  it("gives each click on a session without a block its own ten seconds", async () => {
+    await openWorkInXterm();
+    attach = noBlock;
+    await clickAgain();
+    await advance(6_000);
+    await clickAgain();
+    await advance(9_999);
+    expect(screen.getByRole("alert").textContent).toBe(NO_BLOCK);
+    await advance(1);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
