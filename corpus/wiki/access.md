@@ -1,6 +1,6 @@
 ---
-summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401); a WebSocket upgrade carries the key as a protocol entry, and the viewer route (brief 07, 2026-12-09) echoes only its own protocol. POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1 (the stable service on sockets `oriel.socket` holds across restarts, since 2026-12-11), and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, and the known limits.
-updated: 2026-12-24
+summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401); a WebSocket upgrade carries the key as a protocol entry, and the viewer route (brief 07, 2026-12-09) echoes only its own protocol. POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1 (the stable service on sockets `oriel.socket` holds across restarts, since 2026-12-11), and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, the routes for tabs and panes (2026-12-29), and the known limits.
+updated: 2026-12-29
 ---
 
 # Access
@@ -50,6 +50,22 @@ open paths in a table of its own. `server/src/plugins/access-flags.test.ts` cove
 
 **No GET changes state anywhere in Oriel.** That is what makes the Origin check on non-GET requests enough;
 a new route that changes state on a GET breaks the model.
+
+## The routes for tabs and panes
+
+All are `POST` under `/api/sessions/:sessionId` (brief 41, 2026-12-29). None is marked open, so each needs the cookie,
+the key and Oriel's Origin. No route takes a path or a command.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `/windows` | `{ idempotencyKey }` | 200 `{ windowId, blockId }` |
+| `/windows/:windowId/rename` | `{ label }` | 204 |
+| `/blocks/:blockId/split-right`, `/blocks/:blockId/split-down` | `{ idempotencyKey }` | 200 `{ blockId }` |
+| `/windows/:windowId/close`, `/blocks/:blockId/close` | none | 204; 409 `last_window` when the session would have no window left |
+| `/windows/:windowId/choose`, `/blocks/:blockId/choose` | none | 200 `{ windowId, blockId }`, the block to view; no call to Rex, where every client would switch ([rex-api.md](rex-api.md)) |
+
+A refusal from Rex is answered with Oriel's code and words (`not_found`, `bad_request`, `conflict`), and Rex's own text
+goes to the log. A session's closes run one after the other, so two at once can't close its last two windows.
 
 ## The link code, the cookie and the key
 

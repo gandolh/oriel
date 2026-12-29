@@ -438,7 +438,7 @@ which Rex calls are missing, and three places where the session-panel mod's pane
 
 - [Task 40](briefs/done/40-the-page-is-told-a-sessions-tabs-and-panes.md): the feed carries each session's windows
   and layers. Nothing to see.
-- [Task 41](briefs/todo/41-oriel-can-open-close-rename-choose-and-split.md): eight calls for tabs and panes, and a
+- [Task 41](briefs/done/41-oriel-can-open-close-rename-choose-and-split.md): eight calls for tabs and panes, and a
   tab chosen in Oriel switches no other client's tab.
 - [Task 42](briefs/todo/42-a-session-has-a-folder.md): Oriel's own list of folders, and a session per folder.
 - [Task 43](briefs/blocked/43-the-top-bar-holds-the-session-and-its-tabs.md) and
@@ -449,3 +449,5 @@ which Rex calls are missing, and three places where the session-panel mod's pane
   well end as a no.
 
 - Brief 40 done: the events feed carries each session's windows with their titles and their splits, and the page keeps them; nothing draws them yet ([done](briefs/done/40-the-page-is-told-a-sessions-tabs-and-panes.md)).
+
+- Brief 41 done: the server opens, closes, renames, chooses and splits tabs and panes, for buttons that come later. In Rex a chosen tab is chosen for every client of the session, so Oriel's choice stays in Oriel ([rex-api.md](wiki/rex-api.md), [done](briefs/done/41-oriel-can-open-close-rename-choose-and-split.md)). The status page was full: what was done until 2026-12-18 moved to [a page of its own](wiki/done-until-2026-12-18.md).

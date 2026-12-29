@@ -75,3 +75,41 @@ All settled. None of them is open.
 - [ ] Closing the only window of a session is refused with its code.
 - [ ] No pixel of the page differs.
 - [ ] `npm run check` passes, but for the tests that need `::1` where the machine lacks it.
+
+## Outcome (2026-12-29)
+
+Built in the commit that ends in "(brief 41)". Nothing on the screen changed.
+
+- **The choice is shared in Rex.** `session.focus_window` and `session.focus_block` from one client moved the tab and
+  the pane of the other ([rex-api.md](../../wiki/rex-api.md#windows-and-splits-brief-41-2026-12-29)). So the two
+  "choose" routes make no Rex call: they answer the block to view, from what the feed already knows. The viewer's route
+  needed no change, since it opens on any block by its id.
+- **A new tab or pane leaves the shown ones alone,** for every client: Rex switches to a new window unless it is told
+  not to, and Oriel tells it.
+- **The routes** and their answers are in [access.md](../../wiki/access.md#the-routes-for-tabs-and-panes). The Rex calls
+  are in `server/src/domain/rex/layout-calls.ts`, the routes in `server/src/features/sessions/layout-routes.ts`, and the
+  page's functions in `web/src/lib/api.ts`. An error the page gets now carries Oriel's code (`RefusedError`).
+- **The last tab** is refused with `last_window` (409), by its own close and by its only pane's. Closes of one session
+  run one after the other in Oriel. Another client can still close a tab between Oriel's look and its close: Rex has no
+  "keep the last" for a window.
+- **Closing the shown tab or the focused pane moves every client** to a neighbour. That is Rex's own rule, and no
+  argument of the call turns it off.
+- **Deviations.** The status page had reached its length limit, so its entries until 2026-12-18 are in
+  [done-until-2026-12-18.md](../../wiki/done-until-2026-12-18.md). `server/src/lib/errors.ts` got the new code, and the
+  fake Rex a file of its own for windows and splits.
+
+Checks. All of them ran on a server started from the checkout and a scratch Rex server, none on the test container.
+While building: the test of the shared choice, with two clients, and one run of the script (21 of 21). After the last
+change to the code: everything named below.
+
+- [x] The script passed twice in a row, 21 of 21 each time, and left no session behind.
+- [x] With two clients on one session, a tab and a pane chosen through Oriel left the other client's where they were,
+  and that client heard of no choice (the script).
+- [x] Closing the only window is refused with `last_window` (the routes' tests and the script). With the turn-taking
+  taken out, the test that closes both windows at once failed: both were closed.
+- [x] No pixel of the page differs: no component and no stylesheet changed, and brief 23's browser check passed, 14 of
+  14.
+- [ ] `npm run check` was not run in full here. `check:fast`, `check:conventions`, the tests of the touched folders (176)
+  and `npm run test:rex` (17) passed.
+
+Owner step: none.

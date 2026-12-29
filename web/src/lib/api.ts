@@ -1,5 +1,6 @@
 import {
   attachedSessionSchema,
+  chosenBlockSchema,
   createdSessionSchema,
   errorBodySchema,
   EVENTS_PATH,
@@ -7,13 +8,18 @@ import {
   healthResponseSchema,
   KEY_HEADER,
   KEY_PROTOCOL_PREFIX,
+  newBlockSchema,
+  openedWindowSchema,
   sessionKeySchema,
   sessionResponseSchema,
   sessionStatusSchema,
   VIEWER_PROTOCOL,
   type AttachedSession,
+  type ChosenBlock,
   type CreatedSession,
   type HealthResponse,
+  type NewBlock,
+  type OpenedWindow,
   type SessionResponse,
   type SessionStatus,
 } from "@oriel/shared";
@@ -105,16 +111,28 @@ export async function signOut(): Promise<void> {
 
 const STALE_PAGE = "Oriel's answer doesn't match this page. Reload to get the current page.";
 
+/** An error Oriel answered with: the sentence to show, and its code, null when it sent none. */
+export class RefusedError extends Error {
+  readonly code: string | null;
+
+  constructor(message: string, code: string | null) {
+    super(message);
+    this.name = "RefusedError";
+    this.code = code;
+  }
+}
+
 /** The error Oriel answered with, in its own words when it sent them. */
-async function answeredError(res: Response): Promise<Error> {
+async function answeredError(res: Response): Promise<RefusedError> {
   try {
     const body = errorBodySchema.safeParse(await res.json());
-    if (body.success) return new Error(body.data.message);
+    if (body.success) return new RefusedError(body.data.message, body.data.code);
   } catch {
     // Not JSON: fall through to the status.
   }
-  return new Error(
+  return new RefusedError(
     `Oriel answered with an error (${res.status}). Reload the page; if it keeps failing, restart Oriel.`,
+    null,
   );
 }
 
@@ -150,6 +168,63 @@ export async function attachSession(sessionId: string): Promise<AttachedSession>
 /** Tells Oriel the owner has looked at the session, so a finish stops showing as unseen. */
 export async function markSeen(sessionId: string): Promise<SessionStatus> {
   return readAnswer(await postJson(`/api/sessions/${encodeURIComponent(sessionId)}/seen`), sessionStatusSchema);
+}
+
+function windowPath(sessionId: string, windowId: string, action: string): string {
+  return `/api/sessions/${encodeURIComponent(sessionId)}/windows/${encodeURIComponent(windowId)}/${action}`;
+}
+
+function blockPath(sessionId: string, blockId: string, action: string): string {
+  return `/api/sessions/${encodeURIComponent(sessionId)}/blocks/${encodeURIComponent(blockId)}/${action}`;
+}
+
+async function postDone(path: string, body?: unknown): Promise<void> {
+  const res = await postJson(path, body);
+  if (!res.ok) throw await answeredError(res);
+}
+
+/**
+ * Opens a window with one shell, and leaves the one the session shows elsewhere. The same `idempotencyKey` again
+ * answers the same window.
+ */
+export async function openWindow(sessionId: string, idempotencyKey: string): Promise<OpenedWindow> {
+  const path = `/api/sessions/${encodeURIComponent(sessionId)}/windows`;
+  return readAnswer(await postJson(path, { idempotencyKey }), openedWindowSchema);
+}
+
+/** Closes a window and every block in it. The session's last one is refused with the code `last_window`. */
+export function closeWindow(sessionId: string, windowId: string): Promise<void> {
+  return postDone(windowPath(sessionId, windowId, "close"));
+}
+
+/** An empty label gives the window Rex's own name back. */
+export function renameWindow(sessionId: string, windowId: string, label: string): Promise<void> {
+  return postDone(windowPath(sessionId, windowId, "rename"), { label });
+}
+
+/** The block to view for a window. The choice is this page's: no other client of the session switches. */
+export async function chooseWindow(sessionId: string, windowId: string): Promise<ChosenBlock> {
+  return readAnswer(await postJson(windowPath(sessionId, windowId, "choose")), chosenBlockSchema);
+}
+
+/** Puts a new shell to the right of a block. The same `idempotencyKey` again answers the same block. */
+export async function splitRight(sessionId: string, blockId: string, idempotencyKey: string): Promise<NewBlock> {
+  return readAnswer(await postJson(blockPath(sessionId, blockId, "split-right"), { idempotencyKey }), newBlockSchema);
+}
+
+/** Puts a new shell under a block. The same `idempotencyKey` again answers the same block. */
+export async function splitDown(sessionId: string, blockId: string, idempotencyKey: string): Promise<NewBlock> {
+  return readAnswer(await postJson(blockPath(sessionId, blockId, "split-down"), { idempotencyKey }), newBlockSchema);
+}
+
+/** Closes a block, and its window when it was alone there. In the last window that is refused with `last_window`. */
+export function closeBlock(sessionId: string, blockId: string): Promise<void> {
+  return postDone(blockPath(sessionId, blockId, "close"));
+}
+
+/** Whether a block is still there to view, and its window. The choice is this page's, as for a window. */
+export async function chooseBlock(sessionId: string, blockId: string): Promise<ChosenBlock> {
+  return readAnswer(await postJson(blockPath(sessionId, blockId, "choose")), chosenBlockSchema);
 }
 
 function socketUrl(path: string): string {

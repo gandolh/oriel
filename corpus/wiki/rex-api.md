@@ -1,6 +1,6 @@
 ---
-summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), terminal.format's vt redraw as the way around decoding the snapshot, the mouse and wheel payloads of block.event, found by a probe on 2026-12-16, what brief 18's spike found about the snapshot the same day (Ghostty's prebuilt wasm decodes it, it ends exactly at the marker, it carries Rex's 64 MiB history limit), what Rex tells the programs in its sessions, found by brief 19 on 2026-12-17 (TERM=xterm-rex, Kitty graphics answered OK, a picture's bytes passed on unchanged and its pixels kept in the snapshot but not in the vt redraw), and the program status and title reads and events, probed by brief 20 on 2026-12-18 (OSC 7501, reads work unattached and don't wake an idle terminal, attaching is read only, destroy needs the session attached).
-updated: 2026-12-18
+summary: What Oriel needs to know about Rex's API, read from Rex's own protocol document on 2026-12-06 (Rex 1.0.1 in WSL, API revision 31; the document is byte-identical to 0.1.0-preview.27's). Where the server listens and who it admits (unix socket, peer uid; the Windows pipe's SQOS rule), the control connection (hello, requests, events, attach), data connections (ticket, HELLO/WELCOME/REJECT, one per client per block, resume), the terminal stream (Ghostty snapshot, nonce-marked rex1 resize/theme/child_exited), terminal.format's vt redraw as the way around decoding the snapshot, the mouse and wheel payloads of block.event, found by a probe on 2026-12-16, what brief 18's spike found about the snapshot the same day (Ghostty's prebuilt wasm decodes it, it ends exactly at the marker, it carries Rex's 64 MiB history limit), what Rex tells the programs in its sessions, found by brief 19 on 2026-12-17 (TERM=xterm-rex, Kitty graphics answered OK, a picture's bytes passed on unchanged and its pixels kept in the snapshot but not in the vt redraw), and the program status and title reads and events, probed by brief 20 on 2026-12-18 (OSC 7501, reads work unattached and don't wake an idle terminal, attaching is read only, destroy needs the session attached), and the calls that open, close, rename and split windows, with the finding of 2026-12-29 that the active window and the focused block are shared by every client of a session.
+updated: 2026-12-29
 ---
 
 # Rex's API, as Oriel uses it
@@ -53,6 +53,24 @@ One WebSocket at `GET /api/control`, subprotocol `rex.control.v1`, one JSON obje
 - Ping the server every 120 s; three unanswered pings count as a drop.
 - Close codes: 1008 `no common API revision: ...` (stop), 1008 `event backlog exceeded` (reconnect and read
   state again), 1001 `keepalive timeout`, 1002/1003/1007 protocol errors, 1009 oversize.
+
+## Windows and splits (brief 41, 2026-12-29)
+
+**The active window and each window's focused block belong to the session: one client's choice is everybody's.** Tried
+with two connections on one `oriel-test-` session of a scratch Rex server (1.0.1). `session.focus_window` or
+`session.focus_block` (`{revision}`) from the first moved the second's view, which also got `active_window_changed`. So
+Oriel sends neither. Typing, the mouse and a resize in a block of another window moved nothing. Closing the active
+window or the focused block moves every client to a neighbour.
+
+| Call, each with `session_id` | What Oriel sends | Answer |
+| --- | --- | --- |
+| `session.new_window` | `layout`, `focus: false` (without it every client switches), `idempotency_key` | `{window_id, block_ids, revision}` |
+| `session.new_split` | `anchor_id` (a block), `direction`, `side: "after"`, `layout`, `focus: false`, `idempotency_key` | `{anchor_id, block_ids, split_ids, revision}` |
+| `session.set_window_label` | `window_id`, `label` (an empty one gives Rex's own name back) | `{revision}` |
+| `session.close_window`, `block.close` | `window_id`, or `block_id` with `keep_last` (refuses a window's only block) | `{revision}`, `block.close` with `block_id` |
+
+An id of the wrong form is `bad_request`, not `not_found`. Rex closes a session's last window and keeps the session,
+empty; Oriel refuses that itself ([access.md](access.md#the-routes-for-tabs-and-panes)).
 
 ## Data connections and the terminal stream
 

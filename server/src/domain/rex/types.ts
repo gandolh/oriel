@@ -3,6 +3,7 @@ import { z } from "zod";
 export const REX_API_REVISION = 31;
 export const CONTROL_PROTOCOL = "rex.control.v1";
 export const TERMINAL_CREATOR = "com.superlogical.terminal";
+export const SHELL_FLAVOR = `${TERMINAL_CREATOR}.shell`;
 
 export type RexState = "connecting" | "ready" | "rex-down" | "incompatible";
 

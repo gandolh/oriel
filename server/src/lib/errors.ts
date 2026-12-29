@@ -1,5 +1,13 @@
 export type ApiErrorCode =
-  "bad_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "misdirected" | "internal" | "unavailable";
+  | "bad_request"
+  | "unauthorized"
+  | "forbidden"
+  | "not_found"
+  | "conflict"
+  | "last_window"
+  | "misdirected"
+  | "internal"
+  | "unavailable";
 
 export const STATUS_OF: Record<ApiErrorCode, number> = {
   bad_request: 400,
@@ -7,6 +15,7 @@ export const STATUS_OF: Record<ApiErrorCode, number> = {
   forbidden: 403,
   not_found: 404,
   conflict: 409,
+  last_window: 409,
   misdirected: 421,
   internal: 500,
   unavailable: 503,
