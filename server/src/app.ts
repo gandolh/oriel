@@ -59,7 +59,10 @@ export interface AppOptions {
   rex: RexClient;
   sessions: Pick<SessionModel, "sessions" | "attach">;
   streams: Pick<StreamsManager, "acquire" | "close">;
-  status: Pick<StatusModel, "list" | "seen" | "onListChanged" | "onSessionChanged" | "close">;
+  status: Pick<
+    StatusModel,
+    "list" | "get" | "windows" | "seen" | "onListChanged" | "onSessionChanged" | "onWindowsChanged" | "close"
+  >;
   viewerLimits?: Partial<ViewerLimits>;
   eventsLimits?: Partial<EventsLimits>;
   logger?: FastifyServerOptions["logger"];

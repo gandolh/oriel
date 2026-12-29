@@ -37,6 +37,28 @@ describe("useSessions", () => {
     });
   });
 
+  it("keeps each session's windows beside its status, and takes their changes", () => {
+    const { result } = render();
+    const main = { id: "w1", label: "main", title: "vim", active: true, focusedBlockId: "b1", layout: null };
+    const logs = { ...main, id: "w2", label: "logs", active: false };
+    socket().send({ type: "sessions", sessions: [sessionStatus("s1", { windows: [main] }), sessionStatus("s2")] });
+    expect(result.current).toEqual({
+      status: "ok",
+      sessions: [sessionStatus("s1", { windows: [main] }), sessionStatus("s2")],
+    });
+    socket().send({ type: "session", session: sessionStatus("s1", { windows: [main, logs] }) });
+    expect(result.current).toMatchObject({ sessions: [{ id: "s1", windows: [main, logs] }, { windows: [] }] });
+  });
+
+  it("reads a newer server's messages without what it doesn't know", () => {
+    const { result } = render();
+    const main = { id: "w1", label: "main", title: "vim", active: true, focusedBlockId: "b1", layout: null };
+    const newer = { ...sessionStatus("s1"), windows: [{ ...main, colour: "red" }], folder: "work" };
+    socket().send({ type: "sessions", sessions: [newer] });
+    socket().send({ type: "folders", folders: ["work"] });
+    expect(result.current).toEqual({ status: "ok", sessions: [sessionStatus("s1", { windows: [main] })] });
+  });
+
   it("keeps the last list while it reconnects, after 1 second, then 2", async () => {
     const { result } = render();
     socket().send({ type: "sessions", sessions: [sessionStatus("s1")] });

@@ -4,7 +4,7 @@ import {
   eventsServerMessageSchema,
   KEY_PROTOCOL_PREFIX,
   type EventsServerMessage,
-  type SessionStatus,
+  type FeedSession,
 } from "@oriel/shared";
 import WebSocket from "ws";
 import { OWNER_COOKIE, OWNER_KEY } from "./access.js";
@@ -15,7 +15,7 @@ export interface TestEvents {
   messages: EventsServerMessage[];
   closed: Promise<{ code: number; reason: string }>;
   /** The list as the page would hold it: the last whole list with each session change since applied. */
-  sessions(): SessionStatus[];
+  sessions(): FeedSession[];
 }
 
 export interface EventsRequest {
@@ -31,7 +31,7 @@ export function openEvents(port: number, request: EventsRequest = {}): Promise<T
     perMessageDeflate: false,
   });
   const messages: EventsServerMessage[] = [];
-  let list: SessionStatus[] = [];
+  let list: FeedSession[] = [];
   const closed = new Promise<{ code: number; reason: string }>((resolve) => {
     socket.on("close", (code, reason) => resolve({ code, reason: reason.toString("utf8") }));
   });

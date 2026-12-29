@@ -295,6 +295,17 @@ describe("titles, labels and the list", () => {
     expect(title.startsWith("vim [31m éé")).toBe(true);
   });
 
+  it("carries a window's title as plain text cut to 200 characters, and tells whose windows it changed", async () => {
+    await start();
+    const told: string[] = [];
+    model.onWindowsChanged((sessionId) => told.push(sessionId));
+    fake.status.setTitle("s2", "b3", `vim\u001b\u0007[31m\u009b ${"😀".repeat(300)}`);
+    await waitFor(() => model.windows("s2")[0]?.title !== "", "a title");
+    expect(Array.from(model.windows("s2")[0]?.title ?? "")).toEqual([..."vim [31m  ", ...Array(190).fill("😀")]);
+    expect(told).toEqual(["s2"]);
+    expect(model.windows("s1")).toMatchObject([{ id: "w1", active: true, focusedBlockId: "b1", title: "" }]);
+  });
+
   it("cuts a message to 200 characters without splitting a character", async () => {
     await start();
     fake.status.report("s1", "b1", "", { state: "working", msg: "😀".repeat(300) });

@@ -3,9 +3,11 @@ import {
   STATUS_APP_MAX,
   STATUS_MSG_MAX,
   STATUS_TITLE_MAX,
+  WINDOW_TITLE_MAX,
   blockedKindSchema,
   type ProgramState,
   type SessionStatus,
+  type SessionWindow,
 } from "@oriel/shared";
 import { z } from "zod";
 import { backoffDelayMs, retryWithBackoff, type Backoff } from "../../lib/backoff.js";
@@ -22,6 +24,7 @@ import {
   type SessionSummary,
   type SessionView,
 } from "../rex/index.js";
+import { sessionWindows } from "./session-windows.js";
 
 type Listener<T> = (value: T) => void;
 
@@ -134,7 +137,7 @@ export interface StatusModelOptions {
  * Each session's status, from what its programs report to Rex (OSC 7501) and its focused terminal's title. A
  * session shows its most urgent block, and a block its most urgent record: blocked, error, working, done, idle.
  * A session that leaves working or blocked shows done (or error) as unseen until a program works again or the
- * page says the owner has seen it. Kept in memory only.
+ * page says the owner has seen it. Its windows come beside it. Kept in memory only.
  */
 export class StatusModel {
   private readonly client: Pick<RexClient, "call" | "onEvent" | "onReset">;
@@ -154,6 +157,7 @@ export class StatusModel {
   private retries = new AbortController();
   private readonly listListeners = new Set<Listener<SessionStatus[]>>();
   private readonly sessionListeners = new Set<Listener<SessionStatus>>();
+  private readonly windowListeners = new Set<Listener<string>>();
 
   constructor(
     client: Pick<RexClient, "call" | "onEvent" | "onReset">,
@@ -205,6 +209,31 @@ export class StatusModel {
     return () => this.sessionListeners.delete(listener);
   }
 
+  /** The session's windows in Rex's order, with the titles of their focused terminals. */
+  windows(sessionId: string): SessionWindow[] {
+    return sessionWindows(this.sessions.view(sessionId), (blockId) => this.title(blockId));
+  }
+
+  /** Tells the id of a session whose view came again or one of whose terminals has a new title. */
+  onWindowsChanged(listener: Listener<string>): () => void {
+    this.windowListeners.add(listener);
+    return () => this.windowListeners.delete(listener);
+  }
+
+  private tellWindows(sessionId: string): void {
+    for (const listener of [...this.windowListeners]) this.notify(() => listener(sessionId));
+  }
+
+  private title(blockId: string): string {
+    return this.blocks.get(blockId)?.title ?? "";
+  }
+
+  private setTitle(block: BlockStatus, text: string): void {
+    block.title = plainText(text, WINDOW_TITLE_MAX);
+    this.publish(block.sessionId);
+    this.tellWindows(block.sessionId);
+  }
+
   private label(sessionId: string): SessionSummary | undefined {
     return this.sessions.sessions().find((s) => s.session_id === sessionId);
   }
@@ -218,7 +247,7 @@ export class StatusModel {
     const base = {
       id: sessionId,
       label: summary.label,
-      focusedTitle: focused ? (this.blocks.get(focused)?.title ?? "") : "",
+      focusedTitle: focused ? plainText(this.title(focused), STATUS_TITLE_MAX) : "",
       reporting: this.reporting(sessionId),
     };
     if (finish) {
@@ -324,9 +353,11 @@ export class StatusModel {
   }
 
   private onView(sessionId: string, view: SessionView | null): void {
-    if (!view) return;
-    for (const blockId of terminalBlocks(view)) this.learn(sessionId, blockId);
-    this.publish(sessionId);
+    if (view) {
+      for (const blockId of terminalBlocks(view)) this.learn(sessionId, blockId);
+      this.publish(sessionId);
+    }
+    this.tellWindows(sessionId);
   }
 
   /** A terminal block Oriel hasn't seen yet: its records and title are read once, then followed by events. */
@@ -380,8 +411,7 @@ export class StatusModel {
           apply: (payload) => {
             const target = current();
             if (!target) return;
-            target.title = plainText(titleReadSchema.parse(payload).title, STATUS_TITLE_MAX);
-            this.publish(target.sessionId);
+            this.setTitle(target, titleReadSchema.parse(payload).title);
           },
         },
       });
@@ -443,8 +473,7 @@ export class StatusModel {
     } else {
       const title = (payload as { title?: unknown } | null)?.title;
       if (typeof title !== "string") return;
-      block.title = plainText(title, STATUS_TITLE_MAX);
-      this.publish(block.sessionId);
+      this.setTitle(block, title);
     }
   }
 }

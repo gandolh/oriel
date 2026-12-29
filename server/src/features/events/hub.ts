@@ -1,4 +1,10 @@
-import { EVENTS_CLOSE, STATUS_UPDATES_PER_SECOND, type EventsServerMessage, type SessionStatus } from "@oriel/shared";
+import {
+  EVENTS_CLOSE,
+  STATUS_UPDATES_PER_SECOND,
+  type EventsServerMessage,
+  type FeedSession,
+  type SessionStatus,
+} from "@oriel/shared";
 import type { RexClient, RexState } from "../../domain/rex/index.js";
 import type { StatusModel } from "../../domain/status/index.js";
 
@@ -19,7 +25,7 @@ const DEFAULT_LIMITS: EventsLimits = { sockets: 64, queuedBytes: 1024 * 1024 };
 const MIN_INTERVAL_MS = 1000 / STATUS_UPDATES_PER_SECOND;
 
 export interface EventsHubOptions {
-  status: Pick<StatusModel, "list" | "onListChanged" | "onSessionChanged">;
+  status: Pick<StatusModel, "list" | "get" | "windows" | "onListChanged" | "onSessionChanged" | "onWindowsChanged">;
   rex: Pick<RexClient, "getStatus" | "onState">;
   limits?: Partial<EventsLimits>;
   now?: () => number;
@@ -69,17 +75,17 @@ class Subscriber {
 }
 
 /**
- * Every events socket: Rex's state and the whole list when one opens, then each session as it changes, at most
- * `STATUS_UPDATES_PER_SECOND` times a second per session with the latest winning, and the whole list again when
- * a session comes, goes or moves.
+ * Every events socket: Rex's state and the whole list when one opens, then each session as its status or its
+ * windows change, at most `STATUS_UPDATES_PER_SECOND` times a second per session with the latest winning, and the
+ * whole list again when a session comes, goes or moves.
  */
 export class EventsHub {
   private readonly options: EventsHubOptions;
   private readonly limits: EventsLimits;
   private readonly now: () => number;
   private readonly subscribers = new Set<Subscriber>();
-  private readonly lastSent = new Map<string, number>();
-  private readonly waiting = new Map<string, { status: SessionStatus; timer: NodeJS.Timeout }>();
+  private readonly lastSent = new Map<string, { at: number; text: string }>();
+  private readonly waiting = new Map<string, { session: FeedSession; timer: NodeJS.Timeout }>();
   private readonly unsubscribe: Array<() => void>;
   private rexState: RexState;
   private closed = false;
@@ -92,6 +98,7 @@ export class EventsHub {
     this.unsubscribe = [
       options.status.onListChanged((list) => this.listChanged(list)),
       options.status.onSessionChanged((status) => this.sessionChanged(status)),
+      options.status.onWindowsChanged((sessionId) => this.windowsChanged(sessionId)),
       options.rex.onState(({ state }) => {
         if (state === this.rexState) return;
         this.rexState = state;
@@ -121,9 +128,8 @@ export class EventsHub {
       this.subscribers.delete(subscriber);
     });
     subscriber.send(JSON.stringify({ type: "rex", state: this.rexState } satisfies EventsServerMessage));
-    subscriber.send(
-      JSON.stringify({ type: "sessions", sessions: this.options.status.list() } satisfies EventsServerMessage),
-    );
+    const sessions = this.options.status.list().map((status) => this.withWindows(status));
+    subscriber.send(JSON.stringify({ type: "sessions", sessions } satisfies EventsServerMessage));
   }
 
   close(): void {
@@ -135,38 +141,52 @@ export class EventsHub {
     this.subscribers.clear();
   }
 
+  private withWindows(status: SessionStatus): FeedSession {
+    return { ...status, windows: this.options.status.windows(status.id) };
+  }
+
   private listChanged(list: SessionStatus[]): void {
     for (const { timer } of this.waiting.values()) clearTimeout(timer);
     this.waiting.clear();
-    const now = this.now();
-    for (const status of list) this.lastSent.set(status.id, now);
-    for (const id of this.lastSent.keys()) if (!list.some((s) => s.id === id)) this.lastSent.delete(id);
-    this.broadcast({ type: "sessions", sessions: list });
+    const sessions = list.map((status) => this.withWindows(status));
+    const at = this.now();
+    this.lastSent.clear();
+    for (const session of sessions) this.lastSent.set(session.id, { at, text: JSON.stringify(session) });
+    this.broadcast({ type: "sessions", sessions });
   }
 
+  private windowsChanged(sessionId: string): void {
+    const status = this.options.status.get(sessionId);
+    if (status) this.sessionChanged(status);
+  }
+
+  /** One change in Rex can be told twice, as a status and as windows: what the pages already have isn't sent again. */
   private sessionChanged(status: SessionStatus): void {
-    const held = this.waiting.get(status.id);
+    const session = this.withWindows(status);
+    const held = this.waiting.get(session.id);
     if (held) {
-      held.status = status;
+      held.session = session;
       return;
     }
-    const due = (this.lastSent.get(status.id) ?? -Infinity) + MIN_INTERVAL_MS;
+    const last = this.lastSent.get(session.id);
+    if (last?.text === JSON.stringify(session)) return;
+    const due = (last?.at ?? -Infinity) + MIN_INTERVAL_MS;
     const now = this.now();
     if (now >= due) {
-      this.sendSession(status);
+      this.sendSession(session);
       return;
     }
     const timer = setTimeout(() => {
-      const latest = this.waiting.get(status.id)?.status ?? status;
-      this.waiting.delete(status.id);
+      const latest = this.waiting.get(session.id)?.session ?? session;
+      this.waiting.delete(session.id);
       this.sendSession(latest);
     }, due - now);
-    this.waiting.set(status.id, { status, timer });
+    this.waiting.set(session.id, { session, timer });
   }
 
-  private sendSession(status: SessionStatus): void {
-    this.lastSent.set(status.id, this.now());
-    this.broadcast({ type: "session", session: status });
+  private sendSession(session: FeedSession): void {
+    this.lastSent.set(session.id, { at: this.now(), text: JSON.stringify(session) });
+    this.broadcast({ type: "session", session });
   }
 
   private broadcast(message: EventsServerMessage): void {

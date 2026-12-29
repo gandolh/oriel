@@ -67,3 +67,33 @@ All settled. None of them is open.
 - [ ] A page built before this task still works against the new server.
 - [ ] No pixel of the page differs: the browser check of brief 23 passes as it did.
 - [ ] `npm run check` passes, but for the tests that need `::1` where the machine lacks it.
+
+## Outcome (2026-12-29)
+
+Built in the commit that ends in "(brief 40)". Nothing on the screen changed.
+
+- **The feed.** Each session in the `sessions` and `session` messages has `windows`: id, label, title, `active`,
+  `focusedBlockId` and `layout`, a tree of blocks and splits. The fields are in
+  [session-status.md](../../wiki/session-status.md#a-sessions-windows).
+- **Where it is made.** `server/src/domain/status/session-windows.ts` reads Rex's view, the status model gives it the
+  titles and says when a view or a title changed, and the hub sends status and windows as one message, at most four a
+  second per session. A change told twice goes out once.
+- **Found in Rex 1.0.1:** a window nobody named has a label all the same, `Window` and the last eight characters of its
+  id. A tab that should show its terminal's title then has to know that form.
+- **Not in the feed:** floating layers and a zoomed block. The focused block is named even when it floats.
+- **Deviations.** `sessions.ts` needed no change: it already follows every event named here. The titles live in the
+  status model, so `status-model.ts` got `windows()` and `onWindowsChanged()`, and keeps a title at 200 characters;
+  `focusedTitle` is still cut to 120. A control character becomes a space, as in every other title of the feed. The
+  types of `events-connection.ts`, `app.ts` and the test helpers follow the new schema.
+
+Acceptance:
+
+- [x] The script shows each change within a second: ten changes, 245 to 320 ms each, the call to Rex included. It ran
+  against a server started from the checkout and a scratch Rex server, not on the test container.
+- [x] A page from before the windows: its schema, written out by hand in `shared/src/events.test.ts`, reads a session as
+  it did. The schema of the commit before this one also read a live feed with no message refused and no field changed.
+- [x] The browser check of brief 23 passed, 14 of 14. The page's change is in types only.
+- [ ] `npm run check` was not run in full here. `check:fast`, `check:conventions`, the tests of the touched folders (171)
+  and `npm run test:rex` (17) passed.
+
+Owner step: none.

@@ -1,4 +1,4 @@
-import { EVENTS_CLOSE, eventsServerMessageSchema, type RexState, type SessionStatus } from "@oriel/shared";
+import { EVENTS_CLOSE, eventsServerMessageSchema, type FeedSession, type RexState } from "@oriel/shared";
 
 export interface EventsSocket {
   close(code?: number, reason?: string): void;
@@ -10,8 +10,8 @@ export type EventsSocketFactory = (url: string, protocols: string[]) => EventsSo
 
 export interface EventsHandlers {
   rex(state: RexState): void;
-  sessions(sessions: SessionStatus[]): void;
-  session(session: SessionStatus): void;
+  sessions(sessions: FeedSession[]): void;
+  session(session: FeedSession): void;
   /** The socket dropped and opens again after `delayMs`, or stopped for good with a message for the owner. */
   dropped(next: { delayMs: number } | { message: string }): void;
 }
@@ -33,7 +33,7 @@ const STOPS: Record<number, string> = {
 
 const browserSocket: EventsSocketFactory = (url, protocols) => new WebSocket(url, protocols);
 
-/** The events socket: Rex's state and every session's status, opened again after a drop. */
+/** The events socket: Rex's state and every session's status and windows, opened again after a drop. */
 export class EventsConnection {
   private readonly options: EventsConnectionOptions;
   private readonly createSocket: EventsSocketFactory;

@@ -1,17 +1,17 @@
-import type { RexState, SessionStatus } from "@oriel/shared";
+import type { FeedSession, RexState } from "@oriel/shared";
 import { useEffect, useState } from "react";
 import { checkSignIn, eventsProtocols, eventsUrl } from "../../lib/api";
 import { EventsConnection, type EventsSocketFactory } from "./events-connection";
 
 export type SessionsState =
-  { status: "loading" } | { status: "ok"; sessions: SessionStatus[] } | { status: "down"; message: string };
+  { status: "loading" } | { status: "ok"; sessions: FeedSession[] } | { status: "down"; message: string };
 
 const UNREACHABLE = "Can't reach Oriel to list the sessions. Check that it is running.";
 const REX_DOWN = "Rex is not connected; Oriel keeps trying.";
 
 interface Heard {
   rex: RexState | null;
-  sessions: SessionStatus[] | null;
+  sessions: FeedSession[] | null;
   /** The socket dropped and is opening again. */
   dropped: boolean;
   /** The socket stopped for good, and why. */
@@ -27,8 +27,8 @@ function toState({ rex, sessions, dropped, stopped }: Heard): SessionsState {
 }
 
 /**
- * Rex's sessions and their status, pushed over the events socket. While the socket is down and opening again, the
- * last list stays.
+ * Rex's sessions, each with its status and its windows, pushed over the events socket. While the socket is down and
+ * opening again, the last list stays.
  */
 export function useSessions(createSocket?: EventsSocketFactory): SessionsState {
   const [heard, setHeard] = useState<Heard>({ rex: null, sessions: null, dropped: false, stopped: null });

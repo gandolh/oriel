@@ -436,7 +436,7 @@ stands for a folder. [decisions.md](wiki/decisions.md) has the entry and what wa
 Researched in [rex-app-layout-2026-12.md](wiki/rex-app-layout-2026-12.md): what the app shows, what Oriel has of it,
 which Rex calls are missing, and three places where the session-panel mod's pane may draw wrong. Nothing was built.
 
-- [Task 40](briefs/todo/40-the-page-is-told-a-sessions-tabs-and-panes.md): the feed carries each session's windows
+- [Task 40](briefs/done/40-the-page-is-told-a-sessions-tabs-and-panes.md): the feed carries each session's windows
   and layers. Nothing to see.
 - [Task 41](briefs/todo/41-oriel-can-open-close-rename-choose-and-split.md): eight calls for tabs and panes, and a
   tab chosen in Oriel switches no other client's tab.
@@ -447,3 +447,5 @@ which Rex calls are missing, and three places where the session-panel mod's pane
   glyphs, mouse and picture tiles, and what is off is repaired.
 - [Task 46](briefs/blocked/46-a-figure-from-the-sprites-library-on-the-strip.md) waits for a drawing too, and may
   well end as a no.
+
+- Brief 40 done: the events feed carries each session's windows with their titles and their splits, and the page keeps them; nothing draws them yet ([done](briefs/done/40-the-page-is-told-a-sessions-tabs-and-panes.md)).

@@ -1,4 +1,11 @@
-import { EVENTS_CLOSE, eventsServerMessageSchema, type EventsServerMessage, type SessionStatus } from "@oriel/shared";
+import {
+  EVENTS_CLOSE,
+  eventsServerMessageSchema,
+  type EventsServerMessage,
+  type FeedSession,
+  type SessionStatus,
+  type SessionWindow,
+} from "@oriel/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RexStatus } from "../../domain/rex/index.js";
 import { EventsHub, type EventsSocket } from "./hub.js";
@@ -30,12 +37,12 @@ class FakeSocket implements EventsSocket {
     for (const listener of this.listeners.message) listener();
   }
 
-  sessions(): SessionStatus[] {
+  sessions(): FeedSession[] {
     return this.sent.flatMap((m) => (m.type === "session" ? [m.session] : []));
   }
 }
 
-const status = (id: string, extra: Partial<SessionStatus> = {}): SessionStatus => ({
+const status = (id: string, extra: Partial<FeedSession> = {}): FeedSession => ({
   id,
   label: id,
   focusedTitle: "",
@@ -47,10 +54,22 @@ const status = (id: string, extra: Partial<SessionStatus> = {}): SessionStatus =
   unseen: false,
   reporting: [],
   updatedAt: null,
+  windows: [],
   ...extra,
 });
 
-let list: SessionStatus[];
+const oneWindow = (label: string, title = ""): SessionWindow => ({
+  id: "w1",
+  label,
+  title,
+  active: true,
+  focusedBlockId: "b1",
+  layout: { type: "block", blockId: "b1" },
+});
+
+let list: FeedSession[];
+let windows: Record<string, SessionWindow[]>;
+let windowsListener: (sessionId: string) => void;
 let listListener: (list: SessionStatus[]) => void;
 let sessionListener: (status: SessionStatus) => void;
 let stateListener: (status: RexStatus) => void;
@@ -61,6 +80,12 @@ function makeHub(limits?: ConstructorParameters<typeof EventsHub>[0]["limits"]):
   return new EventsHub({
     status: {
       list: () => list,
+      get: (id) => list.find((s) => s.id === id),
+      windows: (id) => windows[id] ?? [],
+      onWindowsChanged: (listener) => {
+        windowsListener = listener;
+        return () => undefined;
+      },
       onListChanged: (listener) => {
         listListener = listener;
         return () => undefined;
@@ -85,6 +110,7 @@ function makeHub(limits?: ConstructorParameters<typeof EventsHub>[0]["limits"]):
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-12-18T12:00:00Z") });
   list = [status("s1"), status("s2")];
+  windows = {};
   rexState = { state: "ready", apiRevision: 31 };
   hub = makeHub();
 });
@@ -127,6 +153,32 @@ describe("what a socket hears", () => {
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(250);
     expect(heard[0]?.progress).toBe(0);
     expect(heard.at(-1)?.progress).toBe(40);
+  });
+
+  it("hears window changes that come close together as one, the last", () => {
+    const socket = new FakeSocket();
+    hub.connect(socket);
+    listListener(list);
+    for (const label of ["one", "two", "three"]) {
+      windows = { s1: [oneWindow(label)] };
+      windowsListener("s1");
+      vi.advanceTimersByTime(20);
+    }
+    vi.advanceTimersByTime(1_000);
+    expect(socket.sessions().map((s) => s.windows.map((w) => w.label))).toEqual([["three"]]);
+  });
+
+  it("hears a change once when it is told as a status and as windows, and nothing when the windows stay", () => {
+    const socket = new FakeSocket();
+    hub.connect(socket);
+    windows = { s1: [oneWindow("main", "vim")] };
+    list = [status("s1", { focusedTitle: "vim" }), status("s2")];
+    sessionListener(status("s1", { focusedTitle: "vim" }));
+    windowsListener("s1");
+    vi.advanceTimersByTime(1_000);
+    windowsListener("s1");
+    vi.advanceTimersByTime(1_000);
+    expect(socket.sessions()).toEqual([status("s1", { focusedTitle: "vim", windows: [oneWindow("main", "vim")] })]);
   });
 
   it("keeps each session's pace apart", () => {

@@ -21,7 +21,47 @@ let appClosed: boolean;
 let port: number;
 let list: Array<{ session_id: string; label: string }>;
 
-const view = (id: string) => ({
+const single = (blockId: string) => ({ rect: [0, 0, 1, 1], block_id: blockId });
+const split = (direction: string, ratio: number, before: unknown, after: unknown) => ({
+  rect: [0, 0, 1, 1],
+  split: { split_id: `split-${direction}`, direction, ratio, before, after },
+});
+const rexWindow = (id: string, label: string, focused: string, layout: unknown, blockIds: string[]) => ({
+  window_id: id,
+  label,
+  focused_block_id: focused,
+  layers: [
+    {
+      layer_id: `l-${id}`,
+      kind: "tiled",
+      bounds: [0, 0, 1, 1],
+      layout,
+      blocks: blockIds.map((b) => ({ block_id: b, creator_name: TERMINAL })),
+    },
+  ],
+});
+
+/** What the fake Rex holds for s1 once a test changes it; s2 keeps its one window. */
+let changed: { revision: number; active: string; windows: Array<ReturnType<typeof rexWindow>> } | null;
+
+/** Makes a change in the fake Rex as Rex makes one: a new view, and an event with its revision. */
+function change(active: string, windows: Array<ReturnType<typeof rexWindow>>): void {
+  changed = { revision: (changed?.revision ?? 1) + 1, active, windows };
+  fake.latest().pushSessionEvent("s1", { type: "session_view_changed", payload: { revision: changed.revision } });
+}
+
+const view = (id: string) =>
+  id === "s1" && changed
+    ? {
+        revision: changed.revision,
+        session_id: id,
+        label: id,
+        active_window_id: changed.active,
+        windows: changed.windows,
+      }
+    : firstView(id);
+
+const firstView = (id: string) => ({
   revision: 1,
   session_id: id,
   label: id,
@@ -45,6 +85,7 @@ const view = (id: string) => ({
 
 beforeEach(async () => {
   fake = new FakeRex();
+  changed = null;
   list = [
     { session_id: "s1", label: "work" },
     { session_id: "s2", label: "play" },
@@ -134,6 +175,67 @@ describe("following the sessions", () => {
     fake.latest().push({ type: "session_created", payload: { session: { session_id: "s3", label: "new" } } });
     await waitFor(() => events.sessions().length === 3, "the new list");
     expect(events.messages.at(-1)?.type).toBe("sessions");
+    events.socket.close();
+  });
+
+  it("sends each change of a session's windows, and all of them with a new socket's first list", async () => {
+    fake.status.setTitle("s1", "b-s1", "vim");
+    const events = await openEvents(port);
+    await waitFor(() => events.sessions()[0]?.windows[0]?.title === "vim", "the first title");
+    const mine = () => events.sessions()[0]?.windows ?? [];
+    const tabs = () => mine().map((w) => [w.label, w.title, w.active]);
+    const main = rexWindow("w1", "main", "b-s1", single("b-s1"), ["b-s1"]);
+    const logs = rexWindow("w2", "logs", "b2", single("b2"), ["b2"]);
+
+    change("w2", [main, logs]);
+    await waitFor(() => mine().length === 2, "a window made");
+    expect(tabs()).toEqual([
+      ["main", "vim", false],
+      ["logs", "", true],
+    ]);
+    change("w1", [main, logs]);
+    await waitFor(() => mine()[0]?.active === true, "a window chosen");
+    fake.status.setTitle("s1", "b2", "tail");
+    await waitFor(() => mine()[1]?.title === "tail", "a title in the window behind");
+    expect(tabs()).toEqual([
+      ["main", "vim", true],
+      ["logs", "tail", false],
+    ]);
+
+    change("w1", [main, { ...logs, label: "errors" }]);
+    await waitFor(() => mine()[1]?.label === "errors", "a window renamed");
+
+    change("w1", [rexWindow("w1", "main", "b3", split("vertical", 0.5, single("b-s1"), single("b3")), ["b-s1", "b3"])]);
+    await waitFor(() => mine().length === 1, "a window closed and another split");
+    expect(mine()).toEqual([
+      {
+        id: "w1",
+        label: "main",
+        title: "",
+        active: true,
+        focusedBlockId: "b3",
+        layout: {
+          type: "split",
+          direction: "vertical",
+          ratio: 0.5,
+          before: { type: "block", blockId: "b-s1" },
+          after: { type: "block", blockId: "b3" },
+        },
+      },
+    ]);
+
+    change("w1", [rexWindow("w1", "main", "b3", split("vertical", 0.7, single("b-s1"), single("b3")), ["b-s1", "b3"])]);
+    const ratio = () => mine().map(({ layout }) => (layout?.type === "split" ? layout.ratio : null));
+    await waitFor(() => ratio()[0] === 0.7, "a pane resized");
+
+    change("w1", [main]);
+    await waitFor(() => mine()[0]?.layout?.type === "block", "a pane closed");
+    expect(tabs()).toEqual([["main", "vim", true]]);
+
+    const second = await openEvents(port);
+    await waitFor(() => second.messages.length >= 2, "the second socket's first list");
+    expect(second.messages[1]).toMatchObject({ type: "sessions", sessions: [{ windows: mine() }, { id: "s2" }] });
+    second.socket.close();
     events.socket.close();
   });
 

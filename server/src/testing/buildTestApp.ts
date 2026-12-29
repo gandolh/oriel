@@ -27,9 +27,12 @@ export function idleRexParts(
 export function noStatus(): AppOptions["status"] {
   return {
     list: () => [],
+    get: () => undefined,
+    windows: () => [],
     seen: () => undefined,
     onListChanged: () => () => undefined,
     onSessionChanged: () => () => undefined,
+    onWindowsChanged: () => () => undefined,
     close: () => undefined,
   };
 }

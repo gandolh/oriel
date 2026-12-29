@@ -104,6 +104,7 @@ session on a strip over the box, and the page shell, 26, comes next and is not w
   that it went and came back ([viewers.md](viewers.md)).
 - 2026-12-25: a click on the open session says when the session has no block to show (brief 38); the terminal and the
   message box's text stay ([terminal.md](terminal.md)).
+- 2026-12-29: the feed carries each session's windows and splits, not drawn yet (brief 40; [session-status.md](session-status.md)).
 
 ## Briefs in order
 
@@ -164,12 +165,12 @@ Other pages name the planned briefs by name, not number, since the numbers keep 
 
 On 2026-12-29 the owner asked for the page to follow the Rex app for Windows
 ([rex-app-layout-2026-12.md](rex-app-layout-2026-12.md)). The rows "Page shell", "Split panes" and "Managing sessions,
-tabs and panes" above are now numbered tasks, all filed and none built:
+tabs and panes" above are now numbered tasks:
 
 | Task | What | State |
 |---|---|---|
-| 40 | The page is told a session's tabs and panes | to do |
-| 41 | Oriel can open, close, rename, choose and split | to do, after 40 |
+| 40 | The page is told a session's tabs and panes | done 2026-12-29 |
+| 41 | Oriel can open, close, rename, choose and split | to do |
 | 42 | A session has a folder | to do, after 41 |
 | 43 | The top bar holds the session and its tabs | waits for its drawing |
 | 44 | Panes side by side, each with its header | waits for its drawing |

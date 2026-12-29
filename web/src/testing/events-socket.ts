@@ -1,4 +1,4 @@
-import type { SessionStatus } from "@oriel/shared";
+import type { FeedSession } from "@oriel/shared";
 import { act } from "@testing-library/react";
 
 /** A stand-in for the events WebSocket: the test says what Oriel sends and when the socket drops. */
@@ -40,7 +40,7 @@ export class FakeEventsSocket {
   }
 }
 
-export function sessionStatus(id: string, extra: Partial<SessionStatus> = {}): SessionStatus {
+export function sessionStatus(id: string, extra: Partial<FeedSession> = {}): FeedSession {
   return {
     id,
     label: id,
@@ -53,6 +53,7 @@ export function sessionStatus(id: string, extra: Partial<SessionStatus> = {}): S
     unseen: false,
     reporting: [],
     updatedAt: null,
+    windows: [],
     ...extra,
   };
 }
