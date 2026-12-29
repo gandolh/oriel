@@ -8,7 +8,7 @@ import { RexClient, RexError, SessionModel } from "../../domain/rex/index.js";
 import { StatusModel } from "../../domain/status/index.js";
 import { listenOnHosts } from "../../listen.js";
 import { ownerHeaders } from "../../testing/access.js";
-import { TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
+import { TEST_CONFIG, TEST_SECRET } from "../../testing/buildTestApp.js";
 import { openEvents, type TestEvents } from "../../testing/events-client.js";
 import { testGhostty } from "../../testing/ghostty.js";
 import { testBinders } from "../../testing/listenTestApp.js";
@@ -41,7 +41,7 @@ describe("session status from the real Rex through the events socket", () => {
     client.start();
     await waitFor(() => client.getStatus().state === "ready", "Rex to be ready", 10_000);
     app = await buildApp({
-      config: { version: TEST_VERSION, publicPort: TEST_PORT },
+      config: TEST_CONFIG,
       secret: TEST_SECRET,
       webDist: "/nonexistent-web-dist",
       rex: client,

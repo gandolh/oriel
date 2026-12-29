@@ -72,3 +72,44 @@ All settled. None of them is open.
 - [ ] Without the file everything works as before this task.
 - [ ] No pixel of the page differs.
 - [ ] `npm run check` passes, but for the tests that need `::1` where the machine lacks it.
+
+## Outcome (2026-12-30)
+
+Built in the commit that ends in "(brief 42)". Nothing on the screen changed.
+
+- **The list** is read by `server/src/lib/folders.ts` at every request that needs it. The rules of a line are in
+  [architecture.md](../../wiki/architecture.md#the-list-of-folders).
+- **A line with `..`** is skipped, wherever the `..` stands, and so is one with a `.` part: the path would name another
+  folder than its last part says. A relative path, `~` alone, `/` and another user's `~name/` are skipped too. A skipped
+  line doesn't count as a place in the list.
+- **The routes**: `GET /api/folders`, and a `folder` in the body of `POST /api/sessions`
+  ([access.md](../../wiki/access.md#the-routes-for-folders)). The page sends the folder's place and its name, and both
+  must fit the file as it is then. The refusals are `folder_not_listed` (404), `folder_missing` (409) and `folder_taken`
+  (409), in Oriel's words.
+- **One session per folder** holds for Oriel's own calls: they run one after the other, and Rex is asked for its
+  sessions before each. Another client can make a session of the same name in between, since Rex allows two.
+- **New tabs and panes** get the folder from the session's label, so a session made elsewhere and named after a folder
+  has it too, and a renamed session loses it. When the folder is gone, the shell starts where Rex starts shells.
+- **For task 43**: `getFolders` and `createFolderSession` in `web/src/lib/api.ts`. `place` is the index in the answer.
+- **Beyond the brief's text.** `folder` with a `label` beside it is a 400. A list that can't be read counts as empty,
+  with a warning in the log, so that a new tab still opens. `GET /api/folders` answers 503 while Rex is down, as the
+  session list does, since no folder's session is known then.
+- **Deviations.** `server/src/lib/errors.ts`, `server/src/app.ts`, `server/src/domain/rex/` and the test helpers
+  changed too: the codes, the setting and the two places that start a shell live there. The access page had reached
+  its length limit, so its part on the loopback addresses is now
+  [loopback-and-link-check.md](../../wiki/loopback-and-link-check.md).
+
+Checks. None ran on the test container: a server started from the checkout and a scratch Rex server took its place, with
+a list of invented folders.
+
+- [x] A session made for a folder has the folder's name, and `pwd` typed in its first shell and in a new tab answered the
+  folder. The same is a test against the real Rex now, with a new pane beside them (`npm run test:rex`, 18 passed).
+- [x] A folder that isn't on the list is refused, whatever the page sends: a place past the end, a name that doesn't fit
+  its place, a path as the name, `../`, a path beside the folder (the routes' tests).
+- [x] Without the file the list is empty, a session is made with the same call to Rex as before, and a new tab and a new
+  pane name no folder (the routes' tests).
+- [x] No pixel of the page differs, by reading the change: no component and no stylesheet is in it.
+- [ ] `npm run check` was not run in full here. `check:fast`, `check:conventions` and the tests of the touched files
+  passed.
+
+Owner step: none.

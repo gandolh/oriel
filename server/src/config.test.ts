@@ -54,6 +54,14 @@ describe("loadConfig, access settings", () => {
     expect(config).toMatchObject({ secretFile: "/state/secret", publicPort: 5190, port: 7692 });
   });
 
+  it("keeps the list of folders beside the secret, unless ORIEL_FOLDERS_FILE names another file", () => {
+    expect(loadConfig({ XDG_CONFIG_HOME: "/cfg" }).foldersFile).toBe("/cfg/oriel/folders");
+    expect(loadConfig({ XDG_CONFIG_HOME: "/cfg", ORIEL_FOLDERS_FILE: " /lists/mine " }).foldersFile).toBe(
+      "/lists/mine",
+    );
+    expect(loadConfig({ XDG_CONFIG_HOME: "/cfg", ORIEL_FOLDERS_FILE: "" }).foldersFile).toBe("/cfg/oriel/folders");
+  });
+
   it("names a bad public port", () => {
     expect(() => loadConfig({ ORIEL_PUBLIC_PORT: "0" })).toThrow(/ORIEL_PUBLIC_PORT/);
   });

@@ -40,6 +40,8 @@ npm run link -- --dev    # in a second terminal: prints the sign-in link
 
 Open the link it prints. It works once, for five minutes. Running it as a service, the Docker test build, settings and tests: [docs/getting-started.md](docs/getting-started.md).
 
+Oriel can make a session for a folder, though the page has no button for it yet. List your folders in `~/.config/oriel/folders`, one path a line, such as `~/code/atlas`; the rules are in [docs/getting-started.md](docs/getting-started.md#folders).
+
 ## Project layout
 
 | Path | What lives there |

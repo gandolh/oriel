@@ -5,6 +5,8 @@ import {
   chooseWindow,
   closeBlock,
   closeWindow,
+  createFolderSession,
+  getFolders,
   openWindow,
   RefusedError,
   renameWindow,
@@ -28,7 +30,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("the calls for windows and blocks", () => {
+describe("the calls for windows, blocks and folders", () => {
   it("ask for a new window and for a split on each side", async () => {
     answer = () => Response.json({ windowId: "w2", blockId: "b2" });
     expect(await openWindow("s 1", KEY)).toEqual({ windowId: "w2", blockId: "b2" });
@@ -57,6 +59,21 @@ describe("the calls for windows and blocks", () => {
       { method: "POST", path: "/api/sessions/s1/blocks/b1/close", body: null },
       { method: "POST", path: "/api/sessions/s1/windows/w1/choose", body: null },
       { method: "POST", path: "/api/sessions/s1/blocks/b1/choose", body: null },
+    ]);
+  });
+
+  it("list the folders, and make a session for one by its place and its name", async () => {
+    const folders = [
+      { name: "atlas", path: "~/code/atlas", exists: true, taken: false, sessionId: null },
+      { name: "atlas", path: "~/old/atlas", exists: true, taken: true, sessionId: null },
+    ];
+    answer = () => Response.json({ folders });
+    expect(await getFolders()).toEqual({ folders });
+    answer = () => Response.json({ id: "s9", blockId: "b9" });
+    expect(await createFolderSession({ place: 0, name: "atlas" }, KEY)).toEqual({ id: "s9", blockId: "b9" });
+    expect(sent).toEqual([
+      { method: "GET", path: "/api/folders", body: null },
+      { method: "POST", path: "/api/sessions", body: { folder: { place: 0, name: "atlas" }, idempotencyKey: KEY } },
     ]);
   });
 

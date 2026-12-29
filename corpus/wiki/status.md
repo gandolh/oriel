@@ -1,6 +1,6 @@
 ---
-summary: Where Oriel stands, as of 2026-12-29. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; the owner took brief 18's verdict on 2026-12-17, and the mirror moved to libghostty (25, done 2026-12-18), and session status reached the page over an events socket (20, done 2026-12-18), and the page moved from Base UI to ui-sdk with an agent bridge, a trial (24, done 2026-12-18), and an avatar per session walks on a strip over the message box (23, done 2026-12-18); two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; brief 29's spike (2026-12-21) drew them in three of four renderers and recommended xterm.js with a picture layer and a mirror built with Kitty graphics on. The owner said yes on 2026-12-22, and brief 30 built the server's half the same day: its copy of a terminal keeps the pictures. The page draws them in task 31. Since 2026-12-29 the page is told a session's tabs and panes (40) and the server can open, close, rename, choose and split them (41); nothing draws them yet.
-updated: 2026-12-29
+summary: Where Oriel stands, as of 2026-12-30. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; the owner took brief 18's verdict on 2026-12-17, and the mirror moved to libghostty (25, done 2026-12-18), and session status reached the page over an events socket (20, done 2026-12-18), and the page moved from Base UI to ui-sdk with an agent bridge, a trial (24, done 2026-12-18), and an avatar per session walks on a strip over the message box (23, done 2026-12-18); two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; brief 29's spike (2026-12-21) drew them in three of four renderers and recommended xterm.js with a picture layer and a mirror built with Kitty graphics on. The owner said yes on 2026-12-22, and brief 30 built the server's half the same day: its copy of a terminal keeps the pictures. The page draws them in task 31. Since 2026-12-29 the page is told a session's tabs and panes (40) and the server can open, close, rename, choose and split them (41) and make a session for a folder of the owner's list (42); nothing draws them yet.
+updated: 2026-12-30
 ---
 
 # Status
@@ -42,6 +42,8 @@ What was done from 2026-12-06 to 2026-12-18 is in [done-until-2026-12-18.md](don
 - 2026-12-29: the feed carries each session's windows and splits, not drawn yet (brief 40; [session-status.md](session-status.md)).
 - 2026-12-29: the server opens, closes, renames, chooses and splits tabs and panes, with no button for it yet (brief 41;
   [access.md](access.md#the-routes-for-tabs-and-panes)).
+- 2026-12-30: a session can be made for a folder of the owner's list, and its shells start there; nothing on the page
+  offers it yet (brief 42; [access.md](access.md#the-routes-for-folders)).
 
 ## Briefs in order
 
@@ -108,7 +110,7 @@ tabs and panes" above are now numbered tasks:
 |---|---|---|
 | 40 | The page is told a session's tabs and panes | done 2026-12-29 |
 | 41 | Oriel can open, close, rename, choose and split | done 2026-12-29 |
-| 42 | A session has a folder | to do |
+| 42 | A session has a folder | done 2026-12-30 |
 | 43 | The top bar holds the session and its tabs | waits for its drawing |
 | 44 | Panes side by side, each with its header | waits for its drawing |
 | 45 | The session-panel pane draws right in Oriel | to do |

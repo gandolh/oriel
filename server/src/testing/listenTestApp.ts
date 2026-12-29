@@ -6,7 +6,7 @@ import type { FastifyInstance } from "fastify";
 import { buildApp } from "../app.js";
 import { RexClient } from "../domain/rex/index.js";
 import { listenOnHosts, type Bind, type Binders } from "../listen.js";
-import { idleRexParts, TEST_PORT, TEST_SECRET, TEST_VERSION } from "./buildTestApp.js";
+import { idleRexParts, TEST_CONFIG, TEST_PORT, TEST_SECRET, TEST_VERSION } from "./buildTestApp.js";
 
 export interface ListeningApp {
   port: number;
@@ -69,7 +69,7 @@ export async function listenTestApp(
   const socketPath = join(folder, "rex.sock");
   const rex = new RexClient({ socketPath, version: TEST_VERSION });
   const app = await buildApp({
-    config: { version: TEST_VERSION, publicPort: options.port ?? TEST_PORT },
+    config: { ...TEST_CONFIG, publicPort: options.port ?? TEST_PORT },
     secret: TEST_SECRET,
     webDist,
     rex,

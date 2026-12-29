@@ -6,7 +6,14 @@ import { StreamsManager } from "../../domain/mirror/index.js";
 import { RexClient } from "../../domain/rex/index.js";
 import { listenOnHosts } from "../../listen.js";
 import { OWNER_COOKIE, OWNER_KEY } from "../../testing/access.js";
-import { noStatus, TEST_HOST, TEST_ORIGIN, TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
+import {
+  noStatus,
+  TEST_CONFIG,
+  TEST_HOST,
+  TEST_ORIGIN,
+  TEST_SECRET,
+  TEST_VERSION,
+} from "../../testing/buildTestApp.js";
 import { FakeError, FakeRex } from "../../testing/fake-rex.js";
 import type { FakeStream } from "../../testing/fake-rex-data.js";
 import { scriptFormat, type FormatHandle } from "../../testing/fake-rex-format.js";
@@ -51,7 +58,7 @@ beforeEach(async () => {
     mirror: { quietMs: 40 },
   });
   app = await buildApp({
-    config: { version: TEST_VERSION, publicPort: TEST_PORT },
+    config: TEST_CONFIG,
     secret: TEST_SECRET,
     webDist: "/nonexistent-web-dist",
     rex,

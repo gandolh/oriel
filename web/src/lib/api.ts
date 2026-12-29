@@ -5,6 +5,7 @@ import {
   errorBodySchema,
   EVENTS_PATH,
   EVENTS_PROTOCOL,
+  folderListSchema,
   healthResponseSchema,
   KEY_HEADER,
   KEY_PROTOCOL_PREFIX,
@@ -16,7 +17,9 @@ import {
   VIEWER_PROTOCOL,
   type AttachedSession,
   type ChosenBlock,
+  type ChosenFolder,
   type CreatedSession,
+  type FolderList,
   type HealthResponse,
   type NewBlock,
   type OpenedWindow,
@@ -159,6 +162,19 @@ function postJson(path: string, body?: unknown): Promise<Response> {
 export async function createSession(label: string, idempotencyKey: string): Promise<CreatedSession> {
   const body = label === "" ? { idempotencyKey } : { label, idempotencyKey };
   return readAnswer(await postJson("/api/sessions", body), createdSessionSchema);
+}
+
+/** The folders of the owner's list, in its order, each with its open session if it has one. */
+export async function getFolders(): Promise<FolderList> {
+  return readAnswer(await apiFetch("/api/folders"), folderListSchema);
+}
+
+/**
+ * Makes a folder's session, named after it, with one shell that starts there. Refused with the code
+ * `folder_not_listed`, `folder_missing` or `folder_taken`. The same `idempotencyKey` again answers the same session.
+ */
+export async function createFolderSession(folder: ChosenFolder, idempotencyKey: string): Promise<CreatedSession> {
+  return readAnswer(await postJson("/api/sessions", { folder, idempotencyKey }), createdSessionSchema);
 }
 
 export async function attachSession(sessionId: string): Promise<AttachedSession> {

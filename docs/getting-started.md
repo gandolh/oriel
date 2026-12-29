@@ -39,7 +39,22 @@ All are optional.
 | `ORIEL_HOST` | both loopback addresses | `127.0.0.1` or `::1` to listen on one of them |
 | `ORIEL_PUBLIC_PORT` | same as `ORIEL_PORT` | The port the browser sees, when something sits in front |
 | `ORIEL_SECRET_FILE` | `oriel/secret` in your config folder | Where the sign-in secret is kept. Oriel makes the file at first start; never share it |
+| `ORIEL_FOLDERS_FILE` | `oriel/folders` in your config folder | Your list of folders, below. Oriel only reads it |
 | `REX_SOCKET` | `$XDG_RUNTIME_DIR/rex/server.sock` | Rex's unix socket |
+
+Your config folder is `$XDG_CONFIG_HOME`, or `~/.config` when that isn't set.
+
+### Folders
+
+Oriel can make a session for a folder: the session takes the folder's name, and its first shell and its new tabs and panes start there. The page has no button for this yet. To list your folders, write one path a line in `~/.config/oriel/folders`:
+
+```text
+# a line that begins with # is a comment
+~/code/atlas
+/srv/borealis
+```
+
+A path begins with `/` or `~/`. Oriel skips every other line, and a path with `.` or `..` in it. When two folders have the same name, the first one gets the session. A change to the file needs no restart.
 
 ## Test, lint, typecheck
 

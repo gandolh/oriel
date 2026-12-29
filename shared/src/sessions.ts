@@ -11,10 +11,30 @@ export type SessionListItem = z.infer<typeof sessionListItemSchema>;
 export const sessionListSchema = z.object({ sessions: z.array(sessionListItemSchema) });
 export type SessionList = z.infer<typeof sessionListSchema>;
 
-export const createSessionBodySchema = z.object({
-  label: z.string().trim().max(SESSION_LABEL_MAX).optional(),
-  idempotencyKey: idempotencyKeySchema,
+/** One of Oriel's folders. A session belongs to it when the session's label is its name. */
+export const listedFolderSchema = z.object({
+  name: z.string(),
+  /** The path as the owner wrote it, to show. */
+  path: z.string(),
+  exists: z.boolean(),
+  /** An earlier folder of the list has the same name, so no session can be made for this one. */
+  taken: z.boolean(),
+  sessionId: z.string().nullable(),
 });
+export const folderListSchema = z.object({ folders: z.array(listedFolderSchema) });
+export type FolderList = z.infer<typeof folderListSchema>;
+
+/** A folder as the page names it: its place in the list, from 0, and its name there. Never a path. */
+export const chosenFolderSchema = z.object({ place: z.number().int().min(0), name: z.string() });
+export type ChosenFolder = z.infer<typeof chosenFolderSchema>;
+
+export const createSessionBodySchema = z
+  .object({
+    label: z.string().trim().max(SESSION_LABEL_MAX).optional(),
+    folder: chosenFolderSchema.optional(),
+    idempotencyKey: idempotencyKeySchema,
+  })
+  .refine(({ label, folder }) => !(label && folder), "a session for a folder takes the folder's name as its label");
 export type CreateSessionBody = z.infer<typeof createSessionBodySchema>;
 
 export const createdSessionSchema = z.object({ id: z.string(), blockId: z.string() });

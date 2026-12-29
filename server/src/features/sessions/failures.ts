@@ -18,6 +18,7 @@ function unknownFailure(err: unknown, logger: RexLogger): ApiError {
 }
 
 export function sessionFailure(err: unknown, logger: RexLogger): ApiError {
+  if (err instanceof ApiError) return err;
   if (err instanceof RexDisconnected) return new ApiError("unavailable", REX_DOWN);
   if (err instanceof RexError) {
     if (err.code === "session_not_found" || err.code === "not_found") {

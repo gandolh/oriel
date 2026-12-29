@@ -1,6 +1,6 @@
 ---
-summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, ui-sdk and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), and the six settings the server reads (ORIEL_PORT, ORIEL_HOST, ORIEL_CONTAINER, REX_SOCKET, ORIEL_PUBLIC_PORT, ORIEL_SECRET_FILE). Brief 03 added the Rex control client (see rex-client.md); brief 05 the access checks (see access.md); brief 07 (2026-12-09) the viewers feature, a WebSocket per viewed block through @fastify/websocket (see viewers.md); brief 08 (2026-12-09) the sessions routes and the page's session list and terminal on xterm.js 6 (see terminal.md); brief 20 (2026-12-18) the status model and the events socket that feeds the page's list (see session-status.md); brief 24 (2026-12-18) moved the page's parts from Base UI to ui-sdk, a trial, and added its agent bridge (see ui-sdk-trial.md).
-updated: 2026-12-18
+summary: How Oriel's TypeScript is laid out and run, as built by brief 02 on 2026-12-06. Three npm workspaces (@oriel/shared with the zod contract, @oriel/server on Fastify 5, @oriel/web on Vite, React, ui-sdk and Tailwind 4), the three ways to run it and their ports (stable systemd service 7690, Docker test container 7691, dev server 7692 with Vite on 5190), the seven settings the server reads (ORIEL_PORT, ORIEL_HOST, ORIEL_CONTAINER, REX_SOCKET, ORIEL_PUBLIC_PORT, ORIEL_SECRET_FILE, ORIEL_FOLDERS_FILE), and the file with the list of folders. Brief 03 added the Rex control client (see rex-client.md); brief 05 the access checks (see access.md); brief 07 (2026-12-09) the viewers feature, a WebSocket per viewed block through @fastify/websocket (see viewers.md); brief 08 (2026-12-09) the sessions routes and the page's session list and terminal on xterm.js 6 (see terminal.md); brief 20 (2026-12-18) the status model and the events socket that feeds the page's list (see session-status.md); brief 24 (2026-12-18) moved the page's parts from Base UI to ui-sdk, a trial, and added its agent bridge (see ui-sdk-trial.md).
+updated: 2026-12-30
 ---
 
 # Architecture
@@ -60,8 +60,29 @@ script; after removing that Node version, run `service:update` again to point it
 | `REX_SOCKET` | `$XDG_RUNTIME_DIR/rex/server.sock` | Rex's unix socket; the control client connects to it at start. |
 | `ORIEL_PUBLIC_PORT` | `ORIEL_PORT` | The port the browser sees: the Host the server expects and the cookie's name. |
 | `ORIEL_SECRET_FILE` | `$XDG_CONFIG_HOME/oriel/secret`, else `~/.config/oriel/secret`; `secret-dev` in that folder under `npm run dev` | The owner's secret; created at first start. See [access.md](access.md). |
+| `ORIEL_FOLDERS_FILE` | `$XDG_CONFIG_HOME/oriel/folders`, else `~/.config/oriel/folders` | The list of folders a session can be made for (below). |
 
 Oriel is served at `http://oriel.localhost:<port>/`. `npm run link` prints the sign-in link for it.
+
+### The list of folders
+
+A text file the owner writes and Oriel only reads (`server/src/lib/folders.ts`), one path a line:
+
+```text
+# the folders I work in
+~/code/atlas
+/srv/borealis
+```
+
+- A path begins with `/` or `~/`, which is the home of the user the server runs as. Spaces around it are dropped.
+- Every other line is skipped, without a word: an empty line, a comment, a relative path, and a path with a `.` or `..`
+  part, which would name another folder than its last part says.
+- The last part is the folder's name, and the label of its session. Of two folders with one name the first has the
+  session; the second is listed as taken.
+- The file is read at every request that needs it, so a change needs no restart. A missing file is an empty list, and so
+  is one that can't be read, with a warning in the log.
+
+The routes are in [access.md](access.md#the-routes-for-folders).
 
 ## Not built yet
 

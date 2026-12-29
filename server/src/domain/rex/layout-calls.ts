@@ -3,7 +3,10 @@ import type { RexClient } from "./client.js";
 import { RexError } from "./errors.js";
 import { sessionViewSchema, SHELL_FLAVOR, type SessionView } from "./types.js";
 
-const SHELL_LAYOUT = { block: { flavor: SHELL_FLAVOR } };
+/** One shell, started in the folder when one is named and where Rex starts shells when none is. */
+export function shellLayout(directory?: string): object {
+  return { block: { flavor: SHELL_FLAVOR, ...(directory === undefined ? {} : { options: { cwd: directory } }) } };
+}
 
 const newWindowResultSchema = z.looseObject({ window_id: z.string(), block_ids: z.tuple([z.string()]) });
 const newSplitResultSchema = z.looseObject({ block_ids: z.tuple([z.string()]) });
@@ -29,10 +32,14 @@ export class LayoutCalls {
     this.rex = rex;
   }
 
-  async newWindow(sessionId: string, idempotencyKey: string): Promise<{ windowId: string; blockId: string }> {
+  async newWindow(
+    sessionId: string,
+    idempotencyKey: string,
+    directory?: string,
+  ): Promise<{ windowId: string; blockId: string }> {
     const answer = await this.rex.call("session.new_window", {
       session_id: sessionId,
-      layout: SHELL_LAYOUT,
+      layout: shellLayout(directory),
       focus: false,
       idempotency_key: idempotencyKey,
     });
@@ -50,13 +57,14 @@ export class LayoutCalls {
     blockId: string,
     direction: "horizontal" | "vertical",
     idempotencyKey: string,
+    directory?: string,
   ): Promise<{ blockId: string }> {
     const answer = await this.rex.call("session.new_split", {
       session_id: sessionId,
       anchor_id: blockId,
       direction,
       side: "after",
-      layout: SHELL_LAYOUT,
+      layout: shellLayout(directory),
       focus: false,
       idempotency_key: idempotencyKey,
     });

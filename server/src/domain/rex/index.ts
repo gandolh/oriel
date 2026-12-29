@@ -1,11 +1,11 @@
 export { RexClient, type CallOptions, type RexClientOptions, type RexResponse, type ResetInfo } from "./client.js";
 export { RexCallNotSent, RexCallOutcomeUnknown, RexDisconnected, RexError } from "./errors.js";
 export { readFormat, type FormatKind } from "./format.js";
-export { LAST_WINDOW, LayoutCalls } from "./layout-calls.js";
+export { LAST_WINDOW, LayoutCalls, shellLayout } from "./layout-calls.js";
 export { SessionModel } from "./sessions.js";
 export {
+  listResultSchema,
   REX_API_REVISION,
-  SHELL_FLAVOR,
   silentLogger,
   TERMINAL_CREATOR,
   type RexEvent,

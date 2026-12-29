@@ -9,7 +9,7 @@ import { readFormat, RexClient, RexError, SessionModel } from "../../domain/rex/
 import { StatusModel } from "../../domain/status/index.js";
 import { sameScreen } from "../../lib/screen-text.js";
 import { listenOnHosts } from "../../listen.js";
-import { TEST_PORT, TEST_SECRET, TEST_VERSION } from "../../testing/buildTestApp.js";
+import { TEST_CONFIG, TEST_SECRET } from "../../testing/buildTestApp.js";
 import { testBinders } from "../../testing/listenTestApp.js";
 import { openViewer, viewerPath, type TestViewer } from "../../testing/viewer-client.js";
 import { waitFor } from "../../testing/waitFor.js";
@@ -67,7 +67,7 @@ describe("viewing a block of the real Rex through the route", () => {
     const sessions = new SessionModel(client);
     const streams = new StreamsManager({ client, ghostty: testGhostty(), sessions, socketPath });
     app = await buildApp({
-      config: { version: TEST_VERSION, publicPort: TEST_PORT },
+      config: TEST_CONFIG,
       secret: TEST_SECRET,
       webDist: "/nonexistent-web-dist",
       rex: client,

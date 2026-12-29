@@ -13,6 +13,7 @@ export interface Config {
   port: number;
   publicPort: number;
   secretFile: string;
+  foldersFile: string;
   rexSocket: string;
   version: string;
 }
@@ -42,6 +43,7 @@ const envSchema = z.object({
   ORIEL_PORT: portSetting("ORIEL_PORT"),
   ORIEL_PUBLIC_PORT: portSetting("ORIEL_PUBLIC_PORT"),
   ORIEL_SECRET_FILE: blankAsMissing(z.string().trim()),
+  ORIEL_FOLDERS_FILE: blankAsMissing(z.string().trim()),
   XDG_CONFIG_HOME: blankAsMissing(z.string().trim()),
   REX_SOCKET: blankAsMissing(z.string().trim()),
   XDG_RUNTIME_DIR: blankAsMissing(z.string().trim()),
@@ -85,6 +87,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port,
     publicPort: values.ORIEL_PUBLIC_PORT ?? port,
     secretFile: values.ORIEL_SECRET_FILE ?? join(configDir, "oriel", "secret"),
+    foldersFile: values.ORIEL_FOLDERS_FILE ?? join(configDir, "oriel", "folders"),
     rexSocket,
     version: readVersion(),
   };

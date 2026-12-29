@@ -3,34 +3,27 @@ import {
   attachedSessionSchema,
   createdSessionSchema,
   createSessionBodySchema,
+  folderListSchema,
   sessionListSchema,
   sessionStatusSchema,
   viewerIdSchema,
 } from "@oriel/shared";
 import { z } from "zod";
-import {
-  SHELL_FLAVOR,
-  type RexClient,
-  type RexLogger,
-  type SessionModel,
-  type SessionView,
-} from "../../domain/rex/index.js";
+import type { RexClient, RexLogger, SessionModel, SessionView } from "../../domain/rex/index.js";
 import type { StatusModel } from "../../domain/status/index.js";
 import { ApiError } from "../../lib/errors.js";
+import { createSession } from "./create-session.js";
 import { REX_DOWN, sessionFailure } from "./failures.js";
 import { layoutRoutes } from "./layout-routes.js";
+import { SessionFolders } from "./session-folders.js";
 
 const MAX_BODY_BYTES = 1024;
-
-const createResultSchema = z.looseObject({
-  session_id: z.string(),
-  initial_windows: z.array(z.looseObject({ block_ids: z.array(z.string()).nullable() })).nullish(),
-});
 
 export interface SessionsRoutesOptions {
   rex: Pick<RexClient, "call" | "getStatus">;
   sessions: Pick<SessionModel, "sessions" | "attach">;
   status: Pick<StatusModel, "seen" | "windows">;
+  foldersFile: string;
   logger: RexLogger;
 }
 
@@ -41,13 +34,19 @@ function focusedBlock(view: SessionView): string | null {
 }
 
 export const sessionsRoutes: FastifyPluginAsyncZod<SessionsRoutesOptions> = async (app, options) => {
-  const { rex, sessions, status, logger } = options;
+  const { rex, sessions, status, foldersFile, logger } = options;
+  const folders = new SessionFolders({ rex, sessions, foldersFile, logger });
 
-  await app.register(layoutRoutes, { rex, status, logger });
+  await app.register(layoutRoutes, { rex, status, folders, logger });
 
   app.get("/api/sessions", { schema: { response: { 200: sessionListSchema } } }, async () => {
     if (rex.getStatus().state !== "ready") throw new ApiError("unavailable", REX_DOWN);
     return { sessions: sessions.sessions().map((s) => ({ id: s.session_id, label: s.label })) };
+  });
+
+  app.get("/api/folders", { schema: { response: { 200: folderListSchema } } }, async () => {
+    if (rex.getStatus().state !== "ready") throw new ApiError("unavailable", REX_DOWN);
+    return folders.list();
   });
 
   app.post(
@@ -57,21 +56,14 @@ export const sessionsRoutes: FastifyPluginAsyncZod<SessionsRoutesOptions> = asyn
       schema: { body: createSessionBodySchema, response: { 200: createdSessionSchema } },
     },
     async (request) => {
-      const { label, idempotencyKey } = request.body;
-      let result: z.infer<typeof createResultSchema>;
+      const { label, folder, idempotencyKey } = request.body;
       try {
-        const answer = await rex.call("session.create", {
-          ...(label ? { label } : {}),
-          initial_windows: [{ layout: { block: { flavor: SHELL_FLAVOR } } }],
-          idempotency_key: idempotencyKey,
-        });
-        result = createResultSchema.parse(answer);
+        return folder
+          ? await folders.make(folder, idempotencyKey)
+          : await createSession(rex, { label, idempotencyKey });
       } catch (err) {
         throw sessionFailure(err, logger);
       }
-      const blockId = result.initial_windows?.[0]?.block_ids?.[0];
-      if (!blockId) throw sessionFailure(new Error("session.create answered no block"), logger);
-      return { id: result.session_id, blockId };
     },
   );
 

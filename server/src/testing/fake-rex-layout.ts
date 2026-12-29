@@ -40,6 +40,7 @@ export class FakeLayout {
   private readonly sessionId: string;
   private readonly fake: FakeRex;
   private readonly made = new Map<string, unknown>();
+  private readonly starts = new Map<string, string | undefined>();
   private windows: FakeWindow[];
   private active: string;
   private revision = 1;
@@ -89,6 +90,11 @@ export class FakeLayout {
       .join(" ");
   }
 
+  /** The folder a block's shell was asked to start in, undefined when none was named. */
+  startOf(blockId: string): string | undefined {
+    return this.starts.get(blockId);
+  }
+
   private on(method: string, handler: (payload: Payload) => unknown): void {
     this.fake.on(method, (payload) => {
       const body = payload as Payload;
@@ -108,9 +114,10 @@ export class FakeLayout {
     const key = String(payload["idempotency_key"]);
     const earlier = this.made.get(key);
     if (earlier) return earlier;
-    const flavor = (payload["layout"] as { block?: { flavor?: string } } | undefined)?.block?.flavor;
-    if (flavor !== SHELL) return new FakeError("not_found", "no creator provides that flavor", 404);
+    const block = (payload["layout"] as { block?: { flavor?: string; options?: { cwd?: string } } } | undefined)?.block;
+    if (block?.flavor !== SHELL) return new FakeError("not_found", "no creator provides that flavor", 404);
     this.count += 1;
+    this.starts.set(`b${this.count}`, block.options?.cwd);
     const answer = make(`b${this.count}`);
     if (!(answer instanceof FakeError)) this.made.set(key, answer);
     return answer;

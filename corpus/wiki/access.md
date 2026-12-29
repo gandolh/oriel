@@ -1,6 +1,6 @@
 ---
-summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401); a WebSocket upgrade carries the key as a protocol entry, and the viewer route (brief 07, 2026-12-09) echoes only its own protocol. POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1 (the stable service on sockets `oriel.socket` holds across restarts, since 2026-12-11), and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, the routes for tabs and panes (2026-12-29), and the known limits.
-updated: 2026-12-29
+summary: How Oriel decides who may talk to it, as built by briefs 05 and 06 (2026-12-06). The page lives at oriel.localhost:<port> and nothing else is served (421, or a 308 for a page load on 127.0.0.1, [::1] or localhost; /api/health answers on those names too). State-changing requests and upgrades need Oriel's exact Origin (403), and a target that is not a plain path gets 400. Every /api route but the session exchange and health needs a host-only per-port cookie and a per-origin key (401); a WebSocket upgrade carries the key as a protocol entry, and the viewer route (brief 07, 2026-12-09) echoes only its own protocol. POST /api/session sends both in exchange for a one-time 5-minute code from the link `npm run link` prints, which carries the code in the URL fragment. Oriel listens on 127.0.0.1 and ::1 (the stable service on sockets `oriel.socket` holds across restarts, since 2026-12-11), and `npm run link` checks who answers, with a proof bound to the address and port it dialled, before it prints. Also the secret file, how to rotate it, the security headers, why no GET changes state, the routes for tabs and panes (2026-12-29) and for folders (2026-12-30), and the known limits. How both addresses are held and the link is checked is in loopback-and-link-check.md.
+updated: 2026-12-30
 ---
 
 # Access
@@ -67,6 +67,28 @@ the key and Oriel's Origin. No route takes a path or a command.
 A refusal from Rex is answered with Oriel's code and words (`not_found`, `bad_request`, `conflict`), and Rex's own text
 goes to the log. A session's closes run one after the other, so two at once can't close its last two windows.
 
+## The routes for folders
+
+A session belongs to the folder whose last part is its label (brief 42, 2026-12-30). Rex keeps no folder on a session,
+so the rule is Oriel's, over the owner's list ([the file](architecture.md#the-list-of-folders)). Both routes need the
+sign-in, like the ones above.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /api/folders` | | 200 `{ folders: [{ name, path, exists, taken, sessionId }] }`, in the list's order, `path` as written; 503 while Rex is down |
+| `POST /api/sessions` | `{ folder: { place, name }, idempotencyKey }` | 200 `{ id, blockId }`, a session named after the folder with one shell that starts there |
+
+- **No path comes from the page.** `place` is the folder's index in the answer's `folders` and `name` its name there; the
+  path is read from the file. When the two don't fit together, because the file changed since or the page made them up,
+  the answer is 404 `folder_not_listed`. A `label` beside a `folder` is a 400.
+- 409 `folder_missing`: no folder is there now. 409 `folder_taken`: a session of that name is open, or an earlier folder
+  on the list has the same name (`taken`).
+- The sessions for folders are made one after the other, and Rex is asked for its sessions before each, so two pages
+  can't make two for one folder. The same key again answers the session it made. A client beside Oriel can still make a
+  session of the same name in between: Rex allows two sessions with one label.
+- A new tab and a new pane start in the session's folder: `options.cwd` on the shell in the call's layout. Without a
+  folder, or when it is gone, the call names none and Rex picks.
+
 ## The link code, the cookie and the key
 
 `npm run link` prints `http://oriel.localhost:<port>/#code=<payload>.<mac>`. The master secret is never in a
@@ -117,30 +139,9 @@ cookie's lifetime.
 
 ## Both loopback addresses, and the link's check
 
-Chromium resolves `*.localhost` to both `::1` and `127.0.0.1` and prefers `::1` (checked in WSL, headless
-Chromium 1254). So Oriel listens on `127.0.0.1` and `::1` on the same port, checks the bound addresses after
-listening, and refuses to start (exit 1, one line naming the port and the address) if it cannot bind either
-(`server.ts` and `server/src/listen.ts`). `ORIEL_HOST` set keeps one binding, and anything but `127.0.0.1` or `::1` needs `ORIEL_CONTAINER=1` (the test container's `0.0.0.0`);
-compose publishes the container on `127.0.0.1:7691` and `[::1]:7691`.
-
-The stable service binds nothing itself (2026-12-11): `oriel.socket` holds both addresses and systemd passes the
-sockets in (`LISTEN_PID`, `LISTEN_FDS`, read in `config.ts` and then unset). Oriel serves them only if each is
-exactly `127.0.0.1` or `::1` on `ORIEL_PORT`; a wildcard, another port or a non-IP socket stops it with exit 1 and
-one line naming the fd and the address, before anything is served on it (`listenOnInherited` in
-`server/src/listen.ts`).
-
-Before it prints, `npm run link` sends `GET /api/health` with a random `X-Oriel-Challenge` to `127.0.0.1:<port>`
-and `[::1]:<port>` (Host `localhost:<port>`, which the Host check lets through for health). Oriel answers
-`X-Oriel-Proof` = base64url(HMAC-SHA256(secret, "oriel-identity:" + challenge + ":" + public port + ":" +
-address)) when the challenge is 16 to 128 base64url characters. The address is the one the connection arrived
-on: `127.0.0.1` (an IPv4-mapped `::ffff:127.0.0.1` counts as it), `::1`, or `*` for any other (the test
-container sees its own address). The port is `ORIEL_PUBLIC_PORT`, not the socket's, since the dev server sits
-behind Vite's proxy. The link is printed only if every address that accepts a connection proves it for the
-address and port the script dialled, and at least one does. So a process on the other address, or on another
-port, that relays the challenge to Oriel gets back a proof naming Oriel's own address or port, and no link is
-printed. Otherwise one line says what answered (or that Oriel isn't running). A wrong `--port` for the secret
-read (`--port 5190` without `--dev`) fails the same way. `--dev` checks through Vite's port; `--test` reads the
-container's secret, checks 7691 and is the only mode that accepts `*`.
+Oriel listens on `127.0.0.1` and `::1` and refuses to start when it can't bind both, and `npm run link` prints a link
+only after every address that answers has proved it holds the secret:
+[loopback-and-link-check.md](loopback-and-link-check.md).
 
 ## The secret
 

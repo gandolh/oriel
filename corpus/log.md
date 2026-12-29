@@ -440,7 +440,7 @@ which Rex calls are missing, and three places where the session-panel mod's pane
   and layers. Nothing to see.
 - [Task 41](briefs/done/41-oriel-can-open-close-rename-choose-and-split.md): eight calls for tabs and panes, and a
   tab chosen in Oriel switches no other client's tab.
-- [Task 42](briefs/todo/42-a-session-has-a-folder.md): Oriel's own list of folders, and a session per folder.
+- [Task 42](briefs/done/42-a-session-has-a-folder.md): Oriel's own list of folders, and a session per folder.
 - [Task 43](briefs/blocked/43-the-top-bar-holds-the-session-and-its-tabs.md) and
   [task 44](briefs/blocked/44-panes-side-by-side-each-with-its-header.md) wait for the owner's yes to their drawings.
 - [Task 45](briefs/todo/45-the-session-panel-pane-draws-right-in-oriel.md): a stand-in program tries the panel's
@@ -457,3 +457,7 @@ which Rex calls are missing, and three places where the session-panel mod's pane
 Six small things the builders of tasks 40 and 41 noticed and left are in
 [what-the-tasks-of-2026-12-29-left.md](todos/what-the-tasks-of-2026-12-29-left.md). The layout research page says
 what tasks 40 and 41 built and answers its first open point: a chosen tab is the session's, not a client's.
+
+## [2026-12-30] done | Task 42: a session has a folder
+
+Oriel has a list of folders of its own, and a session belongs to the folder whose last part is its label. A session can be made for a listed folder, and its shells, new tabs and new panes start there; nothing on the page offers it yet ([access.md](wiki/access.md#the-routes-for-folders), [done](briefs/done/42-a-session-has-a-folder.md)). The access page was full: how both loopback addresses are held and how the link is checked moved to [a page of its own](wiki/loopback-and-link-check.md).

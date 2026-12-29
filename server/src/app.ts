@@ -53,7 +53,7 @@ function clientErrorHandler(securityHeaders: Record<string, string>) {
 }
 
 export interface AppOptions {
-  config: Pick<Config, "version" | "publicPort">;
+  config: Pick<Config, "version" | "publicPort" | "foldersFile">;
   secret: string;
   webDist: string;
   rex: RexClient;
@@ -136,6 +136,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     rex: options.rex,
     sessions: options.sessions,
     status: options.status,
+    foldersFile: options.config.foldersFile,
     logger: log,
   });
   await app.register(viewerRoutes, { hubs });

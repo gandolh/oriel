@@ -15,6 +15,7 @@ import { LayoutCalls, type RexClient, type RexLogger } from "../../domain/rex/in
 import type { StatusModel } from "../../domain/status/index.js";
 import { ApiError } from "../../lib/errors.js";
 import { layoutFailure, REX_DOWN } from "./failures.js";
+import type { SessionFolders } from "./session-folders.js";
 
 const MAX_BODY_BYTES = 1024;
 
@@ -25,6 +26,7 @@ const doneSchema = z.undefined();
 export interface LayoutRoutesOptions {
   rex: Pick<RexClient, "call" | "getStatus">;
   status: Pick<StatusModel, "windows">;
+  folders: Pick<SessionFolders, "startOf">;
   logger: RexLogger;
 }
 
@@ -38,7 +40,8 @@ function holds(layout: WindowLayout | null, blockId: string): boolean {
  * A session's windows and blocks: made, closed, renamed, split and chosen. A choice is the page's own and never reaches
  * Rex, where it would switch every other client of the session; the answer names the block for the page to view.
  */
-export const layoutRoutes: FastifyPluginAsyncZod<LayoutRoutesOptions> = async (app, { rex, status, logger }) => {
+export const layoutRoutes: FastifyPluginAsyncZod<LayoutRoutesOptions> = async (app, options) => {
+  const { rex, status, folders, logger } = options;
   const calls = new LayoutCalls(rex);
 
   async function told<T>(call: Promise<T>): Promise<T> {
@@ -62,7 +65,10 @@ export const layoutRoutes: FastifyPluginAsyncZod<LayoutRoutesOptions> = async (a
       bodyLimit: MAX_BODY_BYTES,
       schema: { params: sessionParamsSchema, body: newShellBodySchema, response: { 200: openedWindowSchema } },
     },
-    ({ params, body }) => told(calls.newWindow(params.sessionId, body.idempotencyKey)),
+    async ({ params: { sessionId }, body }) => {
+      const directory = await folders.startOf(sessionId);
+      return told(calls.newWindow(sessionId, body.idempotencyKey, directory));
+    },
   );
 
   app.post(
@@ -105,7 +111,10 @@ export const layoutRoutes: FastifyPluginAsyncZod<LayoutRoutesOptions> = async (a
         bodyLimit: MAX_BODY_BYTES,
         schema: { params: viewerParamsSchema, body: newShellBodySchema, response: { 200: newBlockSchema } },
       },
-      ({ params, body }) => told(calls.split(params.sessionId, params.blockId, direction, body.idempotencyKey)),
+      async ({ params: { sessionId, blockId }, body }) => {
+        const directory = await folders.startOf(sessionId);
+        return told(calls.split(sessionId, blockId, direction, body.idempotencyKey, directory));
+      },
     );
   }
 
