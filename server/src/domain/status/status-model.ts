@@ -229,7 +229,9 @@ export class StatusModel {
   }
 
   private setTitle(block: BlockStatus, text: string): void {
-    block.title = plainText(text, WINDOW_TITLE_MAX);
+    const title = plainText(text, WINDOW_TITLE_MAX);
+    if (title === block.title) return;
+    block.title = title;
     this.publish(block.sessionId);
     this.tellWindows(block.sessionId);
   }

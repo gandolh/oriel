@@ -80,6 +80,9 @@ Built in the commit that ends in "(brief 40)". Nothing on the screen changed.
   second per session. A change told twice goes out once.
 - **Found in Rex 1.0.1:** a window nobody named has a label all the same, `Window` and the last eight characters of its
   id. A tab that should show its terminal's title then has to know that form.
+- **A race, found by the full suite on a busy machine:** the status model told of new windows for every title it read,
+  also when the title had not changed, so an answer that came late was told as a change. It now tells only of a title
+  that differs; the hub never sent the extra ones to a page.
 - **Not in the feed:** floating layers and a zoomed block. The focused block is named even when it floats.
 - **Deviations.** `sessions.ts` needed no change: it already follows every event named here. The titles live in the
   status model, so `status-model.ts` got `windows()` and `onWindowsChanged()`, and keeps a title at 200 characters;

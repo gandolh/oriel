@@ -299,11 +299,15 @@ describe("titles, labels and the list", () => {
     await start();
     const told: string[] = [];
     model.onWindowsChanged((sessionId) => told.push(sessionId));
-    fake.status.setTitle("s2", "b3", `vim\u001b\u0007[31m\u009b ${"😀".repeat(300)}`);
-    await waitFor(() => model.windows("s2")[0]?.title !== "", "a title");
+    const long = `vim\u001b\u0007[31m\u009b ${"😀".repeat(300)}`;
+    fake.status.setTitle("s2", "b3", long);
+    // The same title again is no change, as the answer to a block's first title read can be.
+    fake.status.setTitle("s2", "b3", long);
+    fake.status.setTitle("s1", "b1", "top");
+    await waitFor(() => model.windows("s1")[0]?.title === "top", "the last title");
     expect(Array.from(model.windows("s2")[0]?.title ?? "")).toEqual([..."vim [31m  ", ...Array(190).fill("😀")]);
-    expect(told).toEqual(["s2"]);
-    expect(model.windows("s1")).toMatchObject([{ id: "w1", active: true, focusedBlockId: "b1", title: "" }]);
+    expect(told).toEqual(["s2", "s1"]);
+    expect(model.windows("s1")).toMatchObject([{ id: "w1", active: true, focusedBlockId: "b1", title: "top" }]);
   });
 
   it("cuts a message to 200 characters without splitting a character", async () => {
