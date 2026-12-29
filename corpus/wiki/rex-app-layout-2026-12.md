@@ -60,17 +60,18 @@ The server knows more than the page. It keeps every session's windows and layers
 
 | Piece | Rex call | In Oriel's server | On the page |
 |---|---|---|---|
-| The tabs of a session | the list of a session's windows, and the window events | held, not sent | nothing |
+| The tabs of a session | the list of a session's windows, and the window events | sent in the feed since task 40 | nothing |
 | A new tab in the session's folder | a new window whose shell gets a `cwd` | none | none |
-| Close, rename, choose a tab | close, rename and focus of a window | none | none |
-| Split right and down, close a pane, choose a pane | split, close and focus of a block | none | none |
+| Close, rename, choose a tab | close, rename and focus of a window | routes since task 41 | functions, no control |
+| Split right and down, close a pane, choose a pane | split, close and focus of a block | routes since task 41 | functions, no control |
 | A session in a folder | a new session whose first shell gets a `cwd` | create exists, without a folder | a form without a folder |
 | Panes side by side | one viewer per block | one viewer, for one block | one terminal |
 
-Two things the builder of the calls must find out, because the reference doesn't say:
+Two things the builder of the calls had to find out, because the reference doesn't say:
 
-- whether choosing a window is shared between the clients of a session. The owner has the Windows app open on the
-  same sessions, and a tab chosen in Oriel must not switch the app's tab;
+- whether choosing a window is shared between the clients of a session. Task 41 found that it is: the chosen tab and
+  the focused pane are the session's, not a client's. So Oriel's two choose routes make no Rex call, and the page
+  keeps its own choice ([access.md](access.md), "The routes for tabs and panes");
 - what a second viewer costs. Each block has a mirror of its own in the server
   ([streams-and-mirror.md](streams-and-mirror.md)).
 

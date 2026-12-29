@@ -451,3 +451,9 @@ which Rex calls are missing, and three places where the session-panel mod's pane
 - Brief 40 done: the events feed carries each session's windows with their titles and their splits, and the page keeps them; nothing draws them yet ([done](briefs/done/40-the-page-is-told-a-sessions-tabs-and-panes.md)).
 
 - Brief 41 done: the server opens, closes, renames, chooses and splits tabs and panes, for buttons that come later. In Rex a chosen tab is chosen for every client of the session, so Oriel's choice stays in Oriel ([rex-api.md](wiki/rex-api.md), [done](briefs/done/41-oriel-can-open-close-rename-choose-and-split.md)). The status page was full: what was done until 2026-12-18 moved to [a page of its own](wiki/done-until-2026-12-18.md).
+
+## [2026-12-29] todo | What tasks 40 and 41 left, as one card
+
+Six small things the builders of tasks 40 and 41 noticed and left are in
+[what-the-tasks-of-2026-12-29-left.md](todos/what-the-tasks-of-2026-12-29-left.md). The layout research page says
+what tasks 40 and 41 built and answers its first open point: a chosen tab is the session's, not a client's.
