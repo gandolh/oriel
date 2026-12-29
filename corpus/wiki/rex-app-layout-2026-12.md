@@ -61,10 +61,10 @@ The server knows more than the page. It keeps every session's windows and layers
 | Piece | Rex call | In Oriel's server | On the page |
 |---|---|---|---|
 | The tabs of a session | the list of a session's windows, and the window events | sent in the feed since task 40 | nothing |
-| A new tab in the session's folder | a new window whose shell gets a `cwd` | none | none |
+| A new tab in the session's folder | a new window whose shell gets a `cwd` | done by tasks 41 and 42 | functions, no control |
 | Close, rename, choose a tab | close, rename and focus of a window | routes since task 41 | functions, no control |
 | Split right and down, close a pane, choose a pane | split, close and focus of a block | routes since task 41 | functions, no control |
-| A session in a folder | a new session whose first shell gets a `cwd` | create exists, without a folder | a form without a folder |
+| A session in a folder | a new session whose first shell gets a `cwd` | a list of folders and a route since task 42 | functions, a form without a folder |
 | Panes side by side | one viewer per block | one viewer, for one block | one terminal |
 
 Two things the builder of the calls had to find out, because the reference doesn't say:

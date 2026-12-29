@@ -4,8 +4,8 @@ created: 2026-12-29
 status: open
 ---
 
-Tasks 40 and 41 gave the server a session's tabs and panes and the calls that change them. Their builders noticed
-these and left them, because no task named them. Each is small. None is urgent.
+Tasks 40 to 42 gave the server a session's tabs and panes, the calls that change them and a folder for a session.
+Their builders noticed these and left them, because no task named them. Each is small. None is urgent.
 
 - **Two browser checks call a bare `rex`.** `corpus/verify/23-avatars/browser-check.mjs:39` and
   `corpus/verify/15-mouse/browser-check.mjs:34` start `rex` from the PATH, so they talk to whichever Rex server the
@@ -28,3 +28,11 @@ these and left them, because no task named them. Each is small. None is urgent.
 - **Another client can close a tab between Oriel's check and its close.** Rex has no `keep_last` for a window, so
   "the last tab is refused" holds only against Oriel's own calls. Written in task 41's outcome; here so that it is
   found again.
+- **The test container knows none of the host's folders.** `compose.yaml:11` gives it a home of its own, so every
+  folder on a list shows as missing there. Task 43 can't try a session in a folder on it without a mount of an
+  invented folder.
+- **`corpus/wiki/rex-api.md` doesn't say that a shell's layout takes `options.cwd`.** The page is at its 200 lines, so
+  task 42 wrote it into `access.md`. It belongs in the API page once that one is split.
+- **Rex allows two sessions with one label.** Another client can make a second session for a folder between Oriel's
+  look and its create, and a session renamed elsewhere loses its folder. Oriel ties a session to a folder by its label
+  alone, as task 42 decided.
