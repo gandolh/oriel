@@ -20,7 +20,7 @@ fallback language "only if really needed"; with Rex in WSL it is not needed anyw
 terminals are Linux shells as a result.
 
 ## The page follows Rex for Mac's layout
-_2026-12-06_. A sidebar of sessions with working / waiting / done status, tabs on top, split panes
+_2026-12-06; revisited on 2026-12-29, see "The page follows the Rex app as the owner uses it"_. A sidebar of sessions with working / waiting / done status, tabs on top, split panes
 with headers, a session picker and Rex's colours, plus Rexia's theme picker and tab-position
 setting. The owner asked for the "official Rex Linux app"; none exists (Superlogical lists it as
 coming soon, and the Linux package is server and CLI only), so the official Mac app is the model.
@@ -142,3 +142,13 @@ _2026-12-22, the owner's call_. A program can name a file and leave the reading 
 streams the picture on like any other, so Oriel never learns that a file was involved. Those pictures show like the
 rest. Rejected: a question once per terminal before any picture. It would sit in front of every picture to catch a few,
 and only the signed-in owner sees the page.
+
+## The page follows the Rex app as the owner uses it
+_2026-12-29, revisits "The page follows Rex for Mac's layout"_. The owner uses the Rex app for Windows every day and
+asked for "the oriel web app to be similar to the rex win app". So the page has no sidebar of sessions: the session is
+picked in a top bar, the session's windows are tabs in that bar with a "+", and each pane has a header with split
+and close. A session stands for a folder, which Oriel keeps in a list of its own because Rex keeps none. The look is
+drawn first and waits for the owner's yes (tasks 43 and 44). Rex's colours, the theme picker, the keys behind Ctrl+B,
+the message box and the avatars stay as decided. Rejected: keeping the Mac app's sidebar, which gives the owner two
+layouts to remember, and reading the folders from a Rex config, which is one person's file in another language. The
+research is [rex-app-layout-2026-12.md](rex-app-layout-2026-12.md).

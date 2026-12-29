@@ -1,6 +1,6 @@
 ---
 summary: Where Oriel stands, as of 2026-12-22. The fork is cleaned and pushed, the owner was grilled (decisions recorded), the corpus is started and the logo is drawn and the TypeScript scaffold stands (health route and page, the Rex control client, the stream mirror, access, the viewer socket a page views a block through, and the page's session list and live terminal). The roadmap of briefs in order (spike, scaffold, Rex control connection, data streams and mirror, access, access again (06), viewers, then the terminal before the page shell since a grill on 2026-12-09, two libghostty spikes (18, 19) before the mirror's hardening, then the status feed, avatar art, message box and avatars (20-23) and a ui-sdk trial with its agent bridge (24) since 2026-12-12, the page shell, splits, management, status, themes, README), what that grill settled for them, and which are written; the owner took brief 18's verdict on 2026-12-17, and the mirror moved to libghostty (25, done 2026-12-18), and session status reached the page over an events socket (20, done 2026-12-18), and the page moved from Base UI to ui-sdk with an agent bridge, a trial (24, done 2026-12-18), and an avatar per session walks on a strip over the message box (23, done 2026-12-18); two checks of brief 08 wait for the owner's machine. The message box under the terminal (22) is built. Brief 19's spike found that Oriel drops Kitty pictures and draws the rows after them too high until a redraw; brief 29's spike (2026-12-21) drew them in three of four renderers and recommended xterm.js with a picture layer and a mirror built with Kitty graphics on. The owner said yes on 2026-12-22, and brief 30 built the server's half the same day: its copy of a terminal keeps the pictures. The page draws them in task 31.
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # Status
@@ -162,7 +162,24 @@ owner asked to try ui-sdk in three apps: it took 24, after the message box so it
 now 25. On 2026-12-17 the owner took 18's verdict: the libghostty mirror took 25, and the page shell is now 26.
 Other pages name the planned briefs by name, not number, since the numbers keep moving.
 
+On 2026-12-29 the owner asked for the page to follow the Rex app for Windows
+([rex-app-layout-2026-12.md](rex-app-layout-2026-12.md)). The rows "Page shell", "Split panes" and "Managing sessions,
+tabs and panes" above are now numbered tasks, all filed and none built:
+
+| Task | What | State |
+|---|---|---|
+| 40 | The page is told a session's tabs and panes | to do |
+| 41 | Oriel can open, close, rename, choose and split | to do, after 40 |
+| 42 | A session has a folder | to do, after 41 |
+| 43 | The top bar holds the session and its tabs | waits for its drawing |
+| 44 | Panes side by side, each with its header | waits for its drawing |
+| 45 | The session-panel pane draws right in Oriel | to do |
+| 46 | A figure from the sprites library on the strip | waits for its drawing |
+
 ## Settled for the coming briefs (grill, 2026-12-09)
+
+Revisited on 2026-12-29: the shell follows the Rex app for Windows and has no sidebar
+([decisions.md](decisions.md)). The entries below are kept as they were written.
 
 - **08, the terminal.** A plain session list (with a way to make a session, so an empty Rex is usable), the
   chosen session's focused block live in xterm.js. The page claims a block when the owner types into it, never

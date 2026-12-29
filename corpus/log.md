@@ -424,3 +424,26 @@ code before it became a brief. Nothing was built.
 README are in `design/38-a-session-without-a-block-says-so-on-a-click/`. Moved from `blocked/` to `todo/`.
 
 - Brief 38 done: a click on the open session says "This session has no block to show." for ten seconds when Rex has none, and the terminal and the message box's text stay ([done](briefs/done/38-a-session-without-a-block-says-so-on-a-click.md)).
+
+## [2026-12-29] decision | The page follows the Rex app as the owner uses it
+
+The owner asked for "the oriel web app to be similar to the rex win app". This revisits the decision of 2026-12-06 to
+follow Rex for Mac: no sidebar, the session and its tabs in a top bar, a header on each pane, and a session that
+stands for a folder. [decisions.md](wiki/decisions.md) has the entry and what was rejected.
+
+## [2026-12-29] todo | Tasks 40 to 46 filed: the page beside the Rex app for Windows
+
+Researched in [rex-app-layout-2026-12.md](wiki/rex-app-layout-2026-12.md): what the app shows, what Oriel has of it,
+which Rex calls are missing, and three places where the session-panel mod's pane may draw wrong. Nothing was built.
+
+- [Task 40](briefs/todo/40-the-page-is-told-a-sessions-tabs-and-panes.md): the feed carries each session's windows
+  and layers. Nothing to see.
+- [Task 41](briefs/todo/41-oriel-can-open-close-rename-choose-and-split.md): eight calls for tabs and panes, and a
+  tab chosen in Oriel switches no other client's tab.
+- [Task 42](briefs/todo/42-a-session-has-a-folder.md): Oriel's own list of folders, and a session per folder.
+- [Task 43](briefs/blocked/43-the-top-bar-holds-the-session-and-its-tabs.md) and
+  [task 44](briefs/blocked/44-panes-side-by-side-each-with-its-header.md) wait for the owner's yes to their drawings.
+- [Task 45](briefs/todo/45-the-session-panel-pane-draws-right-in-oriel.md): a stand-in program tries the panel's
+  glyphs, mouse and picture tiles, and what is off is repaired.
+- [Task 46](briefs/blocked/46-a-figure-from-the-sprites-library-on-the-strip.md) waits for a drawing too, and may
+  well end as a no.
