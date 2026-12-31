@@ -461,3 +461,8 @@ what tasks 40 and 41 built and answers its first open point: a chosen tab is the
 ## [2026-12-30] done | Task 42: a session has a folder
 
 Oriel has a list of folders of its own, and a session belongs to the folder whose last part is its label. A session can be made for a listed folder, and its shells, new tabs and new panes start there; nothing on the page offers it yet ([access.md](wiki/access.md#the-routes-for-folders), [done](briefs/done/42-a-session-has-a-folder.md)). The access page was full: how both loopback addresses are held and how the link is checked moved to [a page of its own](wiki/loopback-and-link-check.md).
+
+## [2026-12-31] maintenance | mise.toml beside .nvmrc
+
+`mise.toml` names Node 26.15.0 beside `.nvmrc`, because mise doesn't read that file by itself. `mise install` and
+`nvm install` now give the same Node, and a change of the version changes both files.
